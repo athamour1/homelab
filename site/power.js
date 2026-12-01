@@ -1,0 +1,177 @@
+// Power page: three-phase supply, hybrid inverter with LiFePO4 and solar, generator, two UPS (one per phase), PDUs,
+// plus runtime, solar, phase and cooling calculators.
+const POWER = {
+  key: 'power-v10', w: 1300, h: 840, label: 'Power chain: grid, solar, generator, hybrid inverter, battery, bypass, two UPS, two PDUs',
+  labelOff: 'Power chain without the AI setup: grid, solar, generator, hybrid inverter, battery, bypass, two UPS, PDUs',
+  nodes: [
+    { id: 'grid', x: 20, y: 150, w: 200, h: 80, title: 'Utility supply', sub: '3-phase 400 V, main board with surge protection', color: 'ac' },
+    { id: 'pv', x: 20, y: 600, w: 200, h: 80, title: 'Solar PV 13.5 kWp', sub: '30× 450 W, self-consumption only', color: 'pv' },
+    { id: 'gen', x: 20, y: 380, w: 200, h: 80, title: 'Diesel generator 10 kVA', sub: 'Last resort. Started by the inverter', color: 'gen' },
+    { id: 'hyb', x: 350, y: 360, w: 220, h: 110, title: 'Hybrid inverter 12 kW', sub: '3-phase, 48 V battery, generator port, 2 MPPT. Up to 6 kW on one phase', color: 'pv' },
+    { id: 'bat', x: 350, y: 600, w: 220, h: 80, title: 'LiFePO4 10 kWh, 48 V', sub: 'On the inverter, not the UPS', color: 'bat' },
+    { id: 'byp', x: 670, y: 370, w: 170, h: 90, title: 'Bypass switch', sub: 'Manual. Feeds the UPS from the grid while the inverter is serviced', color: 'ac' },
+    { id: 'upsa', x: 910, y: 200, w: 170, h: 80, title: 'UPS A · L1', sub: '6 kVA online, internal battery', color: 'ac' },
+    { id: 'upsb', x: 910, y: 550, w: 170, h: 80, title: 'UPS B · L2', sub: '6 kVA online, internal battery', color: 'ac' },
+    { id: 'pdua', x: 1130, y: 200, w: 160, h: 80, title: 'PDU A', sub: '32 A, metered', color: 'rack' },
+    { id: 'load', x: 1130, y: 370, w: 160, h: 90, title: 'Rack load', sub: '2.7 kW average, 4.8 kW peak. Dual PSUs', color: 'rack' },
+    { id: 'pdub', x: 1130, y: 550, w: 160, h: 80, title: 'PDU B', sub: '32 A, metered', color: 'rack' },
+    { id: 'pduc', x: 910, y: 730, w: 170, h: 80, title: 'PDUs C and D · L3', sub: '32 A, metered, no UPS', color: 'rack' },
+    { id: 'rack2', off: { title: 'Rack 2' }, x: 1130, y: 730, w: 160, h: 80, title: 'Rack 2 without GPUs', sub: 'Test cluster, bulk storage, SIEM, media node. 3.4 kW average, 4.9 kW peak', color: 'gen' },
+    { id: 'pdue', ai: 'on', x: 560, y: 20, w: 220, h: 80, title: 'PDUs E and F · 3-phase 63 A', sub: 'Two grid circuits, one per PDU, no battery', color: 'rack' },
+    { id: 'gpus', ai: 'on', x: 850, y: 20, w: 330, h: 80, title: 'GPU servers ×2 · HGX B300', sub: '16 × 1.1 kW GPUs. Up to 29 kW, about 14.5 kW on average', color: 'gen' },
+    { id: 'r3p', x: 250, y: 20, w: 250, h: 80, title: 'Rack 3 · retro lab', sub: 'PDU G, own 16 A circuit, about 1.8 kW', color: 'retro' },
+  ],
+  edges: [
+    { a: 'grid', b: 'hyb', plane: 'ac', label: 'grid port', both: false },
+    { a: 'grid', b: 'byp', plane: 'ac', label: 'service bypass', both: false, dash: true },
+    { a: 'pv', b: 'hyb', plane: 'pv', label: 'DC', both: false },
+    { a: 'gen', b: 'hyb', plane: 'gen', label: 'generator port', both: false },
+    { a: 'hyb', b: 'gen', plane: 'signal', label: 'start signal', both: false, dash: true },
+    { a: 'hyb', b: 'bat', plane: 'dc', label: '48 V DC' },
+    { a: 'hyb', b: 'byp', plane: 'ac', label: 'backup out', both: false },
+    { a: 'byp', b: 'upsa', plane: 'ac', label: 'L1', both: false },
+    { a: 'byp', b: 'upsb', plane: 'ac', label: 'L2', both: false },
+    { a: 'upsa', b: 'pdua', plane: 'ac', label: '230 V', both: false },
+    { a: 'upsb', b: 'pdub', plane: 'ac', label: '230 V', both: false },
+    { a: 'pdua', b: 'load', plane: 'rack', label: 'PSU 1', both: false },
+    { a: 'pdub', b: 'load', plane: 'rack', label: 'PSU 2', both: false },
+    { a: 'byp', b: 'pduc', plane: 'ac', label: 'L3', both: false },
+    { a: 'pduc', b: 'rack2', plane: 'rack', label: '230 V', both: false },
+    { a: 'grid', b: 'pdue', plane: 'ac', label: '2 × 63 A, grid only', both: false },
+    { a: 'pdue', b: 'gpus', plane: 'ac', label: '400 V', both: false },
+    { a: 'grid', b: 'r3p', plane: 'ac', label: '16 A', both: false },
+  ],
+};
+
+let diagPower = null;
+
+function initPower() {
+  const host = document.getElementById('power');
+  host.innerHTML = `
+    <h2>Power</h2>
+    <p class="note">Rack 1 draws about 2.7 kW on average and 4.8 kW at peak, and the house network gear in it about 0.3 kW more. Rack 2${ai(' without its GPU servers')} draws about 3.4 kW on average and 4.9 kW at peak, including the SIEM heavy node and the media node. ${ai('The two B300 servers add up to 29 kW, rack 3', 'Rack 3 draws')} about 1.8 kW when everything is on, including the Arm server and the RISC-V boards. Each rack 1 server has two power supplies, one on each feed. ${DRAG_NOTE}</p>
+    <div id="power-diagram"></div>
+    <div class="tools"><button type="button" id="power-reset">Reset layout</button></div>
+    ${legendHTML([['AC', COL.ac], ['DC / battery', COL.dc], ['Solar', COL.pv], ['Generator', COL.gen], ['Control signal', COL.signal, true], ['Rack feed', COL.rack]])}
+
+    <h2>How the supply works</h2>
+    <ol class="flow">
+      <li><b>Normal.</b> The grid feeds the hybrid inverter. The inverter passes power through to its backup output, which feeds UPS A on L1 and UPS B on L2. Solar covers the load first and charges the battery. Nothing is exported.</li>
+      <li><b>Grid down.</b> The inverter switches to the battery within a few milliseconds. The online UPS units bridge that switch, so the servers see nothing. At 2.7 kW, the 10 kWh pack lasts about 3 hours (see the calculator).</li>
+      <li><b>Last resort.</b> When the battery reaches its low threshold and the grid is still down, the inverter starts the generator through a relay and charges from it.</li>
+      <li><b>One feed fails.</b> If a UPS, a PDU or a phase fails, every server keeps running on its other power supply. The surviving feed then carries the whole load.</li>
+      <li><b>Inverter service.</b> The manual bypass switch feeds both UPS units and PDU C straight from the grid.</li>
+      <li><b>Rack 2.</b> PDUs C and D take phase L3 straight from the inverter, with no UPS. On battery, the test cluster, bulk storage and media node shut down after a few minutes, so the battery serves rack 1 and the SIEM heavy node. They stay off until the grid is back: one generator phase gives about 3.3 kVA, less than they draw.</li>
+      ${ai('<li><b>GPU servers and rack 3.</b> They run straight from the grid on their own circuits and go off with it. The battery, inverter and generator are not sized for them.</li>', '<li><b>Rack 3.</b> It runs straight from the grid on its own circuit and goes off with it.</li>')}
+    </ol>
+
+    ${checksHTML('Concept check', [
+      ['changed', 'The roof and the shack get their own circuit.', 'The side quests draw about 1.5 kW at peak and 0.4 kW on average: a 16 A circuit from the house board with its own RCD and surge protection, outside the rack budget. The dome and the roof cabinet carry small UPS units so the dome closes on a power cut.'],
+      ['changed', 'The battery moved to the hybrid inverter.', 'Eaton’s battery modules for the 9PX range run at 240 V DC, so a 48 V pack cannot be the UPS battery. Each UPS keeps its own internal battery to bridge the inverter switchover.'],
+      ['changed', 'Hybrid inverter 5 kW → 12 kW, three-phase.', '5 kW could not carry the 4.8 kW peak plus UPS losses, and 13.5 kWp of panels needs more PV input. Three-phase hybrids of this class give up to half their rating on a single phase, which is 6 kW here.'],
+      ['changed', 'Two UPS, one per phase (option B).', 'This gives the per-phase redundancy you asked for: a phase, a UPS or a PDU can fail without taking the rack down.'],
+      ['changed', 'PDUs 16 A → 32 A.', 'When one feed fails, the other carries the whole 4.8 kW peak, which is about 21 A at 230 V. A 16 A PDU would trip.'],
+      ['changed', 'The ATS is replaced by the inverter’s generator port.', 'The inverter switches to the generator and starts it. A manual bypass switch is added for inverter maintenance.'],
+      ['changed', 'Cooling added.', 'All 2.7 kW ends up as heat in the room. See the cooling calculator below.'],
+      ['check', 'Generator per phase.', 'A 10 kVA three-phase set gives about 3.3 kVA per phase. Limit the inverter’s generator charge current so no phase is overloaded.'],
+      ['check', 'House network load.', 'The Wi-Fi and CCTV switches, PoE devices and the NVR add roughly 0.3 kW to rack 1. With the SIEM heavy node kept on, about 3.7 kW, the battery lasts about 2.1 hours; set the calculators to your measured load.'],
+      ['changed', 'Rack 2 on phase L3 without a UPS.', 'Each UPS must carry all of rack 1 on its own, and that already uses most of its 5.3 kW. Rack 2 therefore runs from the inverter directly. Server power supplies usually ride through a switchover of a few milliseconds; if one does not, only rack 2 restarts.'],
+      AI_ON && ['changed', 'GPU servers on their own grid feeds.', 'Sixteen 1.1 kW B300 GPUs and their servers draw up to about 29 kW, more than twice the whole inverter. They get two three-phase 63 A circuits, one per PDU, and skip the battery entirely. With one feed lost, the other carries both servers at about 42 A per phase.'],
+      AI_ON && ['check', 'Power supply inlets.', 'Each B300 server has six 6.6 kW power supplies. With one feed lost, three of them carry the server at about 21 A each, more than the 16 A a C19/C20 cord is rated for. Get the inlet type and cord set from the server vendor, and buy PDUs E and F with matching outlets.'],
+      !AI_ON && ['changed', 'Room cooling.', 'Without the GPU servers the peak heat is about 13 kW. Three 10 kW room units, two plus a spare, cover all three racks.'],
+      AI_ON && ['changed', 'Rack 2 gets in-row cooling.', 'One rack now makes up to 34 kW of heat, more than split air conditioners can pull through it. Three 25 kW in-row coolers (two plus a spare) sit beside rack 2 with a contained hot aisle. Two 10 kW room units cover rack 1, rack 3 and the house gear.'],
+      !AI_ON && ['ok', 'Your grid connection.', 'At full load the whole site draws about 16 kW: about 12 kW of IT plus 4 kW of cooling. A 25 kVA three-phase connection (ΔΕΔΔΗΕ No 2) covers it with room to spare.'],
+      AI_ON && ['check', 'Your grid connection.', 'At full load the whole site draws about 56 kW: about 41 kW of IT, most of it the two B300 servers, plus about 15 kW of cooling. ΔΕΔΔΗΕ’s three-phase No 4 connection is 55 kVA, which is too small, so ask for No 5 (85 kVA) before buying the GPU servers. Above 55 kW the meter needs current transformers.'],
+      !AI_ON && ['check', 'Solar share.', 'The 13.5 kWp array covers about a fifth of the load over a year, and much less in winter. The calculator below shows it.'],
+      AI_ON && ['check', 'Solar share is now small.', 'The 13.5 kWp array covers only a small part of the new load. The solar calculator below uses the new average.'],
+      ['check', 'Rack 1 is near the UPS limit.', 'At peak with one feed lost, one UPS carries about 5.1 kW against its 5.3 kW rating. If rack 1 grows, move to 8 kVA UPS units.'],
+      ['check', 'Inverter datasheet.', 'Confirm the per-phase limit and the switchover time on the model you buy before ordering.'],
+    ])}
+
+    <h2>UPS layout options</h2>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>Option</th><th>How it is built</th><th>What you get</th><th>What you give up</th></tr></thead>
+      <tbody>
+        <tr><td>A</td><td>One 6 kVA UPS on one phase; PDU A and PDU B both on its output</td><td>Cheapest. One UPS.</td><td>A UPS or phase failure takes all power. The whole load sits on one inverter phase.</td></tr>
+        <tr><td>B (BoM now)</td><td>Two 6 kVA UPS, UPS A on L1 for PDU A, UPS B on L2 for PDU B</td><td>Real A/B power and a phase split. Survives a UPS, PDU or phase failure.</td><td>A second UPS.</td></tr>
+        <tr><td>C</td><td>Three-phase UPS output with a PDU per phase</td><td>Per-phase power in one unit.</td><td>Larger and more expensive UPS class, and still one UPS.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2>Battery runtime</h2>
+    <div class="calc">
+      <label>Battery capacity (kWh)<input id="bat-kwh" type="number" value="10" min="0" step="0.5"></label>
+      <label>Usable depth of discharge (%)<input id="bat-dod" type="number" value="90" min="0" max="100"></label>
+      <label>Inverter and UPS efficiency (%)<input id="bat-eff" type="number" value="87" min="0" max="100"></label>
+      <label>Load (kW)<input id="bat-load" type="number" value="3.7" min="0" step="0.1"></label>
+    </div>
+    <p class="result" id="bat-out"></p>
+
+    <h2>Solar coverage (rough)</h2>
+    <div class="calc">
+      <label>Installed PV (kWp)<input id="pv-kwp" type="number" value="13.5" min="0" step="0.5"></label>
+      <label>Yield (kWh per kWp per year)<input id="pv-yield" type="number" value="1500" min="0" step="50"></label>
+      <label>Usable share after losses (%)<input id="pv-share" type="number" value="85" min="0" max="100"></label>
+      <label>Average load incl. cooling (kW)<input id="pv-load" type="number" value="${ai('29.1', '9.4')}" min="0" step="0.1"></label>
+    </div>
+    <p class="result" id="pv-out"></p>
+    <p class="note">The yield figure is a placeholder. Check it for your roof with the EU PVGIS tool before buying. Winter months produce much less than the annual figure, so the grid or the generator covers those weeks.</p>
+
+    <h2>Heat and cooling</h2>
+    <div class="calc">
+      <label>IT load, all racks and house gear (kW)<input id="cool-it" type="number" value="${ai('21.4', '6.9')}" min="0" step="0.1"></label>
+      <label>Peak IT load (kW)<input id="cool-peak" type="number" value="${ai('40.8', '11.8')}" min="0" step="0.1"></label>
+      <label>Air conditioner efficiency (COP)<input id="cool-cop" type="number" value="3" min="1" step="0.1"></label>
+    </div>
+    <p class="result" id="cool-out"></p>
+    <p class="note">UPS and inverter losses add heat on top of the IT load; the figures include about 8%. ${ai('Most of the heat is rack 2: its in-row coolers take up to about 34 kW, and the room units the remaining 8 kW. Each group has a spare unit for summer failures.', 'Three 10 kW room units cover it: two carry the peak and the third is the spare for summer failures.')}</p>
+
+    <h2>Phase and feed load</h2>
+    <p id="phase-out" class="result"></p>`;
+
+  diagPower = makeDiagram(document.getElementById('power-diagram'), aiCfg(POWER));
+  document.getElementById('power-reset').addEventListener('click', () => diagPower.reset());
+  ['bat-kwh', 'bat-dod', 'bat-eff', 'bat-load'].forEach(id => document.getElementById(id).addEventListener('input', batteryCalc));
+  ['pv-kwp', 'pv-yield', 'pv-share', 'pv-load'].forEach(id => document.getElementById(id).addEventListener('input', solarCalc));
+  ['cool-it', 'cool-peak', 'cool-cop'].forEach(id => document.getElementById(id).addEventListener('input', coolCalc));
+  batteryCalc();
+  solarCalc();
+  coolCalc();
+  phaseCalc();
+}
+
+const num = id => parseFloat(document.getElementById(id).value) || 0;
+
+function batteryCalc() {
+  const usable = num('bat-kwh') * num('bat-dod') / 100 * num('bat-eff') / 100;
+  const load = num('bat-load');
+  const avg = load > 0 ? usable / load : 0;
+  document.getElementById('bat-out').textContent =
+    `Usable energy ${usable.toFixed(1)} kWh. Runtime at ${load} kW: ${avg.toFixed(1)} h. At the 4.8 kW peak: ${(usable / 4.8).toFixed(1)} h.`;
+}
+
+function solarCalc() {
+  const prod = num('pv-kwp') * num('pv-yield') * num('pv-share') / 100;
+  const need = num('pv-load') * 8760;
+  const cover = need > 0 ? Math.min(100, prod / need * 100) : 0;
+  document.getElementById('pv-out').textContent =
+    `Usable yield ${(prod / 1000).toFixed(1)} MWh per year against ${(need / 1000).toFixed(1)} MWh of load: about ${cover.toFixed(0)}% over a year, before winter shortfalls.`;
+}
+
+function coolCalc() {
+  const heat = num('cool-it') * 1.08, peak = num('cool-peak') * 1.08, cop = Math.max(1, num('cool-cop'));
+  const btu = kw => Math.round(kw * 3412 / 100) * 100;
+  const elec = heat / cop, kwhMonth = elec * 730;
+  document.getElementById('cool-out').textContent =
+    `Heat to remove: ${heat.toFixed(1)} kW on average (${btu(heat).toLocaleString('en-GB')} BTU/h), ${peak.toFixed(1)} kW at peak (${btu(peak).toLocaleString('en-GB')} BTU/h). ` +
+    `Size cooling for at least ${Math.ceil(peak * 1.2)} kW. The air conditioner draws about ${elec.toFixed(1)} kW, which is ${Math.round(kwhMonth)} kWh per month.`;
+}
+
+function phaseCalc() {
+  const a = kw => (kw * 1000 / 230).toFixed(1);
+  document.getElementById('phase-out').textContent =
+    `Both feeds working: about ${a(1.5)} A per PDU on average and ${a(2.55)} A at peak. One feed lost: the other carries ${a(5.1)} A at peak, so the PDUs are 32 A. ` +
+    `On the inverter, that phase then supplies about 5.6 kW including UPS losses, close to its 6 kW single-phase limit. Phase L3 carries rack 2${AI_ON ? ' without its GPU servers' : ''}, about ${a(4.9)} A at peak, under the 32 A PDUs and the 6 kW phase limit.` + (AI_ON ? ` At full load the GPU servers draw about ${a(29 / 3)} A per phase in total: about ${a(29 / 6)} A on each of PDUs E and F, or all ${a(29 / 3)} A on one of them if the other feed fails, under their 63 A rating.` : '');
+}
+
+VIEW_INITS.push(initPower);
