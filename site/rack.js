@@ -35,13 +35,14 @@ const RACKS = {
 RACKS.r3 = {
   label: 'Rack 3 · retro lab, Arm and RISC-V', devices: DEVICES3,
   facts: used => [
-    ['Space', `${used} of ${RACK_U} U used, with 7U kept free for finds.`],
+    ['Space', `${used} of ${RACK_U} U used: 1U free at U25 and 1U at U39.`],
     ['The idea', 'Your own small phone company and ISP: an Asterisk exchange, a PBX with analog lines to every room, a DSLAM putting VDSL on the same pairs, and a Cisco 7206 as the ISP\u2019s PPPoE server. The Retro lab page has the diagram and the dial plan.'],
     ['Telephone pairs', 'The MDF at U40 is where every house pair lands. Jumper wires on the LSA blocks decide which room gets which line.'],
     ['Consoles', 'The Cisco 2511 gives a serial console to every router, the Sun and the DSLAM. The VT220 on the desk is its terminal.'],
-    ['Arm and RISC-V', 'U30: an Ampere Altra Max server with 128 Arm cores, the Arm worker of the test Kubernetes cluster. U31\u201332: four Milk-V Jupiter 2 RISC-V boards forming their own small k0s cluster. The Kubernetes page draws both.'],
-    ['Network', 'The Catalyst uplinks to switch B with VLAN 200 (lab), 201 (lab ISP) and 202 (lab compute, the RISC-V boards). OPNsense keeps the old gear off the internet and away from production; the lab ISP and the RISC-V boards get filtered internet. The Arm server skips the Catalyst: two 10GBASE-T links through patch panel D straight to switch B, VLAN 110.'],
-    ['Power', 'PDU G on its own 16 A circuit, no battery: about 1.8 kW with everything on, of which the Arm server and the RISC-V boards are about 0.5 kW. Switch off what you are not playing with; the Arm server stays on as a cluster node.'],
+    ['Arm and RISC-V', 'U30: an Ampere Altra Max server with 128 Arm cores, the Arm worker of the test Kubernetes cluster. U31\u201332: four Milk-V Jupiter 2 RISC-V boards, their own small k0s cluster. U33\u201336: four Minisforum MS-R1s in two dual 2U mounts, the Arm lab k0s cluster with 256 GB. The Kubernetes page draws all three.'],
+    ['Lab subscribers', 'U37\u201338: two VDSL modems on two DSLAM ports, each with a NanoPi router behind it that dials PPPoE to the 7206 like a real customer. A third NanoPi is the lab ISP\u2019s speed-test server.'],
+    ['Network', 'The Catalyst uplinks to switch B with VLAN 200 (lab) and 201 (lab ISP); VLAN 203 and 204, the subscriber LANs, stay on the Catalyst. The lab 10G switch carries VLAN 202 (lab compute: the MS-R1s and the RISC-V boards) to switch B over two 10GBASE-T links through patch panel D. OPNsense keeps the old gear off the internet and away from production; the lab ISP and the lab clusters get filtered internet. The Arm server also skips the Catalyst: two 10GBASE-T links straight to switch B, VLAN 110.'],
+    ['Power', 'PDU G on its own 16 A circuit, no battery: about 1.8 kW with everything on, of which the Arm server, the four MS-R1s and the RISC-V boards are about 0.7 kW. Switch off what you are not playing with; the Arm server and the Arm lab stay on as cluster nodes.'],
     ['Noise', 'The 7206, the 2811s and the Sun are loud. Put rack 3 where noise does not matter, or run them only when you use them.'],
   ],
 };
@@ -80,12 +81,15 @@ const RACK_PHOTO_SET = {
   v240: { img: 'sun-fire-v240', src: 'Sun System Handbook' },
   ma5616: { img: 'huawei-ma5616', src: 'isp.it-dialog.com.ua' },
   c2811: { img: 'cisco-2811-2u', src: 'retailer photo', note: 'The 2811 is 1U; a blanking panel fills the second U of its space.' },
+  msr1: { img: 'ms-r1-dual-2u', src: 'servethehome.com', note: 'Two MS-R1 front photos in a drawn dual 2U mount. The MS-R1 uses the MS-01 chassis, so MS-01 dual mounts fit.' },
+  crs312: { img: 'mikrotik-crs312', src: 'mediaexpert.pl' },
+  subs: { img: 'lab-subscribers-shelf', src: 'admireit.co.uk and eloutput.com', note: 'Two Vigor 160-series modems stacked and three NanoPi R76S routers, put together from two photos.' },
   tda: { img: 'pbx-shelf', src: 'proftelecom.by', note: 'The KX-TDA200 is a cabinet; it stands on a 4U shelf.' },
 };
 const RACK_PHOTO_OF = {
   'patch-a': 'patch', 'patch-b': 'patch', 'patch-c': 'patch', 'patch-d': 'patch', hap1: 'srv1a', hap2: 'srv1a',
   opn1: 'dec', opn2: 'dec', 'mgmt-sw': 'crs326', 'mgmt-sw2': 'crs326', r330: 'r330', l3a: 's4048', l3b: 's4048',
-  'wifi-sw': 'poe', 'cctv-sw': 'poe', 'poe-blades': 'poe', nvr: 'nvr', upsa: 'ups', upsb: 'ups',
+  'wifi-sw': 'poe', 'cctv-sw': 'poe', labsw: 'crs312', msr1a: 'msr1', msr1b: 'msr1', subs: 'subs', nvr: 'nvr', upsa: 'ups', upsb: 'ups',
   blank2: 'cable', blank3: 'cable', siem: 'siem', media: 'media', gpu1: 'b300', gpu2: 'b300', bulk: 'bulk', jbod: 'jbod',
   mdf: 'mdf', arm1: 'srv1b', console: 'kvm', shelf: 'pidp', c3560: 'c3560', srx: 'srx', c7206: 'c7206', exch: 'srv1a',
   sun: 'v240', pbx: 'tda', dslam: 'ma5616', c2811a: 'c2811', c2811b: 'c2811', riscv: 'riscv', retropc: 'retropc', c2511: 'c2500',

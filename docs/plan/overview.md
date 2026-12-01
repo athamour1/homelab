@@ -4,7 +4,7 @@
 
 | Figure | Value | Detail |
 | --- | --- | --- |
-| One-time (estimate) | € 1,273,964 |  |
+| One-time (estimate) | € 1,275,444 |  |
 | Recurring per month (estimate) | € 3,278 / mo |  |
 | RAM, racks 1 and 2 | 22.4 TB | Production 7.5 TB (6 TB with one node down), test cluster 7.5 TB, GPU servers 6 TB, everything else 1.4 TB |
 | GPU memory (VRAM) | 4.66 TB | 16 × B300 with 288 GB HBM3e (4.6 TB), plus 2 × RTX PRO 4000 with 24 GB in the media node |
@@ -20,10 +20,10 @@
 - **Remote sites**: Hetzner ingress with the WireGuard tunnels home, NetBird to the parents and the friend, and the backups.
 - **Power**: three-phase supply, hybrid inverter with LiFePO4 and solar, two UPS, the diesel generator as the last resort, and calculators for runtime, solar, cooling and phase load.
 - **Specs**: the software stack. Ceph host OS and pools, Proxmox on Ceph, Talos Kubernetes, platform services, the Samba AD directory and how every server and home computer signs in, every app with where it runs (Matrix, mail, the game cache and the other open-source replacements for big-tech services included), the two B300 GPU servers and how to use them, and the 1 PB bulk storage.
-- **Kubernetes**: both Talos clusters and the RISC-V k0s cluster node by node, grouped by the machine each node runs on, with the node pools, the special nodes (GPU, media and Arm) and what happens when a Proxmox node fails.
+- **Kubernetes**: both Talos clusters and the RISC-V and Arm k0s lab clusters node by node, grouped by the machine each node runs on, with the node pools, the special nodes (GPU, media and Arm) and what happens when a Proxmox node fails.
 - **Encryption**: publicly trusted certificates on every internal web UI through Let’s Encrypt and acme-dns, who renews what, and how every link is encrypted, with the two exceptions.
 - **SIEM**: Security Onion watching the traffic through OPNsense, every log source in the plan and the home computers, with the mirror ports, detections and sizing.
-- **Retro lab**: rack 3 as your own phone company and ISP, analog and VDSL lines to every room, the dial plan, the toys, and the Arm and RISC-V corner.
+- **Retro lab**: rack 3 as your own phone company and ISP, analog and VDSL lines to every room, two lab subscriber lines, the dial plan, the toys, and the Arm and RISC-V corner.
 - **Side quests**: the weather station, seismograph, ham shack, satellite and mesh radio, GNSS time, the automated observatory and the drone, with how each reaches the racks and the rules that apply.
 - **Projects**: every setup in the plan as its own project in build order, plus extreme, stupid and «για μαλάκες» ideas that reuse the hardware, with effort, stupidity and extra cost.
 

@@ -268,9 +268,9 @@ More: [Retro lab page](retro-lab.md)
 
 *In the plan · step 20* · Three CPU architectures
 
-An Ampere Altra Max as the Arm worker in the test cluster, and four RISC-V boards as their own k0s cluster.
+An Ampere Altra Max as the Arm worker in the test cluster, four MS-R1s as the Arm lab k0s cluster with 256 GB, and four RISC-V boards as their own k0s cluster.
 
-- **Uses:** Rack 3: Ampere server, Jupiter 2 ×4
+- **Uses:** Rack 3: Ampere server, MS-R1 ×4, Jupiter 2 ×4
 - **Effort:** 3 of 5
 - **Stupidity:** 2 of 5
 - **Extra cost:** In the BoM
@@ -511,7 +511,7 @@ An agent with read-only kubectl, Proxmox and Prometheus access answers every ale
 
 *Extreme* · Every CPU in the house
 
-Blender with Flamenco across every idle CPU and GPU: the R730s, the Pi blades, the Ampere server and, for laughs, the RISC-V boards.
+Blender with Flamenco across every idle CPU and GPU: the R730s, the MS-R1s, the Ampere server and, for laughs, the RISC-V boards.
 
 - **Uses:** All three racks
 - **Effort:** 2 of 5
@@ -637,7 +637,7 @@ Take a full BGP table from your Hetzner sessions and feed it to the 7206VXR. Wat
 
 A batch job on MVS 3.8j under Hercules publishes to MQTT; Home Assistant switches on the coffee machine. Submit it from the VT220.
 
-- **Uses:** Hercules on the blades, VT220, a smart plug
+- **Uses:** Hercules on the Arm lab, VT220, a smart plug
 - **Effort:** 3 of 5
 - **Stupidity:** 5 of 5
 - **Extra cost:** about € 20
@@ -716,7 +716,7 @@ Gopher and Finger servers, the BBS by telnet through Hetzner, and this plan serv
 
 Twelve USB floppy drives in an mdadm RAID 6, formatted and added to the Proxmox cluster as a storage. Store this plan on it. Pull a floppy during a rebuild for the full experience.
 
-- **Uses:** USB hub, 12 floppy drives, a Pi blade
+- **Uses:** USB hub, 12 floppy drives, an Arm lab node
 - **Effort:** 2 of 5
 - **Stupidity:** off the scale, off the scale
 - **Extra cost:** about € 220
@@ -772,7 +772,7 @@ Route a single ping from a room’s VDSL modem through PPPoE, the 7206, OPNsense
 
 pingfs keeps a file only as ICMP packets bouncing between home and Hetzner. No disk at all. A reboot of either end deletes it.
 
-- **Uses:** A Pi blade, a Hetzner box
+- **Uses:** An Arm lab node, a Hetzner box
 - **Effort:** 2 of 5
 - **Stupidity:** off the scale, off the scale
 - **Extra cost:** Nothing extra
@@ -893,7 +893,7 @@ Every Kubernetes manifest is typed by hand on the 1983 terminal into ed. Argo CD
 
 The retro PC’s screen shows QR codes and a webcam on a Pi reads them. A one-way network link you can watch.
 
-- **Uses:** Retro PC, a webcam, a Pi blade
+- **Uses:** Retro PC, a webcam, an Arm lab node
 - **Effort:** 2 of 5
 - **Stupidity:** off the scale, off the scale
 - **Extra cost:** about € 30
@@ -902,7 +902,7 @@ The retro PC’s screen shows QR codes and a webcam on a Pi reads them. A one-wa
 
 *Για μαλάκες* · topology.kubernetes.io/zone=fridge
 
-A Raspberry Pi in a sealed box in the kitchen fridge joins the Pi blade cluster as its coldest node. Ice-cream-critical pods get a node affinity for it.
+A Raspberry Pi in a sealed box in the kitchen fridge joins the Arm lab cluster as its coldest node. Ice-cream-critical pods get a node affinity for it.
 
 - **Uses:** A spare Pi, the fridge
 - **Effort:** 1 of 5

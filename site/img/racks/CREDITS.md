@@ -24,7 +24,10 @@ The front photos used by the **Photos** view on the Rack page. Each one is cropp
 | `huawei-ma5616.jpg` | isp.it-dialog.com.ua |
 | `juniper-srx240.jpg` | NetBox device-type library (CC0) |
 | `kvm-1u.jpg` | NetBox device-type library (CC0) |
+| `lab-subscribers-shelf.jpg` | admireit.co.uk and eloutput.com |
+| `mikrotik-crs312.jpg` | mediaexpert.pl |
 | `mikrotik-crs326.jpg` | NetBox device-type library (CC0) |
+| `ms-r1-dual-2u.jpg` | servethehome.com |
 | `patch-panel-24.jpg` | NetBox device-type library (CC0) |
 | `pbx-shelf.jpg` | proftelecom.by |
 | `phone-patch-panel.jpg` | NetBox device-type library (CC0) |

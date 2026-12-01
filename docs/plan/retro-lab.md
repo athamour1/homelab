@@ -69,7 +69,8 @@ Example rooms; one Cat6 cable per room is enough, using two of its four pairs.
 | U.S. Robotics Courier 56K ×2 | Dial-up to the BBS | Late 1990s | The handshake sound, on your own line |
 | Sun Fire V240 | SPARC, Solaris 10 or OpenBSD | 2003 | OpenBoot, LOM and real Unix iron |
 | Pentium III PC in a 4U case | DOS and Windows 98 client | 1999 | Dial-up, IPX LAN games, ISA sound |
-| Compute Blades, 20× CM5 | Raspberry Pi blade server in 1U | 2025 | A 20-node cluster for k3s, emulators and Hercules |
+| Minisforum MS-R1 ×4 | The Arm lab k0s cluster, two per 2U mount | 2025 | 48 Arm cores and 256 GB for Hercules, emulators and labs |
+| DrayTek Vigor 167 ×2 and NanoPi R76S ×3 | Two lab subscriber lines off the DSLAM, and the ISP’s speed-test server | 2020s | Watch a PPPoE session come up end to end |
 | Ampere Altra Max M128-30, 1U | Arm worker in the test Kubernetes cluster | 2021 chip, still sold | 128 server-class Arm cores: native arm64 builds and tests |
 | Milk-V Jupiter 2 ×4 | A four-node k0s cluster on Ubuntu 26.04 | 2026 | RVA23, the baseline the big distributions now target |
 | PiDP-11 and PiDP-10 | Front-panel replicas on Raspberry Pis | 1970s design | Blinkenlights, toggle switches, RSX-11 and ITS |
@@ -78,20 +79,22 @@ Example rooms; one Cat6 cable per room is enough, using two of its four pairs.
 
 ## Arm and RISC-V
 
-- **Arm: worth it.** The Ampere server joins the test cluster as a real worker. Talos runs on it with its standard arm64 image, so the first job is simple: build and test every image for both arm64 and amd64, and see what breaks. The Compute Blades are Arm too, but small; this is the server-class one.
-- **RISC-V: worth it as a toy cluster.** Talos does not build for RISC-V, so the four boards run Ubuntu 26.04 and k0s as a third, separate Kubernetes cluster. Port your own apps, build riscv64 images, and benchmark against the Arm server and the Pis. The Kubernetes page has the details.
-- **When to go bigger on RISC-V.** Server-class RISC-V (more cores, server memory and management) is only starting to ship. Keep the 7U spare and revisit when one lands at a sane price.
+- **Arm: worth it.** The Ampere server joins the test cluster as a real worker. Talos runs on it with its standard arm64 image, so the first job is simple: build and test every image for both arm64 and amd64, and see what breaks. The four MS-R1s above it are a separate Arm lab cluster with 256 GB; this is the server-class worker.
+- **RISC-V: worth it as a toy cluster.** Talos does not build for RISC-V, so the four boards run Ubuntu 26.04 and k0s as a third, separate Kubernetes cluster. Port your own apps, build riscv64 images, and benchmark against the Arm server and the MS-R1s. The Kubernetes page has the details.
+- **When to go bigger on RISC-V.** Server-class RISC-V (more cores, server memory and management) is only starting to ship. Rack 3 has only 2U left, so a server-class board would take the RISC-V shelf’s place.
 
 ## More to play with
 
 - ISDN BRI phones on the PBX, and an ISDN line from the DSLAM's ISDN board.
 - Fax to email through the exchange.
-- An IBM mainframe (MVS 3.8j on Hercules) running on two of the blades, reached from the VT220.
-- BGP between the 7206, the SRX and a blade cluster, with the lab ISP as a transit provider.
+- An IBM mainframe (MVS 3.8j on Hercules) running on the Arm lab cluster, reached from the VT220.
+- BGP between the 7206, the SRX and the Arm lab cluster, with the lab ISP as a transit provider.
+- Speed tests from the two lab subscribers against the ISP’s own server, then turn on vectoring and line profiles on the DSLAM and watch the sync rates change.
 - A LAN party on the Pentium III with IPX games.
 
 ## Concept check
 
+- *Changed* · **Two lab subscriber lines.** Two DSLAM ports go through the MDF to two VDSL modems in rack 3. A NanoPi router behind each dials PPPoE to the 7206 and NATs its own LAN, exactly like a customer at home.
 - *Changed* · **Real outside lines through OTE.** Two HT813 gateways on the OTE routers’ phone ports give the exchange a way out: 9 for a call, emergency numbers direct, and incoming calls ring the house.
 - *Check* · **Only the HT813s touch OTE.** The DSLAM, the MDF and the house pairs never connect to OTE wiring. The one link is each HT813’s FXO port on its router’s phone port, a line the router makes itself, not the copper from the street. Label every lab jack.
 - *Check* · **Lock down the way out.** Only house extensions may dial 9. The BBS, the payphone, Matrix and any SIP account reachable from outside cannot, and international calls need a PIN. Toll fraud through a hacked phone system is expensive.

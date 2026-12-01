@@ -4,7 +4,7 @@
 
 | Total | Amount |
 | --- | --- |
-| One-time | € 1,273,964 |
+| One-time | € 1,275,444 |
 | Recurring | € 3,278 per month |
 
 ## Compute: 5× Proxmox nodes
@@ -105,7 +105,7 @@ Subtotal € 1,064,760
 
 ## Rack 3: retro telco lab and house phone lines
 
-Subtotal € 18,118
+Subtotal € 19,598
 
 | Ref | Item | Spec | Qty | Unit € | Line € | Status | Where |
 | --- | --- | --- | ---: | ---: | ---: | --- | --- |
@@ -122,9 +122,9 @@ Subtotal € 18,118
 | Q11 | **Juniper SRX240** | Junos next to IOS for the routing labs | 1 | 120 | 120 | estimate | Rack 3 |
 | Q12 | **Asterisk exchange: 1U server with an E1 card and an analog card** | Plays the phone company: numbers, dial tone towards the PBX, speaking clock, echo test | 1 | 450 | 450 | estimate | Rack 3 |
 | Q13 | **U.S. Robotics Courier 56K modem** | Dial-up to the BBS over the PBX | 2 | 120 | 240 | estimate |  |
-| Q14 | **Compute Blade rack kit: 1U BladeRunner enclosure, 20 blades, 10 fan units** | Raspberry Pi blade server: up to 20 blades in 1U, each PoE-powered with its own NVMe | 1 | 2,120 | 2,120 | estimate | Rack 3 |
-| Q15 | **Raspberry Pi Compute Module 5, 8 GB** | One per blade | 20 | 110 | 2,200 | estimate | Rack 3 |
-| Q16 | **24-port PoE+ switch with 10G uplink** | Powers the blades; its last 4 ports take the RISC-V boards | 1 | 350 | 350 | estimate | Rack 3 |
+| Q14 | **Minisforum MS-R1, 64 GB, no SSD** | CIX P1: 12 Arm cores (8× Cortex-A720, 4× A520), 64 GB LPDDR5 with ECC, 2× 10GbE, UEFI. The Arm lab Kubernetes cluster. Late-2026 price; it launched at about $600 | 4 | 950 | 3,800 | estimate | Rack 3 |
+| Q15 | **M.2 2280 NVMe SSD, 2 TB** | One per MS-R1: the OS, local volumes and the image cache | 4 | 160 | 640 | estimate | Rack 3 |
+| Q16 | **MikroTik CRS312-4C+8XG-RM, the lab 10G switch** | 8× 10GBASE-T for the MS-R1s and the uplink, 4 SFP+ combo ports for the RISC-V boards. VLAN 202 | 1 | 650 | 650 | estimate | Rack 3 |
 | Q17 | **Sun Fire V240 (SPARC), used** | Solaris 10 or OpenBSD, LOM console on the 2511 | 1 | 200 | 200 | estimate | Rack 3 |
 | Q18 | **Retro PC in a 4U case: Pentium III, ISA slots, Sound Blaster** | DOS and Windows 98, dials the BBS with a Courier | 1 | 350 | 350 | estimate | Rack 3 |
 | Q19 | **PiDP-11 and PiDP-10 replica kits, with Raspberry Pis** | Blinkenlights front panels for PDP-11 and PDP-10 emulation | 1 | 650 | 650 | estimate | Rack 3 |
@@ -138,10 +138,14 @@ Subtotal € 18,118
 | Q27 | **DDR4-3200 32 GB ECC RDIMM** | 8 for the Arm server, one per channel = 256 GB | 8 | 120 | 960 | estimate | Rack 3 |
 | Q28 | **1.92 TB U.2 NVMe SSD** | 2 for the Arm server: Talos system disk and local scratch for builds | 2 | 200 | 400 | estimate | Rack 3 |
 | Q29 | **Milk-V Jupiter 2, 32 GB, with case and USB-C power supply** | SpacemiT K3: 8 RVA23 RISC-V cores, 10G SFP+ and 1 GbE. Ubuntu 26.04 and k0s: the RISC-V lab cluster. Sold out often; buy when listed | 4 | 300 | 1,200 | estimate | Rack 3 |
-| Q30 | **10GBASE-T SFP+ module** | 2 on switch B for the Arm server, through patch panel D | 2 | 50 | 100 | estimate | Rack 3 |
-| Q31 | **Rack shelf, 2U, vented** | For the four RISC-V boards | 1 | 50 | 50 | estimate | Rack 3 |
+| Q30 | **10GBASE-T SFP+ module** | 4 on switch B through patch panel D: 2 for the Arm server, 2 for the lab 10G switch uplink | 4 | 50 | 200 | estimate | Rack 3 |
+| Q31 | **Rack shelf, 2U, vented** | One for the four RISC-V boards, one for the lab subscriber modems and routers | 2 | 50 | 100 | estimate | Rack 3 |
 | Q33 | **Grandstream HT813 FXS/FXO gateway** | One per OTE line: the FXO port goes into the OTE router’s phone port and registers to the exchange as a SIP trunk. Lifeline relay for 112 on power loss | 2 | 75 | 150 | estimate |  |
 | Q32 | **M.2 2280 NVMe SSD, 1 TB** | One per RISC-V board: local volumes and the image cache for the k0s cluster | 4 | 80 | 320 | estimate | Rack 3 |
+| Q34 | **Dual rack mount, 2U, for two MS-01 / MS-R1** | Holds two MS-R1s side by side (same 196 × 189 × 48 mm chassis as the MS-01), with a rear bracket for the power bricks. Injection-moulded or 3D-printed | 2 | 90 | 180 | estimate | Rack 3 |
+| Q35 | **SFP+ DAC cable, 1 m** | The RISC-V boards’ 10G SFP+ ports to the lab switch | 4 | 20 | 80 | estimate | Rack 3 |
+| Q36 | **DrayTek Vigor 167 VDSL2 modem** | Two lab subscriber lines from the DSLAM. Bridge mode: the router behind it dials PPPoE to the 7206. The UK model comes set for VLAN 101; change the tag to match the DSLAM | 2 | 130 | 260 | estimate | Rack 3 |
+| Q37 | **NanoPi R76S, 4 GB, metal case** | RK3576, 2× 2.5GbE, OpenWrt. Two are the subscriber routers behind the modems, one is the lab ISP’s speed-test and looking-glass server on VLAN 201 | 3 | 130 | 390 | estimate | Rack 3 |
 
 ## Power
 

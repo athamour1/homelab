@@ -13,6 +13,8 @@ Rack 3 is your own small phone company and ISP, plus the Arm and RISC-V corner. 
 5. **The lab ISP.** A Cisco 7206 ends every modem's PPPoE session and gets filtered internet from OPNsense on VLAN 201.
 6. **Outside lines.** Two Grandstream HT813s plug their FXO ports into the OTE routers' phone ports and register to the exchange as SIP trunks. Every house phone gets a real outside line on 9.
 7. **Matrix.** Asterisk sends missed calls, voicemail and door-phone rings to Hookshot, which posts them to a Phone room.
+8. **Lab subscribers.** Jumper two DSLAM ports at the MDF to the two DrayTek Vigor 167 modems on the U37 shelf. In bridge mode, each modem passes PPPoE through to a NanoPi R76S running OpenWrt, which dials the 7206 with its own username and NATs its own LAN (VLAN 203 or 204 on the Catalyst). The UK Vigor 167 comes set for VLAN tag 101; change the tag or turn it off to match the DSLAM's service profile.
+9. **The ISP's speed-test server.** The third NanoPi sits on VLAN 201 next to the 7206 with LibreSpeed and iperf3, so the subscribers can measure the lab ISP the way real customers do.
 
 ## Rules for the outside lines
 
@@ -26,7 +28,9 @@ The full dial plan and hardware list are in the [plan](../plan/retro-lab.md#dial
 ## Arm and RISC-V
 
 - **Arm:** the Ampere Altra Max server joins the **test** Talos cluster as a bare-metal arm64 worker with a taint. Stateless work only (builds, tests, caches); it has no Ceph link. See [chapter 5](05-kubernetes.md#6-the-test-cluster).
+- **Arm lab:** four Minisforum MS-R1s in two dual 2U mounts (U33–36) as their own k0s cluster on VLAN 202, with 256 GB between them. See [chapter 5](05-kubernetes.md#8-the-arm-lab-cluster).
 - **RISC-V:** four Jupiter 2 boards as their own k0s cluster on VLAN 202. See [chapter 5](05-kubernetes.md#7-the-risc-v-lab-cluster).
-- Build every image for amd64, arm64 and riscv64 in CI, so one tag works in all three clusters.
+- Both lab clusters reach switch B through the lab 10G switch at U24: the MS-R1s on 10GBASE-T, the RISC-V boards on SFP+.
+- Build every image for amd64, arm64 and riscv64 in CI, so one tag works in every cluster.
 
 Next: [14. Side quests](14-side-quests.md)

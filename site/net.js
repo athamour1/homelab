@@ -207,9 +207,10 @@ function initPhys() {
         <tr><td>140</td><td>Test corosync link 0</td><td>Mgmt switch 2</td><td>Test nodes ×5</td><td>10.140.0.0/24</td><td>None</td></tr>
         <tr><td>141</td><td>Test corosync link 1</td><td>B</td><td>Test nodes ×5</td><td>10.141.0.0/24</td><td>None</td></tr>
         <tr><td>150</td><td>Test migration</td><td>A</td><td>Test nodes ×5</td><td>10.150.0.0/24</td><td>None</td></tr>
-        <tr><td>200</td><td>Retro lab</td><td>B</td><td>Rack 3 gear: routers, Sun, Pi blades, consoles, exchange</td><td>10.200.0.0/24</td><td>OPNsense, no internet</td></tr>
-        <tr><td>202</td><td>Lab compute</td><td>B</td><td>RISC-V lab cluster (k0s) in rack 3</td><td>10.202.0.0/24</td><td>OPNsense; package mirrors, Harbor and the CI server only</td></tr>
-        <tr><td>201</td><td>Lab ISP</td><td>B</td><td>Cisco 7206 BRAS uplink; the VDSL modems' PPPoE sessions end on it</td><td>10.201.0.0/30</td><td>OPNsense, filtered internet</td></tr>
+        <tr><td>200</td><td>Retro lab</td><td>B</td><td>Rack 3 gear: routers, Sun, consoles, exchange</td><td>10.200.0.0/24</td><td>OPNsense, no internet</td></tr>
+        <tr><td>202</td><td>Lab compute</td><td>B</td><td>RISC-V and Arm lab clusters (k0s) in rack 3, through the lab 10G switch</td><td>10.202.0.0/24</td><td>OPNsense; package mirrors, Harbor and the CI server only</td></tr>
+        <tr><td>201</td><td>Lab ISP</td><td>B</td><td>Cisco 7206 BRAS uplink and the lab ISP’s speed-test server; the VDSL modems' PPPoE sessions end on the 7206</td><td>10.201.0.0/29</td><td>OPNsense, filtered internet</td></tr>
+        <tr><td>203, 204</td><td>Subscriber 1 LAN, subscriber 2 LAN</td><td>Catalyst only</td><td>Whatever sits behind the two lab subscriber routers. Their only way out is the VDSL line and the lab ISP</td><td>192.168.1.0/24, 192.168.2.0/24</td><td>The subscriber’s own NanoPi router</td></tr>
         <tr><td>901, 902</td><td>WAN line 1, line 2</td><td>B</td><td>OTE box, both OPNsense nodes</td><td>From OTE</td><td>OTE</td></tr>
         <tr><td>60</td><td>CCTV</td><td>CCTV PoE, B</td><td>Cameras, NVR</td><td>10.60.0.0/24</td><td>OPNsense, no internet</td></tr>
         <tr><td>70</td><td>Family (SSID Home)</td><td>Wi-Fi PoE, B</td><td>Phones, laptops, TVs</td><td>10.70.0.0/23</td><td>OPNsense, out through the OTE lines</td></tr>
@@ -247,7 +248,12 @@ function initPhys() {
         <tr><td>Rack 3</td><td>Catalyst 3560 uplink</td><td>Switch B</td><td>1G SFP, Cat6</td><td class="num">1</td></tr>
         <tr><td>Rack 3</td><td>Arm server 10 GbE ×2, LACP</td><td>Patch panel D, then switch B</td><td>Cat6 and 10GBASE-T SFP+ modules</td><td class="num">2</td></tr>
         <tr><td>Rack 3</td><td>Arm server BMC</td><td>Management switch 2</td><td>Cat6 run to rack 2</td><td class="num">1</td></tr>
-        <tr><td>Rack 3</td><td>RISC-V boards ×4, VLAN 202</td><td>Blades PoE+ switch</td><td>Cat6</td><td class="num">4</td></tr>
+        <tr><td>Rack 3</td><td>RISC-V boards ×4, VLAN 202</td><td>Lab 10G switch</td><td>SFP+ DAC, 1 m</td><td class="num">4</td></tr>
+        <tr><td>Rack 3</td><td>MS-R1 ×4, one 10GbE each, VLAN 202</td><td>Lab 10G switch</td><td>Cat6a</td><td class="num">4</td></tr>
+        <tr><td>Rack 3</td><td>Lab 10G switch uplink ×2, LACP</td><td>Patch panel D, then switch B</td><td>Cat6 and 10GBASE-T SFP+ modules</td><td class="num">2</td></tr>
+        <tr><td>Rack 3</td><td>Two DSLAM ports to the two lab modems</td><td>MDF, then the modems</td><td>Jumper wire, RJ11 cord</td><td class="num">2</td></tr>
+        <tr><td>Rack 3</td><td>Modems to the subscriber routers (WAN)</td><td>NanoPi WAN port</td><td>Cat6</td><td class="num">2</td></tr>
+        <tr><td>Rack 3</td><td>Subscriber routers LAN, VLAN 203 and 204; speed-test server, VLAN 201</td><td>Catalyst 3560</td><td>Cat6</td><td class="num">3</td></tr>
         <tr><td>Rack 1</td><td>HT813 gateways ×2, VLAN 200 (next to the OTE routers)</td><td>Patch panel D, then the Catalyst 3560</td><td>Cat6; the HT813 is 100 Mbit, so it goes to the Catalyst, not to an SFP+ port</td><td class="num">2</td></tr>
         <tr><td>Roof</td><td>Roof cabinet uplink, VLAN 80</td><td>Switch B</td><td>Single-mode fibre, 10G LR optics</td><td class="num">1</td></tr>
         <tr><td>House</td><td>Shack switch uplink, VLAN 80 (shack and seismograph)</td><td>Switch B</td><td>Cat6, 10GBASE-T SFP+ module</td><td class="num">1</td></tr>
@@ -260,7 +266,7 @@ function initPhys() {
         <tr><td>Rack 2</td><td>iDRAC ×5, test corosync ×5, ${ai('GPU, media and bulk BMCs', 'media and bulk BMCs')}</td><td>Management switch 2</td><td>Cat6</td><td class="num">${ai('13', '11')}</td></tr>
       </tbody>
     </table></div>
-    <p class="note">40 SFP+ DAC cables; the BoM buys 44. ${ai('Rack 2 adds four QSFP+, four SFP+ and sixteen 5 m SFP+ cables, plus eight 800G cables between the GPU servers. Switch A uses 33 of 48 SFP+ ports and two 40 GbE ports, switch B 34 of 48 and four of its six 40 GbE ports (two for the GPU servers, two as mirror outputs to the SIEM). Management switch 2 uses 14 of 24 ports.', 'Rack 2 adds four SFP+ and sixteen 5 m SFP+ cables. Switch A uses 33 of 48 SFP+ ports, switch B 34 of 48 and two of its six 40 GbE ports, as mirror outputs to the SIEM. Management switch 2 uses 12 of 24 ports.')} The 24-port management switch uses 23 ports, so pick the 48-port model if you expect to add anything.</p>`;
+    <p class="note">40 SFP+ DAC cables; the BoM buys 44. ${ai('Rack 2 adds four QSFP+, four SFP+ and sixteen 5 m SFP+ cables, plus eight 800G cables between the GPU servers. Switch A uses 33 of 48 SFP+ ports and two 40 GbE ports, switch B 36 of 48 and four of its six 40 GbE ports (two for the GPU servers, two as mirror outputs to the SIEM). Management switch 2 uses 14 of 24 ports.', 'Rack 2 adds four SFP+ and sixteen 5 m SFP+ cables. Switch A uses 33 of 48 SFP+ ports, switch B 36 of 48 and two of its six 40 GbE ports, as mirror outputs to the SIEM. Management switch 2 uses 12 of 24 ports.')} The 24-port management switch uses 23 ports, so pick the 48-port model if you expect to add anything.</p>`;
   diagPhysical = makeDiagram(document.getElementById('phys-diagram'), aiCfg(PHYSICAL));
   document.getElementById('phys-reset').addEventListener('click', () => diagPhysical.reset());
 }

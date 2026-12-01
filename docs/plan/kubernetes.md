@@ -4,15 +4,16 @@
 
 ## Kubernetes clusters
 
-Two Talos clusters and a small RISC-V cluster, drawn node by node and grouped by the machine each node runs on. In the Talos clusters, control planes and general workers are VMs and the special nodes run on bare metal. The RISC-V cluster is four boards on their own.
+Two Talos clusters and two small k0s lab clusters, RISC-V and Arm, drawn node by node and grouped by the machine each node runs on. In the Talos clusters, control planes and general workers are VMs and the special nodes run on bare metal. The lab clusters are four machines each, on their own.
 
 | Figure | Value | Detail |
 | --- | --- | --- |
 | Production cluster | 16 nodes | 3 control plane, 10 workers, the media node and 2 GPU servers |
 | Test cluster | 9 nodes | 3 control plane, 5 workers and the Arm worker in rack 3 |
 | RISC-V lab cluster | 4 nodes | k0s on four Jupiter 2 boards, each one a controller that also runs pods |
+| Arm lab cluster | 4 nodes | k0s on four MS-R1s: 48 Arm cores and 256 GB |
 | Special nodes | 4 | 2 GPU servers, the media node and the Arm worker |
-| Worker RAM | 7.4 TB | Production: 10 workers 1.28 TB, media node 128 GB, GPU servers 6 TB. Test: 896 GB. RISC-V: 128 GB |
+| Worker RAM | 7.4 TB | Production: 10 workers 1.28 TB, media node 128 GB, GPU servers 6 TB. Test: 896 GB. RISC-V: 128 GB. Arm lab: 256 GB |
 
 ### Production cluster · 16 nodes
 
@@ -51,6 +52,17 @@ k0s built from source for riscv64, on four Milk-V Jupiter 2 boards in rack 3. Ev
 | Board 3 · rack 3 | **rv-3** RISC-V controller + worker (8 RISC-V cores · 32 GB) |
 | Board 4 · rack 3 | **rv-4** RISC-V controller + worker (8 RISC-V cores · 32 GB) |
 
+### Arm lab cluster · 4 nodes
+
+k0s on four Minisforum MS-R1 mini PCs in rack 3: 12 Arm cores and 64 GB ECC each, 10 GbE. Three are controllers that also run pods, the fourth is a worker. API on a virtual IP on VLAN 202.
+
+| Machine | Kubernetes nodes |
+| --- | --- |
+| MS-R1 1 · rack 3 | **al-1** Arm lab controller + worker (12 Arm cores · 64 GB) |
+| MS-R1 2 · rack 3 | **al-2** Arm lab controller + worker (12 Arm cores · 64 GB) |
+| MS-R1 3 · rack 3 | **al-3** Arm lab controller + worker (12 Arm cores · 64 GB) |
+| MS-R1 4 · rack 3 | **al-4** Arm lab worker (12 Arm cores · 64 GB) |
+
 ## Node pools
 
 | Pool | Cluster | Nodes | Label | Taint | Runs there |
@@ -61,6 +73,7 @@ k0s built from source for riscv64, on four Milk-V Jupiter 2 boards in rack 3. Ev
 | Media | Production | The media node | gpu=media | nvidia.com/gpu:NoSchedule | Jellyfin, Tdarr, Immich machine learning |
 | Test workers | Test | 5 VMs, one per test node | topology.kubernetes.io/zone = its test node | None | The same apps as production, from the test overlay |
 | Arm | Test | The Ampere server in rack 3 | kubernetes.io/arch=arm64 (set by Kubernetes) | arch=arm64:NoSchedule | Native arm64 CI builds and multi-arch image tests |
+| Arm lab | Arm lab | 4 MS-R1s: 3 controller + worker, 1 worker | kubernetes.io/arch=arm64 (set by Kubernetes) | None: every node is Arm | Big-memory arm64 work: Gitea Actions runners, Hercules, emulators, BGP labs |
 | RISC-V | RISC-V lab | 4 boards, all controller + worker | kubernetes.io/arch=riscv64 (set by Kubernetes) | None: every node is RISC-V | riscv64 builds, ports of your own apps, benchmarks against Arm and x86 |
 
 ## How a pod finds its node
@@ -79,7 +92,17 @@ k0s built from source for riscv64, on four Milk-V Jupiter 2 boards in rack 3. Ev
 - **Managed from the R330.** A k0sctl config in Git, run from the Docker VM or as a Semaphore task. It stays out of the production Argo CD.
 - **Storage.** Each board gets a 1 TB NVMe in its M.2 slot for the local-path provisioner and the image cache. No Ceph.
 - **Images.** Expect to build many yourself. Build with docker buildx for amd64, arm64 and riscv64 and push them to Harbor, so the same tag works in all three clusters.
-- **Network.** VLAN 202 through the blades' PoE+ switch. OPNsense lets it reach only the package mirrors, Gitea and Harbor.
+- **Network.** VLAN 202 through the lab 10G switch, on the boards’ own SFP+ ports. OPNsense lets it reach only the package mirrors, Gitea and Harbor.
+
+## The Arm lab cluster
+
+- **Why.** Four Minisforum MS-R1s replace the 20 Raspberry Pi blades: 48 Arm cores and 256 GB of ECC memory in 4U on 10 GbE, where the 20 Pis had 160 GB on 1 GbE. With the RAM shortage, Pis with lots of memory stopped being cheap.
+- **Why k0s and not Talos, for now.** The MS-R1 boots UEFI and is Arm SystemReady certified, so Talos’ generic arm64 image may well boot. But support for its CIX P1 chip in the mainline kernel is still arriving. Start with the Debian image Minisforum ships and k0s, the same tools as the RISC-V cluster. Try Talos on node 4 once its kernel covers the chip.
+- **Shape.** Three controllers that also run pods and one worker, so etcd has three members and survives one node failing. k0s control plane load balancing puts the API on a virtual IP on VLAN 202.
+- **ECC on.** It costs one eighth of the memory, so each node keeps about 56 GB. Worth it for a cluster that runs for months.
+- **Storage.** A 2 TB NVMe in each for the local-path provisioner and the image cache. No Ceph link; keep state in Gitea, Harbor and the bulk storage.
+- **Network.** One 10GbE port each to the lab 10G switch on VLAN 202, the second port free. Same OPNsense rules as the RISC-V cluster.
+- **Managed from the R330.** Its own k0sctl config in Git, run from Semaphore, outside the production Argo CD.
 
 ## When a Proxmox node fails
 
@@ -95,6 +118,8 @@ k0s built from source for riscv64, on four Milk-V Jupiter 2 boards in rack 3. Ev
 - *Check* · **The Arm runner needs two holes.** VLAN 110 has no route to production. For CI builds on the Arm node, let it reach only Gitea and Harbor through OPNsense.
 - *Check* · **The Arm node has no Ceph link.** It only reaches the test services VLAN, so keep it to stateless work: builds, tests and caches. The taint keeps everything else off it.
 - *Check* · **GPU nodes exist only in production.** Test GPU changes in their own namespace on production, limited to one GPU, before rolling them out.
+- *Changed* · **An Arm lab cluster replaces the Pi blades.** Four MS-R1s with 64 GB each give 256 GB of Arm in 4U on 10 GbE, as a fourth, separate k0s cluster.
+- *Check* · **The MS-R1 kernel.** CIX P1 support in the mainline kernel is still arriving. Stay on the vendor kernel until it lands, and test Talos on one node before moving the cluster.
 - *Changed* · **RISC-V gets its own cluster.** The four Jupiter 2 boards run k0s as a third cluster instead of joining Talos, which builds for x86 and arm64 only.
 - *Check* · **Expect missing images.** Many charts have no riscv64 image yet. Start with your own small apps, and build what is missing into Harbor.
 - *Check* · **Four etcd members.** Quorum is 3 of 4, so one board can fail; two down stops the API. Three controllers plus one worker would tolerate the same. Keep etcd backups on the bulk storage.

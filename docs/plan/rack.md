@@ -95,13 +95,14 @@
 
 | Topic | Detail |
 | --- | --- |
-| Space | 34 of 42 U used, with 7U kept free for finds. |
+| Space | 39 of 42 U used: 1U free at U25 and 1U at U39. |
 | The idea | Your own small phone company and ISP: an Asterisk exchange, a PBX with analog lines to every room, a DSLAM putting VDSL on the same pairs, and a Cisco 7206 as the ISP’s PPPoE server. The Retro lab page has the diagram and the dial plan. |
 | Telephone pairs | The MDF at U40 is where every house pair lands. Jumper wires on the LSA blocks decide which room gets which line. |
 | Consoles | The Cisco 2511 gives a serial console to every router, the Sun and the DSLAM. The VT220 on the desk is its terminal. |
-| Arm and RISC-V | U30: an Ampere Altra Max server with 128 Arm cores, the Arm worker of the test Kubernetes cluster. U31–32: four Milk-V Jupiter 2 RISC-V boards forming their own small k0s cluster. The Kubernetes page draws both. |
-| Network | The Catalyst uplinks to switch B with VLAN 200 (lab), 201 (lab ISP) and 202 (lab compute, the RISC-V boards). OPNsense keeps the old gear off the internet and away from production; the lab ISP and the RISC-V boards get filtered internet. The Arm server skips the Catalyst: two 10GBASE-T links through patch panel D straight to switch B, VLAN 110. |
-| Power | PDU G on its own 16 A circuit, no battery: about 1.8 kW with everything on, of which the Arm server and the RISC-V boards are about 0.5 kW. Switch off what you are not playing with; the Arm server stays on as a cluster node. |
+| Arm and RISC-V | U30: an Ampere Altra Max server with 128 Arm cores, the Arm worker of the test Kubernetes cluster. U31–32: four Milk-V Jupiter 2 RISC-V boards, their own small k0s cluster. U33–36: four Minisforum MS-R1s in two dual 2U mounts, the Arm lab k0s cluster with 256 GB. The Kubernetes page draws all three. |
+| Lab subscribers | U37–38: two VDSL modems on two DSLAM ports, each with a NanoPi router behind it that dials PPPoE to the 7206 like a real customer. A third NanoPi is the lab ISP’s speed-test server. |
+| Network | The Catalyst uplinks to switch B with VLAN 200 (lab) and 201 (lab ISP); VLAN 203 and 204, the subscriber LANs, stay on the Catalyst. The lab 10G switch carries VLAN 202 (lab compute: the MS-R1s and the RISC-V boards) to switch B over two 10GBASE-T links through patch panel D. OPNsense keeps the old gear off the internet and away from production; the lab ISP and the lab clusters get filtered internet. The Arm server also skips the Catalyst: two 10GBASE-T links straight to switch B, VLAN 110. |
+| Power | PDU G on its own 16 A circuit, no battery: about 1.8 kW with everything on, of which the Arm server, the four MS-R1s and the RISC-V boards are about 0.7 kW. Switch off what you are not playing with; the Arm server and the Arm lab stay on as cluster nodes. |
 | Noise | The 7206, the 2811s and the Sun are loud. Put rack 3 where noise does not matter, or run them only when you use them. |
 
 ### Devices, top to bottom
@@ -110,12 +111,14 @@
 | --- | --- | --- | --- |
 | U41 | **Patch panel D · Ethernet to rack 1** | Cat6, 24 port | [N3](bill-of-materials.md) |
 | U40 | **MDF · LSA-Plus blocks to the house** | Every house pair lands here<br>Jumpers decide which room gets which line | [Q23](bill-of-materials.md) |
-| U31–U32 | **RISC-V shelf · 4× Milk-V Jupiter 2** | SpacemiT K3: 8 RVA23 cores, 32 GB each<br>Ubuntu 26.04 and k0s: the RISC-V lab cluster, VLAN 202<br>1 TB NVMe each for local volumes<br>Gigabit to the blades’ PoE+ switch; the 10G SFP+ cages wait | [Q29](bill-of-materials.md) |
+| U37–U38 | **Lab subscribers · 2 VDSL modems, 3 NanoPi** | Two DSLAM ports, jumpered at the MDF, to two DrayTek Vigor 167 modems in bridge mode<br>A NanoPi R76S behind each modem dials PPPoE to the 7206 and NATs its own LAN (VLAN 203, 204)<br>The third NanoPi is the lab ISP’s speed-test server on VLAN 201 | [Q36](bill-of-materials.md) |
+| U35–U36 | **Arm lab · MS-R1 nodes 3 and 4** | Two Minisforum MS-R1s in a dual 2U mount<br>Node 3: the third k0s controller. Node 4: worker only<br>One 10GbE port each to the lab switch | [Q14](bill-of-materials.md) |
+| U33–U34 | **Arm lab · MS-R1 nodes 1 and 2** | Two Minisforum MS-R1s in a dual 2U mount<br>12 Arm cores and 64 GB ECC each, 2 TB NVMe<br>k0s controllers that also run pods, VLAN 202 | [Q14](bill-of-materials.md) |
+| U31–U32 | **RISC-V shelf · 4× Milk-V Jupiter 2** | SpacemiT K3: 8 RVA23 cores, 32 GB each<br>Ubuntu 26.04 and k0s: the RISC-V lab cluster, VLAN 202<br>1 TB NVMe each for local volumes<br>10G SFP+ DAC to the lab switch | [Q29](bill-of-materials.md) |
 | U30 | **Arm server · Ampere Altra Max M128-30** | 128 Arm cores at 3.0 GHz, 256 GB DDR4, 2× 1.92 TB NVMe<br>Talos arm64 worker in the test cluster, VLAN 110, tainted<br>2× 10GBASE-T to switch B via patch panel D; BMC to management switch 2 | [Q26](bill-of-materials.md) |
 | U29 | **Rack console · LCD, keyboard, KVM** | Local screen for the Sun, the PC and the exchange | [Q20](bill-of-materials.md) |
 | U26–U28 | **Shelf · PiDP-11, PiDP-10, modems, BBS Pi** | Blinkenlights front panels<br>2× U.S. Robotics Courier 56K<br>Synchronet BBS on a Raspberry Pi, on extension 300 | [Q19](bill-of-materials.md) |
-| U25 | **Compute Blades · 20× Raspberry Pi CM5** | 20 blades in 1U, PoE-powered, NVMe each<br>Talos or k3s cluster for playing, Hercules mainframe emulation, retro emulators | [Q14](bill-of-materials.md) |
-| U24 | **PoE+ switch · blades** | Powers the 20 Compute Blades<br>Last 4 ports: the RISC-V boards on VLAN 202<br>10G uplink | [Q16](bill-of-materials.md) |
+| U24 | **Lab 10G switch · MikroTik CRS312** | VLAN 202: the four MS-R1s on 10GBASE-T, the four RISC-V boards on SFP+<br>2× 10GBASE-T uplink to switch B through patch panel D | [Q16](bill-of-materials.md) |
 | U23 | **Catalyst 3560-24PS · lab switch** | Uplink to switch B: VLAN 200 lab, 201 lab ISP, 202 lab compute | [Q10](bill-of-materials.md) |
 | U22 | **Cisco 2511 access server** | 16 async lines: every console in the rack<br>The VT220 on the desk is its terminal | [Q9](bill-of-materials.md) |
 | U21 | **Juniper SRX240** | Junos for mixed-vendor labs | [Q11](bill-of-materials.md) |

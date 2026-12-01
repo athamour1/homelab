@@ -47,7 +47,7 @@ Rack 1 (production), rack 2 (GPU, storage, test) and rack 3 (retro lab), drawn t
 | 2 | OPNsense HA pair, switches, every VLAN | [Network](docs/guide/02-network.md) |
 | 3 | Ceph (5 hosts) and Proxmox (5 nodes) | [Ceph and Proxmox](docs/guide/03-ceph-and-proxmox.md) |
 | 4 | Samba AD, Authentik, logins on every server and PC | [Directory and sign-in](docs/guide/04-directory.md) |
-| 5–6 | Production and test Talos clusters, the RISC-V k0s cluster | [Kubernetes](docs/guide/05-kubernetes.md) |
+| 5–6 | Production and test Talos clusters, the RISC-V and Arm k0s lab clusters | [Kubernetes](docs/guide/05-kubernetes.md) |
 | 7 | Let's Encrypt everywhere, encryption on every link | [Encryption](docs/guide/06-encryption.md) |
 | 8, 17 | Hetzner ingress, NetBird, the parents' and friend's sites | [Ingress and remote sites](docs/guide/07-ingress-and-remote-sites.md) |
 | 9–14 | Family cloud, Matrix and mail, smart home, media and bulk storage, game cache, developer platform | [Services](docs/guide/08-services.md) |

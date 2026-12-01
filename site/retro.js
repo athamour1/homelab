@@ -1,6 +1,6 @@
 // Retro lab page: rack 3 as a small phone company and ISP, the house phone and VDSL pairs, dial plan, toys.
 const RETRO = {
-  key: 'retro-v2', w: 1240, h: 720, label: 'Retro telco lab: exchange, PBX, MDF, DSLAM, BRAS, the OTE outside lines and the house phone and VDSL lines',
+  key: 'retro-v3', w: 1240, h: 720, label: 'Retro telco lab: exchange, PBX, MDF, DSLAM, BRAS, the OTE outside lines and the house phone and VDSL lines',
   zones: [{ x: 910, y: 20, w: 310, h: 680, label: 'House' }],
   nodes: [
     { id: 'exch', x: 40, y: 50, w: 260, h: 80, title: 'Asterisk exchange', sub: 'Plays the phone company: numbers, dial tone, speaking clock, echo test', color: 'retro' },
@@ -14,6 +14,7 @@ const RETRO = {
     { id: 'phones', x: 940, y: 70, w: 260, h: 90, title: 'Phones', sub: 'Rotary, touch-tone, fax, door phone, payphone', color: 'retro' },
     { id: 'rooms', x: 940, y: 310, w: 260, h: 90, title: 'Room jacks ×8', sub: 'Pair 1: analog line. Pair 2: phone and VDSL through a splitter', color: 'retro' },
     { id: 'modems', x: 940, y: 560, w: 260, h: 90, title: 'VDSL modems ×8', sub: 'PPPoE to the lab ISP, like a real subscriber', color: 'storage' },
+    { id: 'subs', x: 620, y: 470, w: 250, h: 90, title: 'Lab subscribers ×2 · rack 3', sub: 'Two VDSL modems, a NanoPi router behind each', color: 'storage' },
   ],
   edges: [
     { a: 'exch', b: 'ote', plane: 'uplink', label: 'SIP trunk' },
@@ -26,6 +27,7 @@ const RETRO = {
     { a: 'mdf', b: 'rooms', plane: 'phone', label: '2 pairs per room' },
     { a: 'rooms', b: 'phones', plane: 'phone', label: 'phone' },
     { a: 'rooms', b: 'modems', plane: 'vdsl', label: 'VDSL' },
+    { a: 'mdf', b: 'subs', plane: 'vdsl', label: '2 lab pairs' },
   ],
 };
 
@@ -96,7 +98,8 @@ function initRetro() {
         ['U.S. Robotics Courier 56K ×2', 'Dial-up to the BBS', 'Late 1990s', 'The handshake sound, on your own line'],
         ['Sun Fire V240', 'SPARC, Solaris 10 or OpenBSD', '2003', 'OpenBoot, LOM and real Unix iron'],
         ['Pentium III PC in a 4U case', 'DOS and Windows 98 client', '1999', 'Dial-up, IPX LAN games, ISA sound'],
-        ['Compute Blades, 20× CM5', 'Raspberry Pi blade server in 1U', '2025', 'A 20-node cluster for k3s, emulators and Hercules'],
+        ['Minisforum MS-R1 ×4', 'The Arm lab k0s cluster, two per 2U mount', '2025', '48 Arm cores and 256 GB for Hercules, emulators and labs'],
+        ['DrayTek Vigor 167 ×2 and NanoPi R76S ×3', 'Two lab subscriber lines off the DSLAM, and the ISP\u2019s speed-test server', '2020s', 'Watch a PPPoE session come up end to end'],
         ['Ampere Altra Max M128-30, 1U', 'Arm worker in the test Kubernetes cluster', '2021 chip, still sold', '128 server-class Arm cores: native arm64 builds and tests'],
         ['Milk-V Jupiter 2 ×4', 'A four-node k0s cluster on Ubuntu 26.04', '2026', 'RVA23, the baseline the big distributions now target'],
         ['PiDP-11 and PiDP-10', 'Front-panel replicas on Raspberry Pis', '1970s design', 'Blinkenlights, toggle switches, RSX-11 and ITS'],
@@ -107,21 +110,23 @@ function initRetro() {
 
     <h2>Arm and RISC-V</h2>
     <ul class="flow">
-      <li><b>Arm: worth it.</b> The Ampere server joins the test cluster as a real worker. Talos runs on it with its standard arm64 image, so the first job is simple: build and test every image for both arm64 and amd64, and see what breaks. The Compute Blades are Arm too, but small; this is the server-class one.</li>
-      <li><b>RISC-V: worth it as a toy cluster.</b> Talos does not build for RISC-V, so the four boards run Ubuntu 26.04 and k0s as a third, separate Kubernetes cluster. Port your own apps, build riscv64 images, and benchmark against the Arm server and the Pis. The Kubernetes page has the details.</li>
-      <li><b>When to go bigger on RISC-V.</b> Server-class RISC-V (more cores, server memory and management) is only starting to ship. Keep the 7U spare and revisit when one lands at a sane price.</li>
+      <li><b>Arm: worth it.</b> The Ampere server joins the test cluster as a real worker. Talos runs on it with its standard arm64 image, so the first job is simple: build and test every image for both arm64 and amd64, and see what breaks. The four MS-R1s above it are a separate Arm lab cluster with 256 GB; this is the server-class worker.</li>
+      <li><b>RISC-V: worth it as a toy cluster.</b> Talos does not build for RISC-V, so the four boards run Ubuntu 26.04 and k0s as a third, separate Kubernetes cluster. Port your own apps, build riscv64 images, and benchmark against the Arm server and the MS-R1s. The Kubernetes page has the details.</li>
+      <li><b>When to go bigger on RISC-V.</b> Server-class RISC-V (more cores, server memory and management) is only starting to ship. Rack 3 has only 2U left, so a server-class board would take the RISC-V shelf’s place.</li>
     </ul>
 
     <h2>More to play with</h2>
     <ul class="flow">
       <li>ISDN BRI phones on the PBX, and an ISDN line from the DSLAM's ISDN board.</li>
       <li>Fax to email through the exchange.</li>
-      <li>An IBM mainframe (MVS 3.8j on Hercules) running on two of the blades, reached from the VT220.</li>
-      <li>BGP between the 7206, the SRX and a blade cluster, with the lab ISP as a transit provider.</li>
+      <li>An IBM mainframe (MVS 3.8j on Hercules) running on the Arm lab cluster, reached from the VT220.</li>
+      <li>BGP between the 7206, the SRX and the Arm lab cluster, with the lab ISP as a transit provider.</li>
+      <li>Speed tests from the two lab subscribers against the ISP’s own server, then turn on vectoring and line profiles on the DSLAM and watch the sync rates change.</li>
       <li>A LAN party on the Pentium III with IPX games.</li>
     </ul>
 
     ${checksHTML('Concept check', [
+      ['changed', 'Two lab subscriber lines.', 'Two DSLAM ports go through the MDF to two VDSL modems in rack 3. A NanoPi router behind each dials PPPoE to the 7206 and NATs its own LAN, exactly like a customer at home.'],
       ['changed', 'Real outside lines through OTE.', 'Two HT813 gateways on the OTE routers’ phone ports give the exchange a way out: 9 for a call, emergency numbers direct, and incoming calls ring the house.'],
       ['check', 'Only the HT813s touch OTE.', 'The DSLAM, the MDF and the house pairs never connect to OTE wiring. The one link is each HT813’s FXO port on its router’s phone port, a line the router makes itself, not the copper from the street. Label every lab jack.'],
       ['check', 'Lock down the way out.', 'Only house extensions may dial 9. The BBS, the payphone, Matrix and any SIP account reachable from outside cannot, and international calls need a PIN. Toll fraud through a hacked phone system is expensive.'],

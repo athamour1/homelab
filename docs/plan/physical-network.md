@@ -47,9 +47,10 @@ Subnets are examples. Planes without a gateway are never routed. The two WireGua
 | 140 | Test corosync link 0 | Mgmt switch 2 | Test nodes ×5 | 10.140.0.0/24 | None |
 | 141 | Test corosync link 1 | B | Test nodes ×5 | 10.141.0.0/24 | None |
 | 150 | Test migration | A | Test nodes ×5 | 10.150.0.0/24 | None |
-| 200 | Retro lab | B | Rack 3 gear: routers, Sun, Pi blades, consoles, exchange | 10.200.0.0/24 | OPNsense, no internet |
-| 202 | Lab compute | B | RISC-V lab cluster (k0s) in rack 3 | 10.202.0.0/24 | OPNsense; package mirrors, Harbor and the CI server only |
-| 201 | Lab ISP | B | Cisco 7206 BRAS uplink; the VDSL modems' PPPoE sessions end on it | 10.201.0.0/30 | OPNsense, filtered internet |
+| 200 | Retro lab | B | Rack 3 gear: routers, Sun, consoles, exchange | 10.200.0.0/24 | OPNsense, no internet |
+| 202 | Lab compute | B | RISC-V and Arm lab clusters (k0s) in rack 3, through the lab 10G switch | 10.202.0.0/24 | OPNsense; package mirrors, Harbor and the CI server only |
+| 201 | Lab ISP | B | Cisco 7206 BRAS uplink and the lab ISP’s speed-test server; the VDSL modems' PPPoE sessions end on the 7206 | 10.201.0.0/29 | OPNsense, filtered internet |
+| 203, 204 | Subscriber 1 LAN, subscriber 2 LAN | Catalyst only | Whatever sits behind the two lab subscriber routers. Their only way out is the VDSL line and the lab ISP | 192.168.1.0/24, 192.168.2.0/24 | The subscriber’s own NanoPi router |
 | 901, 902 | WAN line 1, line 2 | B | OTE box, both OPNsense nodes | From OTE | OTE |
 | 60 | CCTV | CCTV PoE, B | Cameras, NVR | 10.60.0.0/24 | OPNsense, no internet |
 | 70 | Family (SSID Home) | Wi-Fi PoE, B | Phones, laptops, TVs | 10.70.0.0/23 | OPNsense, out through the OTE lines |
@@ -87,7 +88,12 @@ Subnets are examples. Planes without a gateway are never routed. The two WireGua
 | Rack 3 | Catalyst 3560 uplink | Switch B | 1G SFP, Cat6 | 1 |
 | Rack 3 | Arm server 10 GbE ×2, LACP | Patch panel D, then switch B | Cat6 and 10GBASE-T SFP+ modules | 2 |
 | Rack 3 | Arm server BMC | Management switch 2 | Cat6 run to rack 2 | 1 |
-| Rack 3 | RISC-V boards ×4, VLAN 202 | Blades PoE+ switch | Cat6 | 4 |
+| Rack 3 | RISC-V boards ×4, VLAN 202 | Lab 10G switch | SFP+ DAC, 1 m | 4 |
+| Rack 3 | MS-R1 ×4, one 10GbE each, VLAN 202 | Lab 10G switch | Cat6a | 4 |
+| Rack 3 | Lab 10G switch uplink ×2, LACP | Patch panel D, then switch B | Cat6 and 10GBASE-T SFP+ modules | 2 |
+| Rack 3 | Two DSLAM ports to the two lab modems | MDF, then the modems | Jumper wire, RJ11 cord | 2 |
+| Rack 3 | Modems to the subscriber routers (WAN) | NanoPi WAN port | Cat6 | 2 |
+| Rack 3 | Subscriber routers LAN, VLAN 203 and 204; speed-test server, VLAN 201 | Catalyst 3560 | Cat6 | 3 |
 | Rack 1 | HT813 gateways ×2, VLAN 200 (next to the OTE routers) | Patch panel D, then the Catalyst 3560 | Cat6; the HT813 is 100 Mbit, so it goes to the Catalyst, not to an SFP+ port | 2 |
 | Roof | Roof cabinet uplink, VLAN 80 | Switch B | Single-mode fibre, 10G LR optics | 1 |
 | House | Shack switch uplink, VLAN 80 (shack and seismograph) | Switch B | Cat6, 10GBASE-T SFP+ module | 1 |
@@ -99,4 +105,4 @@ Subnets are examples. Planes without a gateway are never routed. The two WireGua
 | Rack 2 | Management switch 2 uplink | Management switch 1 | SFP+ DAC, 5 m | 1 |
 | Rack 2 | iDRAC ×5, test corosync ×5, GPU, media and bulk BMCs | Management switch 2 | Cat6 | 13 |
 
-40 SFP+ DAC cables; the BoM buys 44. Rack 2 adds four QSFP+, four SFP+ and sixteen 5 m SFP+ cables, plus eight 800G cables between the GPU servers. Switch A uses 33 of 48 SFP+ ports and two 40 GbE ports, switch B 34 of 48 and four of its six 40 GbE ports (two for the GPU servers, two as mirror outputs to the SIEM). Management switch 2 uses 14 of 24 ports. The 24-port management switch uses 23 ports, so pick the 48-port model if you expect to add anything.
+40 SFP+ DAC cables; the BoM buys 44. Rack 2 adds four QSFP+, four SFP+ and sixteen 5 m SFP+ cables, plus eight 800G cables between the GPU servers. Switch A uses 33 of 48 SFP+ ports and two 40 GbE ports, switch B 36 of 48 and four of its six 40 GbE ports (two for the GPU servers, two as mirror outputs to the SIEM). Management switch 2 uses 14 of 24 ports. The 24-port management switch uses 23 ports, so pick the 48-port model if you expect to add anything.

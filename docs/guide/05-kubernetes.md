@@ -2,13 +2,14 @@
 
 *Build order steps 5 and 6. Plan: [Kubernetes](../plan/kubernetes.md), [Specs: Kubernetes on Talos](../plan/specs.md#kubernetes-on-talos), [Platform services](../plan/specs.md#platform-services).*
 
-Three clusters:
+Four clusters:
 
 | Cluster | OS | Nodes | API address |
 | --- | --- | --- | --- |
 | Production | Talos 1.14 | 3 control-plane VMs, 10 worker VMs, media-1, gpu-1, gpu-2 | Talos VIP on VLAN 10 |
 | Test | Talos 1.14 | 3 control-plane VMs, 5 worker VMs, the Arm server | Talos VIP on VLAN 110 |
 | RISC-V lab | k0s | 4 Jupiter 2 boards, each controller and worker | k0s load-balanced VIP on VLAN 202 |
+| Arm lab | k0s | 4 Minisforum MS-R1s: 3 controller and worker, 1 worker | k0s load-balanced VIP on VLAN 202 |
 
 **Every change lands on the test cluster first.** If rack 2 is ready, build the test cluster before production and rehearse every step there.
 
@@ -172,12 +173,24 @@ The same repo and the same steps on the test Proxmox cluster, with VLAN 110 and 
 
 ## 7. The RISC-V lab cluster
 
-1. Install Ubuntu on the four Jupiter 2 boards, each with its 1 TB NVMe, on VLAN 202.
+1. Install Ubuntu on the four Jupiter 2 boards, each with its 1 TB NVMe, on VLAN 202. Connect each board's 10G SFP+ port to the lab 10G switch with a DAC cable.
 2. **Build k0s from source** on one board (there are no riscv64 release binaries yet) and keep the binary in Gitea.
 3. In `k0sctl.yaml`, all four hosts are `controller+worker` with no taints, the binary uploaded from the R330, `ETCD_UNSUPPORTED_ARCH=riscv64` in every host's environment, and control-plane load balancing (keepalived) with a VIP on VLAN 202.
 4. Run `k0sctl apply` from the tools VM or Semaphore. It stays out of Argo CD.
 5. Storage is the local-path provisioner on the NVMe. Back up etcd with `k0s backup`.
-6. Build images with `docker buildx` for amd64, arm64 and riscv64 and push them to Harbor, so one tag works in all three clusters.
+6. Build images with `docker buildx` for amd64, arm64 and riscv64 and push them to Harbor, so one tag works in every cluster.
+
+## 8. The Arm lab cluster
+
+Four Minisforum MS-R1s (CIX P1, 12 Arm cores, 64 GB ECC, 2× 10GbE each) in two dual 2U mounts in rack 3. They replace the 20 Raspberry Pi blades: 256 GB instead of 160 GB, on 10 GbE.
+
+1. **Firmware first.** Update the UEFI firmware, turn on **ECC** (it costs one eighth of the memory, leaving about 56 GB per node) and set the boot order to the NVMe.
+2. **OS.** Install the Debian image Minisforum publishes, with CIX's kernel, on the 2 TB NVMe. Support for the CIX P1 in the mainline kernel is still arriving, so stay on the vendor kernel until it lands.
+3. **Network.** One 10GbE port each to the lab 10G switch, VLAN 202, static addresses. The second port stays free.
+4. In `k0sctl.yaml`: `al-1` to `al-3` are `controller+worker` with no taints, `al-4` is a `worker`, and control-plane load balancing puts a VIP on VLAN 202. k0s publishes arm64 release binaries, so no build from source.
+5. Run `k0sctl apply` from Semaphore, like the RISC-V cluster. It stays out of Argo CD.
+6. Storage is the local-path provisioner on the NVMe. Back up etcd with `k0s backup`.
+7. **Later: Talos.** The MS-R1 boots UEFI and is Arm SystemReady certified, so Talos' generic arm64 image may boot once its kernel covers the chip. Try it on `al-4` first, as a worker joining nothing.
 
 ## Check it works
 
