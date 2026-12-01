@@ -14,7 +14,7 @@
 ## What is on each page
 
 - **Bill of materials**: quantities and prices you can edit. Totals update, and the table copies as CSV for a spreadsheet.
-- **Rack**: rack 1 (production), rack 2 (test cluster, two HGX B300 GPU servers, a media node, 1 PB storage) and rack 3 (retro telco lab), each with its facts. Click a device for its specs.
+- **Rack**: rack 1 (production), rack 2 (test cluster, two HGX B300 GPU servers, a media node, 1 PB storage) and rack 3 (retro telco lab), each with its facts. Click a device for its specs, or switch to Photos for a to-scale view with real front photos.
 - **Logical network**: the connections you drew (ISP, OPNsense, HAProxy, Proxmox, Ceph and PDM) and the tunnels from Hetzner, plus the family, guest, IoT and CCTV networks with their SSIDs and firewall rules.
 - **Physical network**: seven planes including the house Wi-Fi mesh and CCTV, the switches, a VLAN and address plan, and a cable schedule.
 - **Remote sites**: Hetzner ingress with the WireGuard tunnels home, NetBird to the parents and the friend, and the backups.

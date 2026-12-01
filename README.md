@@ -13,6 +13,12 @@ A full plan and build guide for a home datacenter: three racks, a 5-node Proxmox
 
 "AI setup" is the switch at the top of the interactive plan: it adds or removes the two GPU servers and everything that exists only for them.
 
+## The racks
+
+![The three racks drawn to scale with real front photos: rack 1 production, rack 2 GPU, storage and test, rack 3 retro lab](docs/img/racks-photos.jpg)
+
+Rack 1 (production), rack 2 (GPU, storage, test) and rack 3 (retro lab), drawn to scale with real front photos. This is the **Photos** view of the Rack page in the [interactive plan](site/README.md); [Racks](docs/plan/rack.md) lists every device by position. Photo sources are in [`site/img/racks/CREDITS.md`](site/img/racks/CREDITS.md).
+
 ## What is in this repo
 
 | Folder | What |

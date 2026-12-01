@@ -45,11 +45,63 @@ RACKS.r3 = {
     ['Noise', 'The 7206, the 2811s and the Sun are loud. Put rack 3 where noise does not matter, or run them only when you use them.'],
   ],
 };
+
+// Photo view: a straight front photo per device, drawn to scale (1U = 44.45 mm on a 482.6 mm wide front).
+// lib = NetBox device-type library elevation images (CC0). note = what differs from the planned device.
+const LIB = 'NetBox device-type library (CC0)';
+const RACK_PHOTO_SET = {
+  r730: { img: 'dell-r730', src: 'the photo you supplied', note: 'The photo shows the 8 × 3.5-inch version; the plan uses the 8 × 2.5-inch chassis, which has the same width and height.' },
+  r730xd: { img: 'dell-r730xd', src: LIB },
+  r330: { img: 'dell-r630', src: LIB, note: 'Dell R630 shown, the closest photo available. The R330 front has four large drive bays.' },
+  s4048: { img: 'dell-s4048-on-rear', src: 'retailer photo', note: 'The power-supply and fan side, which faces the front of the rack in this plan.' },
+  dec: { img: 'deciso-dec4280', src: 'deciso.com', note: 'DEC4200-series front.' },
+  crs326: { img: 'mikrotik-crs326', src: LIB },
+  patch: { img: 'patch-panel-24', src: LIB },
+  cable: { img: 'cable-manager-1u', src: LIB },
+  poe: { img: 'poe-switch-24', src: LIB, note: 'Example PoE+ switch (HPE Aruba 2930F); the plan does not fix the model.' },
+  srv1a: { img: 'supermicro-1u-a', src: LIB, note: 'Example 1U server (Supermicro); the plan does not fix the model.' },
+  srv1b: { img: 'supermicro-1u-b', src: LIB, note: 'Example 1U server (Supermicro); the photo stands in for this machine.' },
+  nvr: { img: 'supermicro-2u-8bay', src: LIB, note: 'Example 2U storage server; the plan does not fix the model.' },
+  ups: { img: 'eaton-9px-3u', src: 'bestprice.gr, the photo you linked', note: 'Eaton 9PX 5000i RT3U G2 shown; the 6 kVA unit has the same 3U front.' },
+  siem: { img: 'dell-r7615', src: LIB, note: 'Example: Dell R7615, a 2U single-EPYC server of the class the plan asks for.' },
+  media: { img: 'dell-r7515', src: LIB, note: 'Example: Dell R7515, a 2U single-EPYC server of the class the plan asks for.' },
+  b300: { img: 'supermicro-hgx-b300', src: 'supermicro.com' },
+  bulk: { img: 'supermicro-2u-12bay', src: LIB, note: 'Example 2U server with twelve 3.5-inch bays.' },
+  jbod: { img: 'wd-data60', src: 'server-fuel.com', note: 'Western Digital Ultrastar Data60. The drives load from the top, so the front shows only the grille.' },
+  mdf: { img: 'phone-patch-panel', src: LIB, note: 'A telephone patch panel stands in; the MDF uses LSA-Plus blocks.' },
+  kvm: { img: 'kvm-1u', src: LIB, note: 'A 1U KVM switch stands in; the console drawer adds a fold-out screen and keyboard.' },
+  pidp: { img: 'pidp-shelf', src: 'instructables.com, obsolescence.dev and usr.com', note: 'PiDP-11, PiDP-10 and the two Courier modems, put together from three photos. The BBS Pi is too small to show.' },
+  riscv: { img: 'riscv-shelf', src: 'milkv.io', note: 'The four boards are shown from above so you can see them. The photo is the first-generation Jupiter; the Jupiter 2 has the same mini-ITX size.' },
+  retropc: { img: 'retro-pc-shelf', src: 'homecomputermuseum.nl', note: 'An IBM PC 300GL stands in for the Pentium III PC: the same late-1990s beige desktop, on a 4U shelf.' },
+  c2500: { img: 'cisco-2500-rear', src: 'retailer photo', note: 'The back of a Cisco 2501. The 2511 uses the same chassis, with two 68-pin connectors for its 16 console lines in place of the serial ports.' },
+  c3560: { img: 'cisco-c3560-24ps', src: LIB },
+  srx: { img: 'juniper-srx240', src: LIB },
+  c7206: { img: 'cisco-7206vxr-rear', src: 'retailer photo', note: 'The back of the router, with the NPE-G2 and both power supplies.' },
+  v240: { img: 'sun-fire-v240', src: 'Sun System Handbook' },
+  ma5616: { img: 'huawei-ma5616', src: 'isp.it-dialog.com.ua' },
+  c2811: { img: 'cisco-2811-2u', src: 'retailer photo', note: 'The 2811 is 1U; a blanking panel fills the second U of its space.' },
+  tda: { img: 'pbx-shelf', src: 'proftelecom.by', note: 'The KX-TDA200 is a cabinet; it stands on a 4U shelf.' },
+};
+const RACK_PHOTO_OF = {
+  'patch-a': 'patch', 'patch-b': 'patch', 'patch-c': 'patch', 'patch-d': 'patch', hap1: 'srv1a', hap2: 'srv1a',
+  opn1: 'dec', opn2: 'dec', 'mgmt-sw': 'crs326', 'mgmt-sw2': 'crs326', r330: 'r330', l3a: 's4048', l3b: 's4048',
+  'wifi-sw': 'poe', 'cctv-sw': 'poe', 'poe-blades': 'poe', nvr: 'nvr', upsa: 'ups', upsb: 'ups',
+  blank2: 'cable', blank3: 'cable', siem: 'siem', media: 'media', gpu1: 'b300', gpu2: 'b300', bulk: 'bulk', jbod: 'jbod',
+  mdf: 'mdf', arm1: 'srv1b', console: 'kvm', shelf: 'pidp', c3560: 'c3560', srx: 'srx', c7206: 'c7206', exch: 'srv1a',
+  sun: 'v240', pbx: 'tda', dslam: 'ma5616', c2811a: 'c2811', c2811b: 'c2811', riscv: 'riscv', retropc: 'retropc', c2511: 'c2500',
+};
+['pve1', 'pve2', 'pve3', 'pve4', 'pve5', 'tpve1', 'tpve2', 'tpve3', 'tpve4', 'tpve5'].forEach(id => { RACK_PHOTO_OF[id] = 'r730'; });
+['ceph1', 'ceph2', 'ceph3', 'ceph4', 'ceph5'].forEach(id => { RACK_PHOTO_OF[id] = 'r730xd'; });
+const rackPhoto = id => RACK_PHOTO_SET[RACK_PHOTO_OF[id]] || null;
+const RACK_PHOTO_UH = 36; // px per U in photo view; the device width follows from the 19-inch aspect
+let rackView = 'diagram';
+const rackUH = () => (rackView === 'photo' ? RACK_PHOTO_UH : UH);
 let rackCur = 'r1';
 let rackSel = null;
 
 function initRack() {
   try { const s = localStorage.getItem('homelab-rack-tab'); if (RACKS[s]) rackCur = s; } catch (e) { /* default rack 1 */ }
+  try { if (localStorage.getItem('homelab-rack-view') === 'photo') rackView = 'photo'; } catch (e) { /* default diagram */ }
   renderRackPage();
 }
 
@@ -62,12 +114,13 @@ function renderRackPage() {
   host.innerHTML = `
     <div class="subtabs" role="tablist" aria-label="Racks">
       ${Object.entries(RACKS).map(([id, r]) => `<button type="button" role="tab" data-rack="${id}" aria-selected="${id === rackCur}" class="${id === rackCur ? 'on' : ''}">${esc(r.label)}</button>`).join('')}
+      <span class="viewswitch" role="group" aria-label="Rack view">${[['diagram', 'Diagram'], ['photo', 'Photos']].map(([v, t]) => `<button type="button" data-view="${v}" aria-pressed="${v === rackView}" class="${v === rackView ? 'on' : ''}">${t}</button>`).join('')}</span>
     </div>
     <div class="rackrow">
       <div class="rackwrap" id="rackwrap"><div class="ucol" id="rack-ucol"></div><div class="frame" id="rack-frame"></div></div>
       <aside class="rackfacts">
         <h2>${esc(rack.label)}</h2>
-        <p class="note">Click a device for its details.</p>
+        <p class="note">${rackView === 'photo' ? 'Photos drawn to scale. Click a device for its details and what the photo shows; devices without a photo stay as labelled boxes.' : 'Click a device for its details.'}</p>
         <dl>${rack.facts(used).filter(Boolean).map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}</dl>
       </aside>
     </div>`;
@@ -76,14 +129,26 @@ function renderRackPage() {
     try { localStorage.setItem('homelab-rack-tab', rackCur); } catch (e) { /* not kept */ }
     renderRackPage();
   }));
+  host.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => {
+    rackView = b.dataset.view;
+    try { localStorage.setItem('homelab-rack-view', rackView); } catch (e) { /* not kept */ }
+    renderRackPage();
+  }));
 
   const ucol = document.getElementById('rack-ucol');
   const frame = document.getElementById('rack-frame');
   const wrapEl = document.getElementById('rackwrap');
+  const uh = rackUH();
+  const photoView = rackView === 'photo';
+  wrapEl.classList.toggle('photos', photoView);
+  wrapEl.style.height = (RACK_U * uh) + 'px';
+  // In photo view the frame is exactly as wide as a 19-inch front at this U height, so photos keep their proportions.
+  if (photoView) wrapEl.style.width = (42 + 66 + 8 + Math.round(uh * 482.6 / 44.45)) + 'px';
   for (let u = RACK_U; u >= 1; u--) {
     const d = document.createElement('div');
     d.className = 'u';
-    d.style.top = ((RACK_U - u) * UH) + 'px';
+    d.style.top = ((RACK_U - u) * uh) + 'px';
+    if (photoView) { d.style.height = uh + 'px'; d.style.lineHeight = uh + 'px'; }
     d.textContent = 'U' + u;
     ucol.appendChild(d);
   }
@@ -102,9 +167,18 @@ function renderRackPage() {
     const block = document.createElement('div');
     block.className = 'dev ' + d.kind;
     block.dataset.id = d.id;
-    block.style.top = ((RACK_U - (d.u + d.h - 1)) * UH) + 'px';
-    block.style.height = (d.h * UH - 3) + 'px';
-    block.innerHTML = `<span class="dn">${esc(d.name)}</span>`;
+    block.style.top = ((RACK_U - (d.u + d.h - 1)) * uh) + 'px';
+    block.style.height = (d.h * uh - (photoView ? 1 : 3)) + 'px';
+    block.title = d.name;
+    const ph = photoView && rackPhoto(d.id);
+    if (ph) {
+      block.classList.add('photo');
+      block.style.backgroundImage = `url("img/racks/${ph.img}.jpg")`;
+      block.setAttribute('aria-label', d.name);
+    } else {
+      if (photoView && d.kind !== 'blank') block.classList.add('nophoto');
+      block.innerHTML = `<span class="dn">${esc(d.name)}</span>`;
+    }
     block.addEventListener('click', () => rackSelect(d.id));
     frame.appendChild(block);
   }
@@ -134,9 +208,9 @@ function rackSelect(id) {
     <h3>${esc(d.name)}</h3>
     <div class="meta">${range}${d.h ? ' · ' + d.h + ' U' : ''}</div>
     <ul>${specs}</ul>
-    ${bom}`;
-  const topPx = d.side ? 40 : (RACK_U - (d.u + d.h - 1)) * UH;
-  card.style.top = Math.max(0, Math.min(topPx, 1092 - 240)) + 'px';
+    ${bom}${(() => { const ph = rackView === 'photo' && rackPhoto(d.id); return ph ? `<p class="photonote">${ph.note ? esc(ph.note) + ' ' : ''}Photo: ${esc(ph.src)}.</p>` : ''; })()}`;
+  const topPx = d.side ? 40 : (RACK_U - (d.u + d.h - 1)) * rackUH();
+  card.style.top = Math.max(0, Math.min(topPx, RACK_U * rackUH() - 240)) + 'px';
   card.querySelector('.x').addEventListener('click', () => rackSelect(id));
   wrapEl.appendChild(card);
 }

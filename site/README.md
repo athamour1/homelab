@@ -15,7 +15,7 @@ Run that in this folder, then open <http://localhost:8000>. Opening `index.html`
 - Switch the **AI setup** on or off at the top right. Every page, total and diagram follows.
 - Edit quantities and prices on the **Bill of materials**; totals update and the table copies as CSV.
 - Drag boxes in any diagram; the lines re-route around the others.
-- Click a device on the **Rack** page for its details.
+- Click a device on the **Rack** page for its details, and switch between **Diagram** and **Photos**. Photos shows every rack to scale with real front photos (sources in `img/racks/CREDITS.md`).
 - Change the inputs of the calculators on the **Power** page.
 - Filter and sort the **Projects** page.
 
@@ -29,6 +29,7 @@ Your edits are saved in your browser only (localStorage), never in this folder.
 | `styles.css` | All styles, light and dark |
 | `engine.js` | Shared helpers, the AI switch and the diagram engine (routing that avoids crossings) |
 | `data.js` | Bill of materials items and rack devices |
+| `img/racks/` | Front photos for the Photos view on the Rack page, with `CREDITS.md` |
 | `bom.js`, `rack.js`, `net.js`, `power.js`, `specs.js`, `k8s.js`, `tls.js`, `siem.js`, `retro.js`, `sidequests.js`, `projects.js` | One file per tab |
 
 After changing anything here, run `python3 tools/export_plan.py` from the repo root to refresh `docs/plan/` and `docs/img/`.

@@ -231,3 +231,19 @@ body:not(.ai-off) [data-ai="off"] { display: none !important; }
 .plink { margin-top: 10px; font-size: 14px; color: var(--c); text-decoration: none; font-weight: 500; }
 .plink:hover { text-decoration: underline; }
 .pdots b { font-weight: 500; letter-spacing: 0; margin-left: 6px; }
+
+/* Rack page: diagram or photo view */
+.viewswitch { display: inline-flex; margin-left: 12px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.viewswitch button { min-height: 40px; border: 0; border-radius: 0; }
+.viewswitch button + button { border-left: 1px solid var(--line); }
+.viewswitch button.on { background: var(--accent); color: #fff; }
+.rackwrap.photos { background: linear-gradient(90deg, #15171b 0 40px, #0c0d10 40px calc(100% - 64px), #15171b calc(100% - 64px)); }
+.rackwrap.photos .dev { left: 4px; right: 4px; border-radius: 1px; padding: 0; box-shadow: none; }
+.rackwrap.photos .dev.photo { background-color: #111; background-size: 100% 100%; background-repeat: no-repeat; }
+.rackwrap.photos .dev.photo:hover { box-shadow: 0 0 0 2px #7cc6b0; }
+.rackwrap.photos .dev.blank { background: repeating-linear-gradient(to bottom, #2a2d33 0, #1f2126 34px, #08090b 34px, #08090b 36px); box-shadow: inset 0 1px 0 rgba(255,255,255,.1); }
+.rackwrap.photos .dev.blank .dn { display: none; }
+.rackwrap.photos .dev.nophoto { background: linear-gradient(#2b2f36, #1d2026); box-shadow: inset 0 0 0 1px #000, inset 0 1px 0 rgba(255,255,255,.08); padding-left: 12px; }
+.rackwrap.photos .dev.nophoto .dn { color: #c9ced6; font-size: 12px; }
+.rackwrap.photos .dev.sel { box-shadow: 0 0 0 3px #ffb703; }
+.rackcard .photonote { margin: 8px 0 0; color: #a3a89c; font-size: 12px; }
