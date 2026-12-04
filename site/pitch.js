@@ -8,7 +8,7 @@ try { pkNotes = localStorage.getItem('homelab-pitch-notes') === 'on'; } catch (e
 
 const PK_CAT = {
   0: 'Proxmox nodes', 1: 'Ceph storage', 2: 'Management', 3: 'Network core', 4: 'Edge and ingress',
-  5: 'Wi-Fi and CCTV', 7: 'Rack 3: retro lab', 8: 'Power, cooling, racks', 9: 'Remote sites', 11: 'Optional', 12: 'Side quests',
+  5: 'Wi-Fi and CCTV', 7: 'Rack 3: retro lab', 8: 'Power, cooling, racks', 9: 'Remote sites', 11: 'Optional', 12: 'Side quests', 13: 'Your desk',
 };
 const pkCat = c => (c === 6 ? ai('Rack 2: GPUs, disks, test', 'Rack 2: disks, test cluster') : PK_CAT[c] || bomCat(c));
 
@@ -88,9 +88,10 @@ function pitchSlides() {
 
   const main = aiFilter([
     {
-      id: 'cover', cls: 'pk-cover', kick: 'Homelab datacenter · the pitch',
+      id: 'cover', cls: 'pk-cover pk-front', kick: 'Homelab datacenter · the pitch',
       title: 'Our own cloud, in one room',
-      body: `<p class="pk-lede pk-in">Photos, files, mail, chat, the smart home${ai(', local AI')} and the backups of three houses, on hardware we own and run ourselves.</p>
+      body: `<figure class="pk-hero pk-in"><img src="${ai('img/render/server-room.jpg', 'img/render/server-room-noai.jpg')}" alt="The server room rendered from this plan: three racks in a wall behind the glass"><figcaption>Rendered from this plan, not a photo</figcaption></figure>
+        <p class="pk-lede pk-in">Photos, files, mail, chat, the smart home${ai(', local AI')} and the backups of three houses, on hardware we own and run ourselves.</p>
         <div class="pk-stats">
           <div class="pk-in"><b>3</b><span>racks</span></div>
           <div class="pk-in"><b>${pkServers()}</b><span>servers</span></div>
@@ -243,7 +244,7 @@ function pitchSlides() {
         ${pkLine([[910, 75], [970, 75]], COL.rack, true)}${pkLine([[910, 215], [970, 215]], COL.rack, true)}
         ${pkBox(970, 40, 166, 210, COL.rack, 'Rack 1', 'PSU 1 and PSU 2')}
       </svg>
-      <p class="pk-strip pk-in">Rack 2 runs on the inverter through its own PDUs; rack 3 has its own circuit. ${ai('The GPU servers run on two 63 A grid circuits with no battery. Peak site draw is about 56 kW, so ask ΔΕΔΔΗΕ for an 85 kVA connection first.', 'Peak site draw is about 16 kW, well inside a 25 kVA three-phase connection.')}</p>`,
+      <p class="pk-strip pk-in">Rack 2 runs on the inverter through its own PDUs; rack 3 has two UPS of its own on two 16 A circuits. ${ai('The GPU servers run on two 63 A grid circuits with no battery. Peak site draw is about 56 kW, so ask ΔΕΔΔΗΕ for an 85 kVA connection first.', 'Peak site draw is about 16 kW, well inside a 25 kVA three-phase connection.')}</p>`,
       notes: 'A power cut is a non-event for rack 1: the UPS bridge the switchover, the battery and sun carry the day, the generator starts itself if it lasts.',
     },
     {
@@ -653,7 +654,7 @@ function pkAppendix() {
         { name: 'Rack 1', tag: 'UPS A and B', lines: ['PDU A on L1, PDU B on L2', '2.7 kW avg, 4.8 kW peak'], chips: [['2 × 6 kVA online'], ['inverter']], c: COL.ac },
         { name: 'Rack 2', tag: 'PDUs C, D', lines: ['L3 through the inverter', '3.4 kW avg, 4.9 kW peak'], chips: [['no UPS']], c: COL.gen },
         { ai: 'on', name: 'GPU servers', tag: 'PDUs E, F', lines: ['Two 63 A circuits', 'Up to 29 kW together'], chips: [['grid only']], c: COL.gen },
-        { name: 'Rack 3', tag: 'PDU G', lines: ['Its own 16 A circuit', 'About 1.8 kW'], chips: [['grid only']], c: COL.retro },
+        { name: 'Rack 3', tag: 'UPS C, D', lines: ['Two 16 A circuits', 'PDUs G, H · 1.8 kW'], chips: [['2 × 3 kVA online']], c: COL.retro },
         roomS && { name: 'Cooling', tag: `${roomS.p.n} units`, lines: [`${roomS.p.n} × ${roomS.p.kw} kW ducted`, `Peak heat ${roomNumbers(roomS).peak.toFixed(1)} kW`], chips: [[`one off: ${roomNumbers(roomS).usable.toFixed(0)} kW left`]], c: COL.wifi },
       ].filter(Boolean)),
       facts: [
@@ -673,19 +674,19 @@ function pkAppendix() {
       lede: 'Telco and enterprise gear from the 2000s, wired as a phone company and an ISP for the house.',
       boxes: [
         { name: 'Exchange', tag: pkUnit('exch'), lines: ['Asterisk', pkCode('', pkIp('exch', /^10\.200\./))] },
-        { name: 'PBX', tag: pkUnit('pbx'), lines: ['Panasonic KX-TDA', pkCode('', pkIp('pbx', /^10\.200\./))] },
+        { name: 'PBX', tag: pkUnit('pbx'), lines: ['Panasonic KX-NCP500', pkCode('', pkIp('pbx', /^10\.200\./))] },
         { name: 'Cisco 7206', tag: pkUnit('c7206'), lines: ['The BRAS', pkCode('', pkIp('c7206', /^10\.200\./))] },
         { name: 'DSLAM', tag: pkUnit('dslam'), lines: ['Huawei MA5616', pkCode('', pkIp('dslam', /^10\.200\./))] },
-        { name: 'Routers', tag: pkUnit('srx'), lines: ['Cisco 2811 ×2, SRX', pkCode('', `${pkIp('c2811a', /^10\.200\./)}–.${last(pkIp('srx', /^10\.200\./))}`)] },
+        { name: 'Routers', tag: pkUnit('srx'), lines: ['Cisco 3725 ×2, SRX', pkCode('', `${pkIp('c3725a', /^10\.200\./)}–.${last(pkIp('srx', /^10\.200\./))}`)] },
         { name: 'Sun V240', tag: pkUnit('sun'), lines: ['SPARC, Solaris', pkCode('', pkIp('sun', /^10\.200\./))] },
       ],
       facts: [
         ['Phones', 'Analog phones and VDSL in every room, through the MDF'],
         ['Outside calls', 'Real calls in and out through the OTE lines'],
-        ['ISP', 'The 7206 terminates PPPoE for the lab subscribers on <code>100.64.0.0/24</code>'],
+        ['ISP', 'The 7206 ends PPPoE on <code>100.64.0.0/24</code>; an AS5300 answers 56K dial-up'],
         ['Switching', 'A Catalyst 3560 on lab VLANs 200 and 201'],
-        ['Power', 'PDU G on its own 16 A circuit, about 1.8 kW, on a few hours a day'],
-        ['Also here', 'The Arm and RISC-V corner, a PiDP-11 and PiDP-10, modems and a BBS'],
+        ['Power', 'UPS C and D on two 16 A circuits, PDUs G and H: about 1.8 kW, on a few hours a day'],
+        ['Also here', 'The Arm and RISC-V corner; a PiDP-11, a PiDP-10 and a BBS on the desk'],
       ],
       strip: '<b>The one part allowed to be insecure:</b> it stays on its own VLANs, away from the family networks.',
       notes: 'The most fun per euro in the plan: a whole phone company for the price of a few servers.',
@@ -843,7 +844,7 @@ function pkPhases() {
     { t: 'Family and friends sites', s: 'NetBird routers and backup NAS', f: i => i.cat === 9 },
     { ai: 'on', t: 'Local AI: two B300 servers', s: 'Two HGX B300 servers, their cables and circuits', f: i => i.ai === 'on' },
     { t: 'Retro lab, Arm and RISC-V', s: 'Rack 3', f: i => i.cat === 7 },
-    { t: 'Side quests', s: 'Roof, radio and sky', f: i => i.cat === 12 },
+    { t: 'Side quests and your desk', s: 'Roof, radio and sky; the workstation and its screens', f: i => i.cat === 12 || i.cat === 13 },
   ]);
   const once = bomItems().filter(i => i.per !== 'month' && i.qty * i.unit > 0);
   const used = new Set();

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Homelab datacenter plan</title>
@@ -87,6 +88,7 @@
   <section id="sites" class="view" hidden></section>
   <section id="power" class="view" hidden></section>
   <section id="room" class="view" hidden></section>
+  <section id="room3d" class="view" hidden></section>
   <section id="specs" class="view" hidden></section>
   <section id="k8s" class="view" hidden></section>
   <section id="tls" class="view" hidden></section>
@@ -108,6 +110,7 @@
 <script src="ipam.js"></script>
 <script src="power.js"></script>
 <script src="room.js"></script>
+<script src="room3d.js"></script>
 <script src="specs.js"></script>
 <script src="k8s.js"></script>
 <script src="tls.js"></script>

@@ -117,7 +117,7 @@ function roomHatch(s, u) { // share of the unit's length over the hot side, wher
 // ---------- top view ----------
 function roomPlan(s) {
   const p = s.p, P = roomP(p), D = roomD(p), [uw, ud] = roomUnit(p);
-  const M = { l: 105, r: 75, t: 150, b: 130 };
+  const M = { l: 105, r: 75, t: 150, b: 240 };
   const vb = [-M.l, -M.t, p.W + M.l + M.r, D + M.t + M.b];
   const lanes = s.units.map(u => u.x + uw / 2);
   let o = `<svg viewBox="${vb.join(' ')}" class="roomsvg" role="img" aria-label="Server room seen from above, to scale: hot side, racks and cold side, the ducted units over the hot side, their supply ducts into the cold side, the return grilles and the outdoor units">`;
@@ -196,8 +196,9 @@ function roomPlan(s) {
   // below the glass: door, desk, scale
   o += `<text x="${gd + 45}" y="${D + 20}" class="rm-t" text-anchor="middle">Sliding glass door</text>`;
   o += `<text x="${Math.min(p.W - 5, Math.max(gd + 175, p.W - 5))}" y="${D + 20}" class="rm-t" text-anchor="end">Glass wall, aluminium frames</text>`;
-  o += `<rect x="${p.W / 2 - 90}" y="${D + 45}" width="180" height="60" rx="4" class="rm-desk"/><text x="${p.W / 2}" y="${D + 79}" class="rm-t" text-anchor="middle">Your desk</text>`;
-  o += `<line x1="0" y1="${D + 115}" x2="100" y2="${D + 115}" class="rm-scale"/><text x="50" y="${D + 108}" class="rm-t" text-anchor="middle">1 m</text>`;
+  o += `<circle cx="${p.W / 2}" cy="${D + 78}" r="28" class="rm-desk"/><text x="${p.W / 2}" y="${D + 82}" class="rm-t" text-anchor="middle">Chair</text>`;
+  o += `<rect x="${p.W / 2 - 100}" y="${D + 120}" width="200" height="80" rx="4" class="rm-desk"/><text x="${p.W / 2}" y="${D + 158}" class="rm-t" text-anchor="middle">Your desk, 2 × 0.8 m</text><text x="${p.W / 2}" y="${D + 172}" class="rm-t" text-anchor="middle">the server room at your back</text>`;
+  o += `<line x1="0" y1="${D + 225}" x2="100" y2="${D + 225}" class="rm-scale"/><text x="50" y="${D + 218}" class="rm-t" text-anchor="middle">1 m</text>`;
   return o + '</svg>';
 }
 
@@ -321,6 +322,8 @@ function initRoom() {
   host.innerHTML = `
     <h2>Server room</h2>
     <p class="note">The glass-walled room behind the desk, to scale and seen from above. The racks form a wall between the cold side, where you stand and look in through the glass, and the hot side behind them. ${p.n} ducted units hang above the false ceiling on the hot side: each takes hot air straight from that side and blows cold air through the partition into the cold side, in front of the racks. Drag the units, the racks and both doors, and change the room below. Your layout is kept in this browser. The units are the Daikin sets in the bill of materials (P15 to P17).</p>
+    <figure class="roomrender"><img src="${ai('img/render/server-room.jpg', 'img/render/server-room-noai.jpg')}" alt="The server room rendered from this plan, seen through the glass wall: three racks set into the partition, the door to the hot side, ceiling diffusers" loading="lazy">
+      <figcaption>Rendered from this plan, not a photograph: the room at this page’s default sizes, the racks and every device from the Racks page, each front from its product photo.${ai('', ' Without the AI setup the room is 5 m wide, and rack 2 has blanking panels where the GPU servers would go.')}</figcaption></figure>
     <div class="cards">
       <div class="card"><div class="k">Heat at peak</div><div class="v">${n.peak.toFixed(1)} kW</div><div class="s">About ${n.btu(n.peak).toLocaleString('en-GB')} BTU/h, from the Power page${ai(', with the GPU servers', '')}</div></div>
       <div class="card"><div class="k">Cooling installed</div><div class="v">${p.n} × ${p.kw} kW</div><div class="s">${n.nameplate} kW on the labels (${n.btu(n.nameplate).toLocaleString('en-GB')} BTU/h). With one unit off on a 40 °C day: about ${n.usable.toFixed(1)} kW for the servers</div></div>

@@ -4,7 +4,7 @@
 
 | Figure | Value | Detail |
 | --- | --- | --- |
-| One-time (estimate) | € 1,466,034 |  |
+| One-time (estimate) | € 1,492,354 |  |
 | Recurring per month (estimate) | € 5,181 / mo |  |
 | RAM, racks 1 and 2 | 11.2 TB | Production 2.5 TB (2 TB with one node down), test cluster 1.25 TB, GPU servers 6 TB, everything else 1.4 TB |
 | GPU memory (VRAM) | 4.66 TB | 16 × B300 with 288 GB HBM3e (4.6 TB), plus 2 × RTX PRO 4000 with 24 GB in the media node |

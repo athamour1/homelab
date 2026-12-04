@@ -18,7 +18,8 @@ Line colours: AC, DC / battery, Solar, Generator, Control signal (dashed), Rack 
 4. **One feed fails.** If a UPS, a PDU or a phase fails, every server keeps running on its other power supply. The surviving feed then carries the whole load.
 5. **Inverter service.** The manual bypass switch feeds both UPS units and PDU C straight from the grid.
 6. **Rack 2.** PDUs C and D take phase L3 straight from the inverter, with no UPS. On battery, the test cluster, bulk storage and media node shut down after a few minutes, so the battery serves rack 1 and the SIEM heavy node. They stay off until the grid is back: one generator phase gives about 3.3 kVA, less than they draw.
-7. **GPU servers and rack 3.** They run straight from the grid on their own circuits and go off with it. The battery, inverter and generator are not sized for them.
+7. **GPU servers.** They run straight from the grid on their own circuits and go off with it. The battery, inverter and generator are not sized for them.
+8. **Rack 3.** Two 16 A grid circuits feed UPS C and UPS D, which feed PDUs G and H. A short cut is a non-event and the house phones keep working; in a long one the UPS run the lab for a few minutes and shut it down cleanly. It is not on the inverter.
 
 ## Concept check
 

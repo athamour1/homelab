@@ -138,8 +138,8 @@ const HW = {
     ['Outlets', 'Must match the 6.6 kW power supply inlets: ask the server vendor'],
   ],
   Q2: [
-    ['Type', 'Metered rack PDU, 16 A, on its own grid circuit'],
-    ['Feed', 'No battery: rack 3 goes off with the grid'],
+    ['Type', 'Metered rack PDU, 16 A, two of them'],
+    ['Feed', 'PDU G behind UPS C, PDU H behind UPS D'],
   ],
   N3: [
     ['Type', 'Cat6 patch panel, 48 × RJ45, 1U'],
@@ -147,10 +147,16 @@ const HW = {
     ['Tip', 'Label both ends of every run with the same number'],
   ],
   Q3: [
-    ['Model', 'Panasonic KX-TDA200 class hybrid PBX, used'],
-    ['Lines', '16+ analog extensions to the house; check pulse dialling for rotary phones'],
-    ['Trunk', 'E1/PRI card to the Asterisk exchange'],
-    ['Extras', 'Door phone port'],
+    ['Model', 'Panasonic KX-NCP500 IP-PBX, 2U, used'],
+    ['Lines', 'SLC16: 16 analog extensions to the house; check pulse dialling for rotary phones'],
+    ['Trunk', 'PRI30: E1/PRI to the Asterisk exchange; LCOT4: four analog lines'],
+    ['Extras', 'DHLC4 for digital or analog sets, door phone through the OPB3 slot, web programming on the LAN port'],
+  ],
+  Q38: [
+    ['Model', 'Eaton 9PX 3000, online double conversion, 3 kVA / 3 kW, 2U'],
+    ['Feed', 'Each on its own 16 A circuit from the house board; UPS C feeds PDU G, UPS D feeds PDU H'],
+    ['Load', 'Rack 3 draws about 1.8 kW with everything on: either UPS carries it alone'],
+    ['Runtime', 'Minutes on the internal batteries: long enough for short cuts and a clean shutdown'],
   ],
   Q4: [
     ['Model', 'Huawei SmartAX MA5616, 2U'],
@@ -164,15 +170,15 @@ const HW = {
     ['Note', 'Loud'],
   ],
   Q8: [
-    ['Model', 'Cisco 2811 Integrated Services Router'],
-    ['Ports', '2 × Fast Ethernet, 4 HWIC slots, 1 NME slot'],
+    ['Model', 'Cisco 3725 multiservice access router, 2U'],
+    ['Ports', '2 × Fast Ethernet, 3 WIC/HWIC slots, 2 network module slots'],
     ['Cards', 'FXS/FXO voice cards and serial WICs'],
     ['Role', 'Routing and WAN labs, analog voice gateway experiments'],
   ],
   Q9: [
     ['Model', 'Cisco 2511 access server'],
     ['Ports', '16 asynchronous lines on two octal cables, 2 synchronous serial, 1 Ethernet'],
-    ['Role', 'Serial consoles for every router, the Sun and the DSLAM'],
+    ['Role', 'Serial consoles for every router, the Sun, the DSLAM and the AS5300'],
   ],
   Q10: [
     ['Model', 'Cisco Catalyst 3560-24PS'],
@@ -186,7 +192,8 @@ const HW = {
     ['Role', 'Junos next to IOS for the routing labs'],
   ],
   Q12: [
-    ['Hardware', '1U server with an E1 card and an analog card'],
+    ['Hardware', '1U server with a dual E1 card and an analog card'],
+    ['Trunks', 'E1 span 1: PRI to the PBX. E1 span 2: PRI to the AS5300, the lab ISP\u2019s dial-up number'],
     ['Software', 'Asterisk'],
     ['Role', 'Plays the phone company: numbers, dial tone towards the PBX, speaking clock, echo test'],
   ],
@@ -204,14 +211,21 @@ const HW = {
     ['Software', 'Solaris 10 or OpenBSD. Loud: power it on when you play'],
   ],
   Q18: [
-    ['Hardware', 'Pentium III in a 4U rack case, ISA slots, Sound Blaster'],
+    ['Hardware', 'Pentium III in a 4U rack case, ISA slots, Sound Blaster, internal 56K ISA modem'],
     ['Software', 'DOS and Windows 98'],
-    ['Role', 'Dials the BBS with a Courier modem'],
+    ['Role', 'Dials the BBS or the lab ISP with its internal modem, from a PBX extension'],
   ],
   Q19: [
     ['Kits', 'PiDP-11 and PiDP-10 replica front panels, each driven by a Raspberry Pi'],
     ['Software', 'SIMH emulating the PDP-11 and PDP-10'],
-    ['Mounting', 'On a 3U rack shelf'],
+    ['Where', 'On the desk next to the VT220, out of the rack'],
+  ],
+  Q25: [
+    ['Model', 'Cisco AS5300 universal access server, 2U'],
+    ['Cards', 'Quad E1/PRI card; a MICA carrier card with 60 modems'],
+    ['Line', 'One E1 PRI from the Asterisk exchange: 30 calls at once'],
+    ['Network', '10/100 Ethernet to the Catalyst on VLAN 201; console on the Cisco 2511'],
+    ['Why the E1', '56K (V.90) needs a digital line at the ISP end. Two analog modems back to back stop at 33.6K'],
   ],
   Q20: [
     ['Type', '1U rack console: LCD, keyboard and an 8-port KVM'],

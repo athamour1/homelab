@@ -601,9 +601,9 @@ Hold music generated live from the cluster: IOPS sets the tempo, temperature the
 
 *Stupid* · 56K to Kubernetes
 
-Dial the lab ISP with the Courier, get PPP from the 7206, reach the cluster API and time how long kubectl get pods -A takes.
+Dial the lab ISP with the Courier, get PPP from the AS5300, reach the cluster API and time how long kubectl get pods -A takes.
 
-- **Uses:** Courier modem, Cisco 7206, a laptop
+- **Uses:** Courier modem, Cisco AS5300, a laptop
 - **Effort:** 2 of 5
 - **Stupidity:** 5 of 5
 - **Extra cost:** Nothing extra
@@ -748,9 +748,9 @@ Proxmox in a VM in Proxmox in a VM, nested level after level, running the same b
 
 *Για μαλάκες* · Quorum at modem speed
 
-Put one controller of the RISC-V cluster on the far side of the Courier modem, over PPP through the 7206. Count the leader elections per hour.
+Put one controller of the RISC-V cluster on the far side of the Courier modem, over PPP through the AS5300. Count the leader elections per hour.
 
-- **Uses:** RISC-V cluster, Courier, Cisco 7206
+- **Uses:** RISC-V cluster, Courier, Cisco AS5300
 - **Effort:** 3 of 5
 - **Stupidity:** off the scale, off the scale
 - **Extra cost:** Nothing extra

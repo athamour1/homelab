@@ -4,7 +4,7 @@
 
 | Total | Amount |
 | --- | --- |
-| One-time | € 1,466,034 |
+| One-time | € 1,492,354 |
 | Recurring | € 5,181 per month |
 
 ## Compute: 5× Proxmox nodes
@@ -105,35 +105,37 @@ Subtotal € 1,234,500
 
 ## Rack 3: retro telco lab and house phone lines
 
-Subtotal € 20,768
+Subtotal € 22,118
 
 | Ref | Item | Spec | Qty | Unit € | Line € | Status | Buy | Where |
 | --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
 | Q1 | **Third rack, 42U, 800 × 1000 mm, used** | Retro telco lab | 1 | 400 | 400 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=42U+Serverschrank+800x1000) |  |
-| Q2 | **PDU G, metered, 16 A, on its own grid circuit** | No battery: rack 3 goes off with the grid | 1 | 100 | 100 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=metered+PDU+16A) | Rack 3 |
-| Q3 | **Hybrid PBX, Panasonic KX-TDA200 class, used** | 16+ analog extensions (check pulse dialling for rotary phones), door phone port, E1/PRI card to the exchange | 1 | 450 | 450 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=Panasonic+KX-TDA200) | Rack 3 |
+| Q2 | **PDU G and PDU H, metered, 16 A** | One behind each rack-3 UPS; gear with two power supplies uses both | 2 | 100 | 200 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=metered+PDU+16A) | Rack 3 |
+| Q3 | **Panasonic KX-NCP500 IP-PBX, 2U, with PRI30, SLC16, DHLC4 and LCOT4 cards, used** | 16 analog extensions (check pulse dialling for rotary phones), E1/PRI trunk to the exchange, door phone through the OPB3 slot<br>*Price check: A KX-NCP500 control unit lists at about €50 on eBay.de and $150 refurbished; the cards add the rest.* | 1 | 350 | 350 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=Panasonic+KX-NCP500) | Rack 3 |
+| Q38 | **Eaton 9PX 3000 rack UPS (online, 3 kVA, 2U), used** | UPS C and UPS D, each on its own 16 A circuit from the house board. Either one carries all of rack 3 | 2 | 500 | 1,000 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=Eaton+9PX+3000) | Rack 3 |
 | Q4 | **DSLAM: Huawei SmartAX MA5616 with a 32-port VDSL2 board (built-in splitters)** | Phone in on the PSTN side, phone plus VDSL2 out on one pair. 2U, GE uplink | 1 | 400 | 400 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=Huawei+MA5616) | Rack 3 |
 | Q5 | **VDSL2 modems, used (FRITZ!Box 7490 class)** | One per room. PPPoE to the lab ISP | 8 | 40 | 320 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=FRITZ!Box+7490) |  |
 | Q6 | **VDSL splitters for the rooms** | Phone and modem on one wall jack | 8 | 6 | 48 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=VDSL+splitter) |  |
 | Q7 | **Cisco 7206VXR with NPE-G2** | The lab ISP’s BRAS: PPPoE server for the VDSL modems | 1 | 350 | 350 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=Cisco+7206VXR+NPE-G2) | Rack 3 |
-| Q8 | **Cisco 2811 with FXS/FXO voice cards and serial WICs** | Routing and WAN labs, analog voice gateway experiments | 2 | 150 | 300 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=Cisco+2811) | Rack 3 |
+| Q8 | **Cisco 3725 with FXS/FXO voice cards and serial WICs** | Routing and WAN labs, analog voice gateway experiments<br>*Price check: Used 3725s with modules list at about €39–59 on eBay.de; the FXS/FXO voice cards and a serial WIC make up the rest.* | 2 | 120 | 240 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=Cisco+3725) | Rack 3 |
 | Q9 | **Cisco 2511 access server and octal cable** | Serial consoles for every router, the Sun and the DSLAM | 1 | 150 | 150 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=Cisco+2511) | Rack 3 |
 | Q10 | **Cisco Catalyst 3560-24PS** | Lab switch, uplink to switch B on VLAN 200, 201 and 202 | 1 | 80 | 80 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=Catalyst+3560-24PS) | Rack 3 |
 | Q11 | **Juniper SRX240** | Junos next to IOS for the routing labs | 1 | 120 | 120 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=Juniper+SRX240) | Rack 3 |
-| Q12 | **Asterisk exchange: 1U server with an E1 card and an analog card** | Plays the phone company: numbers, dial tone towards the PBX, speaking clock, echo test | 1 | 450 | 450 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=E1+PRI+card+Asterisk) | Rack 3 |
-| Q13 | **U.S. Robotics Courier 56K modem** | Dial-up to the BBS over the PBX | 2 | 120 | 240 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=USRobotics+Courier+56K) |  |
+| Q12 | **Asterisk exchange: 1U server with a dual E1 card and an analog card** | Plays the phone company: numbers, dial tone towards the PBX, speaking clock, echo test. The second E1 carries the ISP’s dial-up number to the AS5300 | 1 | 520 | 520 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=E1+PRI+card+Asterisk) | Rack 3 |
+| Q13 | **U.S. Robotics Courier 56K modem** | On the desk: one answers the BBS on extension 300, the other dials out to the BBS or the lab ISP | 2 | 120 | 240 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=USRobotics+Courier+56K) |  |
 | Q14 | **Minisforum MS-R1, 64 GB, no SSD** | CIX P1: 12 Arm cores (8× Cortex-A720, 4× A520), 64 GB LPDDR5 with ECC, 2× 10GbE, UEFI. The Arm lab Kubernetes cluster. Launched in November 2025 from $504 with 32 GB<br>*Price check: 64 GB without SSD was $556 at Newegg; Minisforum lists $504 for 32 GB. Add import VAT* | 4 | 700 | 2,800 | checked | [Minisforum](https://store.minisforum.com/products/minisforum-ms-r1-workstation) | Rack 3 |
 | Q15 | **M.2 2280 NVMe SSD, 2 TB** | One per MS-R1: the OS, local volumes and the image cache<br>*Price check: 2 TB NVMe drives cost €280–360 in EU shops in 2026 (Samsung 990 EVO Plus)* | 4 | 300 | 1,200 | checked | [Caseking](https://www.caseking.de/en/samsung-990-evo-plus-nvme-2.0-ssd-pcie-4.0-x4-5.0-x2-typ-2280-2-tb/SSSS-205.html) | Rack 3 |
 | Q16 | **MikroTik CRS312-4C+8XG-RM, the lab 10G switch** | 8× 10GBASE-T for the MS-R1s and the uplink, 4 SFP+ combo ports for the RISC-V boards. VLAN 202<br>*Price check: EU shops €525–665* | 1 | 600 | 600 | checked | [Skroutz search](https://www.skroutz.gr/search?keyphrase=CRS312-4C%252B8XG-RM) | Rack 3 |
 | Q17 | **Sun Fire V240 (SPARC), used** | Solaris 10 or OpenBSD, LOM console on the 2511 | 1 | 200 | 200 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=Sun+Fire+V240) | Rack 3 |
-| Q18 | **Retro PC in a 4U case: Pentium III, ISA slots, Sound Blaster** | DOS and Windows 98, dials the BBS with a Courier | 1 | 350 | 350 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=Pentium+III+ISA+PC) | Rack 3 |
-| Q19 | **PiDP-11 and PiDP-10 replica kits, with Raspberry Pis** | Blinkenlights front panels for PDP-11 and PDP-10 emulation | 1 | 650 | 650 | estimate | [Obsolescence Guaranteed](https://www.tindie.com/stores/obso/) | Rack 3 |
+| Q18 | **Retro PC in a 4U case: Pentium III, ISA slots, Sound Blaster, internal 56K modem** | DOS and Windows 98. The ISA modem must be a hardware modem, not a Winmodem, so DOS can use it | 1 | 380 | 380 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=Pentium+III+ISA+PC) | Rack 3 |
+| Q19 | **PiDP-11 and PiDP-10 replica kits, with Raspberry Pis** | Blinkenlights front panels for PDP-11 and PDP-10 emulation, on the desk next to the VT220 | 1 | 650 | 650 | estimate | [Obsolescence Guaranteed](https://www.tindie.com/stores/obso/) |  |
 | Q20 | **1U rack console: LCD, keyboard, 8-port KVM** | Local screen for the Sun, the PC and the exchange | 1 | 300 | 300 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=1U+rack+console+KVM) | Rack 3 |
 | Q21 | **DEC VT220 terminal** | On the desk next to rack 3, wired to the 2511 | 1 | 250 | 250 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=DEC+VT220) |  |
 | Q22 | **Telephones: rotary, touch-tone, fax, door phone, a payphone** | Used lot | 1 | 400 | 400 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=W%C3%A4hlscheibentelefon) |  |
 | Q23 | **19" LSA-Plus MDF panel, insertion tool, jumper wire** | Where every house pair lands and gets cross-connected | 1 | 150 | 150 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=LSA-Plus+19+Zoll) | Rack 3 |
 | Q24 | **House phone wiring: Cat6 to 8 rooms, phone wall jacks** | Two pairs per room used: an analog line, and a phone + VDSL line | 1 | 300 | 300 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=cat6+cable+305m) |  |
-| Q25 | **Rack shelves, 3U** | Replicas, modems and the BBS Pi | 1 | 60 | 60 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=rack+shelf+19) | Rack 3 |
+| Q25 | **Cisco AS5300 with a quad E1/PRI card and 60 MICA modems** | The lab ISP’s dial-up pool: up to 56K on an E1 from the exchange<br>*Price check: On eBay in December 2026: a bare chassis about €115, a complete unit with cards about €370* | 1 | 350 | 350 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=Cisco+AS5300) | Rack 3 |
+| Q39 | **5-port Gigabit switch for the desk** | The PiDP-11, the PiDP-10 and the BBS Pi on one Cat6 run from the Catalyst, VLAN 200 | 1 | 20 | 20 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=5+port+gigabit+switch) |  |
 | Q26 | **Arm server, 1U: ASRock Rack 1U10E-ALTRA/1L2T with an Ampere Altra Max M128-30** | 128 Arm Neoverse N1 cores at 3.0 GHz, 10 NVMe bays, 2× 10GBASE-T, BMC. Talos arm64 worker in the test cluster<br>*Price check: The barebone is $2,069–3,199 in shops; the Altra Max CPU comes on top* | 1 | 4,200 | 4,200 | checked | [Saitech](https://esaitech.com/products/asrock-1u10e-altra-1l2t-1u-128-core-barebone-server) | Rack 3 |
 | Q27 | **DDR4-3200 32 GB ECC RDIMM** | 8 for the Arm server, one per channel = 256 GB<br>*Price check: Used 32 GB DDR4 RDIMMs sold for about $100–150 in 2026* | 8 | 120 | 960 | checked | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=32GB+DDR4+3200+RDIMM) | Rack 3 |
 | Q28 | **1.92 TB U.2 NVMe SSD** | 2 for the Arm server: Talos system disk and local scratch for builds<br>*Price check: Enterprise SSDs rose with NAND prices in 2026* | 2 | 250 | 500 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=1.92TB+U.2+NVMe) | Rack 3 |
@@ -213,6 +215,21 @@ Subtotal € 64,920
 | Z28 | **All-sky camera and Global Meteor Network camera** | indi-allsky for the whole sky every night, and an RMS meteor station | 1 | 1,000 | 1,000 | estimate | [Global Meteor Network](https://globalmeteornetwork.org/) | Side quests |
 | Z29 | **Open-source drone: X500-class frame, Pixhawk 6X with ArduPilot, RTK GNSS, Raspberry Pi 5 companion, gimbal camera** | Every flight-critical part open source. Precision landing from the RTK base | 1 | 2,500 | 2,500 | estimate | [Holybro](https://holybro.com/) | Side quests |
 | Z30 | **Drone dock with automatic charging, open API** | Heisha-class dock that takes open-source drones. Price on request. Buy only after HCAA approval | 1 | 0 | 0 | quote | [Heisha](https://www.heishatech.com/) | Side quests |
+
+## Your desk: workstation, screens and chair
+
+Subtotal € 24,970
+
+| Ref | Item | Spec | Qty | Unit € | Line € | Status | Buy | Where |
+| --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
+| D1 | **System76 Thelio Major: Threadripper 9980X, 128 GB DDR5 ECC, GeForce RTX 5090 32 GB** | Your workstation: 64 cores, 128 GB in four 32 GB sticks, onboard 10GbE (Marvell AQC113C) to switch B. Pop!_OS or Ubuntu<br>*Price check: From $7,999 with the 24-core 9960X; the page does not price the 9980X, memory or GPU upgrades. TechRadar reported System76 charging $5,299 for an RTX 5090 on the Thelio Mira. The 2026 Major dropped the wood accents of the older Thelios; the 3D view draws the older red accent strip* | 1 | 15,000 | 15,000 | estimate | [System76](https://system76.com/desktops/thelio-major) |  |
+| D2 | **Samsung Odyssey Ark 55" 2nd gen (LS55CG970), 4K 165 Hz, 1000R curve** | Three across: the middle one straight ahead, the outer two angled in. Together about 3.4 m wide, more than the desk, so the outer two stand on floor stands at the desk ends<br>*Price check: Lowest seen in the US: $1,299.99 on Amazon; list $2,700* | 3 | 1,500 | 4,500 | estimate | [Samsung](https://www.samsung.com/se/monitors/gaming/odyssey-arkg97nb-55-inch-ls55bg970nuxen) |  |
+| D3 | **Desk: 200 × 80 cm solid oak top, 5 cm thick, on a dual-motor sit-stand frame** | Outside the glass, with the server room behind your back. The frame must carry the top, the tower’s shelf and the middle screen | 1 | 1,100 | 1,100 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=standing+desk+frame) |  |
+| D4 | **Herman Miller Aeron, size B, graphite, fully adjustable arms, adjustable PostureFit** | The benchmark mesh office chair, 12-year warranty<br>*Price check: €2,148 list, €1,611 in the EU store’s 25% sale* | 1 | 1,700 | 1,700 | estimate | [Herman Miller EU store](https://eustore.hermanmiller.com/products/aeron-onyx) |  |
+| D5 | **Keychron Q6 Max, full-size, aluminium, QMK/VIA** | Wired or 2.4 GHz; remap it in VIA from Linux | 1 | 230 | 230 | estimate | [Keychron](https://www.keychron.com/products/keychron-q6-max-qmk-via-wireless-custom-mechanical-keyboard) |  |
+| D6 | **Kensington SlimBlade Pro trackball** | 55 mm ball, wired, 2.4 GHz or Bluetooth. Works on Linux; its settings app is Windows and macOS only | 1 | 120 | 120 | estimate | [Kensington](https://www.kensington.com/p/products/holiday-sale/slimblade-pro-trackball) |  |
+| D7 | **KEF LS50 Wireless II, pair** | Active speakers with Uni-Q drivers, on the desk, toed in towards the chair<br>*Price check: €1,899 on sale, €2,499 regular* | 1 | 2,200 | 2,200 | estimate | [KEF EU store](https://eu.kef.com/products/ls50-wireless-2) |  |
+| D8 | **10G to the server room: Cat6A run to the desk and a 10GBASE-T SFP+ module** | From the Thelio’s 10GbE port to switch B port 1/1/37, Family VLAN 70 | 1 | 120 | 120 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=10GBASE-T+SFP%252B) |  |
 
 ## Recurring (per month)
 

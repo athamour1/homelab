@@ -19,7 +19,7 @@ const POWER = {
     { id: 'rack2', off: { title: 'Rack 2' }, x: 1130, y: 730, w: 160, h: 80, title: 'Rack 2 without GPUs', sub: 'Test cluster, bulk storage, SIEM, media node. 3.4 kW average, 4.9 kW peak', color: 'gen' },
     { id: 'pdue', ai: 'on', x: 560, y: 20, w: 220, h: 80, title: 'PDUs E and F · 3-phase 63 A', sub: 'Two grid circuits, one per PDU, no battery', color: 'rack' },
     { id: 'gpus', ai: 'on', x: 850, y: 20, w: 330, h: 80, title: 'GPU servers ×2 · HGX B300', sub: '16 × 1.1 kW GPUs. Up to 29 kW, about 14.5 kW on average', color: 'gen' },
-    { id: 'r3p', x: 250, y: 20, w: 250, h: 80, title: 'Rack 3 · retro lab', sub: 'PDU G, own 16 A circuit, about 1.8 kW', color: 'retro' },
+    { id: 'r3p', x: 250, y: 20, w: 250, h: 80, title: 'Rack 3 · retro lab', sub: 'UPS C and D, PDUs G and H, about 1.8 kW', color: 'retro' },
   ],
   edges: [
     { a: 'grid', b: 'hyb', plane: 'ac', label: 'grid port', both: false },
@@ -39,7 +39,7 @@ const POWER = {
     { a: 'pduc', b: 'rack2', plane: 'rack', label: '230 V', both: false },
     { a: 'grid', b: 'pdue', plane: 'ac', label: '2 × 63 A, grid only', both: false },
     { a: 'pdue', b: 'gpus', plane: 'ac', label: '400 V', both: false },
-    { a: 'grid', b: 'r3p', plane: 'ac', label: '16 A', both: false },
+    { a: 'grid', b: 'r3p', plane: 'ac', label: '2 × 16 A', both: false },
   ],
 };
 
@@ -62,7 +62,8 @@ function initPower() {
       <li><b>One feed fails.</b> If a UPS, a PDU or a phase fails, every server keeps running on its other power supply. The surviving feed then carries the whole load.</li>
       <li><b>Inverter service.</b> The manual bypass switch feeds both UPS units and PDU C straight from the grid.</li>
       <li><b>Rack 2.</b> PDUs C and D take phase L3 straight from the inverter, with no UPS. On battery, the test cluster, bulk storage and media node shut down after a few minutes, so the battery serves rack 1 and the SIEM heavy node. They stay off until the grid is back: one generator phase gives about 3.3 kVA, less than they draw.</li>
-      ${ai('<li><b>GPU servers and rack 3.</b> They run straight from the grid on their own circuits and go off with it. The battery, inverter and generator are not sized for them.</li>', '<li><b>Rack 3.</b> It runs straight from the grid on its own circuit and goes off with it.</li>')}
+      ${ai('<li><b>GPU servers.</b> They run straight from the grid on their own circuits and go off with it. The battery, inverter and generator are not sized for them.</li>', '')}
+      <li><b>Rack 3.</b> Two 16 A grid circuits feed UPS C and UPS D, which feed PDUs G and H. A short cut is a non-event and the house phones keep working; in a long one the UPS run the lab for a few minutes and shut it down cleanly. It is not on the inverter.</li>
     </ol>
 
     ${checksHTML('Concept check', [

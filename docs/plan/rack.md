@@ -103,21 +103,22 @@ Click a device for its full sheet: hardware, role and parts.
 
 | Topic | Detail |
 | --- | --- |
-| Space | 39 of 42 U used: 1U free at U25 and 1U at U39. |
-| The idea | Your own small phone company and ISP: an Asterisk exchange, a PBX with analog lines to every room, a DSLAM putting VDSL on the same pairs, and a Cisco 7206 as the ISP’s PPPoE server. The Retro lab page has the diagram and the dial plan. |
+| Space | 41 of 42 U used: 1U free at U39. The PiDP-11, the PiDP-10, the Courier modems and the BBS Pi sit on the desk next to the VT220, not in the rack. |
+| The idea | Your own small phone company and ISP: an Asterisk exchange, a PBX with analog lines to every room, a DSLAM putting VDSL on the same pairs, a Cisco 7206 as the ISP’s PPPoE server and a Cisco AS5300 for dial-up. The Retro lab page has the diagram and the dial plan. |
 | Telephone pairs | The MDF at U40 is where every house pair lands. Jumper wires on the LSA blocks decide which room gets which line. |
-| Consoles | The Cisco 2511 gives a serial console to every router, the Sun and the DSLAM. The VT220 on the desk is its terminal. |
+| Consoles | The Cisco 2511 gives a serial console to every router, the Sun, the DSLAM and the AS5300. The VT220 on the desk is its terminal. |
+| Dial-up | U27–28: a Cisco AS5300 with 60 modems on an E1 from the exchange. Any phone line in the house, the Pentium III or a Courier on the desk can dial the lab ISP at up to 56K. U26 is a cable manager above patch panel D. |
 | Arm and RISC-V | U30: an Ampere Altra Max server with 128 Arm cores, the Arm worker of the test Kubernetes cluster. U31–32: four Milk-V Jupiter 2 RISC-V boards, their own small k0s cluster. U33–36: four Minisforum MS-R1s in two dual 2U mounts, the Arm lab k0s cluster with 256 GB. The Kubernetes page draws all three. |
 | Lab subscribers | U37–38: two VDSL modems on two DSLAM ports, each with a NanoPi router behind it that dials PPPoE to the 7206 like a real customer. A third NanoPi is the lab ISP’s speed-test server. |
 | Network | The Catalyst uplinks to switch B with VLAN 200 (lab) and 201 (lab ISP); VLAN 203 and 204, the subscriber LANs, stay on the Catalyst. The lab 10G switch carries VLAN 202 (lab compute: the MS-R1s and the RISC-V boards) to switch B over two 10GBASE-T links through patch panel D. OPNsense keeps the old gear off the internet and away from production; the lab ISP and the lab clusters get filtered internet. The Arm server also skips the Catalyst: two 10GBASE-T links straight to switch B, VLAN 110. |
-| Power | PDU G on its own 16 A circuit, no battery: about 1.8 kW with everything on, of which the Arm server, the four MS-R1s and the RISC-V boards are about 0.7 kW. Switch off what you are not playing with; the Arm server and the Arm lab stay on as cluster nodes. |
-| Noise | The 7206, the 2811s and the Sun are loud. Put rack 3 where noise does not matter, or run them only when you use them. |
+| Power | UPS C and UPS D (Eaton 9PX 3000, 2U each) on two 16 A circuits feed PDUs G and H; either UPS carries the rack alone. About 1.8 kW with everything on, of which the Arm server, the four MS-R1s and the RISC-V boards are about 0.7 kW. Switch off what you are not playing with; the Arm server and the Arm lab stay on as cluster nodes. |
+| Noise | The 7206, the 3725s and the Sun are loud. Put rack 3 where noise does not matter, or run them only when you use them. |
 
 ### Devices, top to bottom
 
 | Position | Device | Details | BoM |
 | --- | --- | --- | --- |
-| U41 | **Patch panel D · Ethernet to rack 1** | Cat6, 48 port<br>Lands on panel F in rack 1 | [N3](bill-of-materials.md) |
+| U41–U42 | **PBX · Panasonic KX-NCP500** | SLC16: 16 analog extensions to the house; check pulse dialling for rotary phones<br>PRI30: E1/PRI trunk to the Asterisk exchange<br>DHLC4, LCOT4, and a door phone through the OPB3 slot<br>Next to the MDF, so the extension cables stay short | [Q3](bill-of-materials.md) |
 | U40 | **MDF · LSA-Plus blocks to the house** | Every house pair lands here<br>Jumpers decide which room gets which line | [Q23](bill-of-materials.md) |
 | U37–U38 | **Lab subscribers · 2 VDSL modems, 3 NanoPi** | Two DSLAM ports, jumpered at the MDF, to two DrayTek Vigor 167 modems in bridge mode<br>A NanoPi R76S behind each modem dials PPPoE to the 7206 and NATs its own LAN (VLAN 203, 204)<br>The third NanoPi is the lab ISP’s speed-test server on VLAN 201 | [Q36](bill-of-materials.md) |
 | U35–U36 | **Arm lab · MS-R1 nodes 3 and 4** | Two Minisforum MS-R1s in a dual 2U mount<br>Node 3: the third k0s controller. Node 4: worker only<br>One 10GbE port each to the lab switch | [Q14](bill-of-materials.md) |
@@ -125,17 +126,21 @@ Click a device for its full sheet: hardware, role and parts.
 | U31–U32 | **RISC-V shelf · 4× Milk-V Jupiter 2** | SpacemiT K3: 8 RVA23 cores, 32 GB each<br>Ubuntu 26.04 and k0s: the RISC-V lab cluster, VLAN 202<br>1 TB NVMe each for local volumes<br>10G SFP+ DAC to the lab switch | [Q29](bill-of-materials.md) |
 | U30 | **Arm server · Ampere Altra Max M128-30** | 128 Arm cores at 3.0 GHz, 256 GB DDR4, 2× 1.92 TB NVMe<br>Talos arm64 worker in the test cluster, VLAN 110, tainted<br>2× 10GBASE-T to switch B via patch panel D; BMC to management switch 2 | [Q26](bill-of-materials.md) |
 | U29 | **Rack console · LCD, keyboard, KVM** | Local screen for the Sun, the PC and the exchange | [Q20](bill-of-materials.md) |
-| U26–U28 | **Shelf · PiDP-11, PiDP-10, modems, BBS Pi** | Blinkenlights front panels<br>2× U.S. Robotics Courier 56K<br>Synchronet BBS on a Raspberry Pi, on extension 300 | [Q19](bill-of-materials.md) |
+| U27–U28 | **Cisco AS5300 · dial-up** | The lab ISP’s modem pool: 60 MICA modems behind an E1 PRI from the exchange<br>Call the ISP number from any phone line in the house and get online at up to 56K, handshake and all<br>PPP addresses from 100.64.1.0/24; uplink on VLAN 201<br>Console on the Cisco 2511 | [Q25](bill-of-materials.md) |
+| U26 | **Cable manager** | 1U with fingers, right above patch panel D<br>The cords from panel D up to the AS5300 and the Arm server run through it |  |
+| U25 | **Patch panel D · Ethernet to rack 1** | Cat6, 48 port<br>Lands on panel F in rack 1<br>Right above the two lab switches, so their patch cords stay short | [N3](bill-of-materials.md) |
 | U24 | **Lab 10G switch · MikroTik CRS312** | VLAN 202: the four MS-R1s on 10GBASE-T, the four RISC-V boards on SFP+<br>2× 10GBASE-T uplink to switch B through patch panel D | [Q16](bill-of-materials.md) |
 | U23 | **Catalyst 3560-24PS · lab switch** | Uplink to switch B: VLAN 200 lab, 201 lab ISP, 202 lab compute | [Q10](bill-of-materials.md) |
 | U22 | **Cisco 2511 access server** | 16 async lines: every console in the rack<br>The VT220 on the desk is its terminal | [Q9](bill-of-materials.md) |
 | U21 | **Juniper SRX240** | Junos for mixed-vendor labs | [Q11](bill-of-materials.md) |
-| U19–U20 | **Cisco 2811 #2** | Back-to-back serial to #1 | [Q8](bill-of-materials.md) |
-| U17–U18 | **Cisco 2811 #1** | FXS/FXO voice, serial WAN<br>Frame Relay and routing labs with #2 | [Q8](bill-of-materials.md) |
+| U19–U20 | **Cisco 3725 #2** | Back-to-back serial to #1 | [Q8](bill-of-materials.md) |
+| U17–U18 | **Cisco 3725 #1** | FXS/FXO voice, serial WAN, two network module slots<br>Frame Relay and routing labs with #2 | [Q8](bill-of-materials.md) |
 | U15–U16 | **DSLAM · Huawei MA5616** | 32 VDSL2 ports with built-in splitters<br>PSTN side from the PBX, LINE side to the house pairs<br>GE uplink to the BRAS | [Q4](bill-of-materials.md) |
 | U12–U14 | **Cisco 7206VXR · BRAS** | PPPoE server for the house VDSL modems<br>The lab ISP: VLAN 201 to OPNsense<br>Loud | [Q7](bill-of-materials.md) |
-| U11 | **Asterisk exchange · the phone company** | E1 card to the PBX, analog card for test lines<br>Numbers, speaking clock, echo test, voicemail | [Q12](bill-of-materials.md) |
+| U11 | **Asterisk exchange · the phone company** | Dual E1 card: span 1 to the PBX, span 2 to the AS5300<br>Analog card for test lines<br>Numbers, speaking clock, echo test, voicemail | [Q12](bill-of-materials.md) |
 | U9–U10 | **Sun Fire V240 · SPARC** | Solaris 10 or OpenBSD<br>LOM console on the Cisco 2511<br>Loud: power it on when you play | [Q17](bill-of-materials.md) |
-| U5–U8 | **Retro PC · Pentium III, DOS and Windows 98** | ISA slots, Sound Blaster<br>Dials the BBS through a Courier modem on a PBX extension | [Q18](bill-of-materials.md) |
-| U1–U4 | **PBX · Panasonic KX-TDA200 class** | 16+ analog extensions to the house<br>E1/PRI trunk to the Asterisk exchange<br>Door phone port; check pulse dialling for rotary phones | [Q3](bill-of-materials.md) |
-| Side | **PDU G · own 16 A circuit** | Metered, 16 A<br>No battery: rack 3 is off when the grid is | [Q2](bill-of-materials.md) |
+| U5–U8 | **Retro PC · Pentium III, DOS and Windows 98** | ISA slots, Sound Blaster, an internal 56K modem<br>Dials the BBS or the lab ISP from a PBX extension | [Q18](bill-of-materials.md) |
+| U3–U4 | **UPS D · 3 kVA** | Eaton 9PX 3000 class, online, 2U<br>Feeds PDU H from a second 16 A circuit | [Q38](bill-of-materials.md) |
+| U1–U2 | **UPS C · 3 kVA** | Eaton 9PX 3000 class, online, 2U<br>Feeds PDU G from its own 16 A circuit<br>Carries all of rack 3 alone if UPS D fails | [Q38](bill-of-materials.md) |
+| Side | **PDU G · from UPS C** | Metered, 16 A<br>The 7206 and the Sun use both PDUs; the rest is split between them | [Q2](bill-of-materials.md) |
+| Side | **PDU H · from UPS D** | Metered, 16 A<br>Second feed for the gear with two power supplies | [Q2](bill-of-materials.md) |

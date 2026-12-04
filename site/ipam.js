@@ -138,6 +138,11 @@ function ipamMachines() {
   ], { u: 'Side', ai }));
 
   // ---------- Rack 3, top to bottom ----------
+  add(R3, 'pbx', 'PBX · Panasonic KX-NCP500', [
+    ipP('LAN (programming)', 'cat', 'Fa0/10', 'access 200', '10.200.0.11', 'Web programming'),
+    ipD('PRI30', 'Asterisk exchange · E1 span 1', 'direct cable', '', 'E1 trunk to the exchange'),
+    ipD('SLC16 and LCOT4', 'House phones and the lab modems', 'through the MDF', '', 'Analog lines'),
+  ], { u: 'U41–42' });
   add(R3, 'subs', 'Lab subscribers · 2 VDSL modems, 3 NanoPi', [
     ipD('Modem 1 · DSL', 'DSLAM · VDSL port 1', 'through the MDF', '', 'Subscriber line 1'),
     ipD('Modem 2 · DSL', 'DSLAM · VDSL port 2', 'through the MDF', '', 'Subscriber line 2'),
@@ -158,12 +163,12 @@ function ipamMachines() {
     ipX('1GbE'),
     ipP('BMC', 'mgmt2', 'ether14', 'access 30', '10.30.0.93', 'Out-of-band, on a Cat6 run to rack 2'),
   ], { u: 'U30', host: 'arm1' });
-  add(R3, 'shelf', 'Shelf · PiDP-11, PiDP-10, modems, BBS Pi', [
-    ipP('PiDP-11 Pi', 'cat', 'Fa0/12', 'access 200', '10.200.0.33', 'PDP-11 front panel'),
-    ipP('PiDP-10 Pi', 'cat', 'Fa0/13', 'access 200', '10.200.0.34', 'PDP-10 front panel'),
-    ipP('BBS Pi', 'cat', 'Fa0/14', 'access 200', '10.200.0.35', 'The BBS'),
-    ipD('Courier modems ×2', 'PBX extensions', 'analog, through the MDF', '', 'Dial-up into the BBS'),
-  ], { u: 'U26–28' });
+  add(R3, 'as5300', 'Cisco AS5300 · dial-up', [
+    ipP('FastEthernet0', 'cat', 'Fa0/13', 'access 201', '10.201.0.4', 'Lab ISP uplink; OPNsense routes the dial-up pool 100.64.1.0/24 here'),
+    ipX('Ethernet0 (10BT)'),
+    ipD('E1 0', 'Asterisk exchange · E1 span 2', 'crossover E1 cable', 'PPP pool 100.64.1.0/24', 'The ISP’s dial-up number, 30 calls'),
+    ipD('Console', 'Cisco 2511 · async line', 'octal cable', '', 'Console'),
+  ], { u: 'U27–28' });
   add(R3, 'labsw', 'Lab 10G switch · CRS312', [
     ipU('ether7', 'ether7', 'swb', '1/1/26', 'LACP with ether8, trunk 202', 'Uplink', 'patch panels D and F'),
     ipU('ether8', 'ether8', 'swb', '1/1/27', 'LACP member', 'Uplink', 'patch panels D and F'),
@@ -175,10 +180,10 @@ function ipamMachines() {
   ], { u: 'U23' });
   add(R3, 'c2511', 'Cisco 2511 access server', [
     ipP('Ethernet0', 'cat', 'Fa0/6', 'access 200', '10.200.0.24', 'Reverse telnet to the consoles'),
-    ipD('Async 1–8', 'Console ports of the 7206, both 2811s, the SRX, the Catalyst and the Sun', 'octal cable', '', 'Serial consoles'),
+    ipD('Async 1–8', 'Console ports of the 7206, both 3725s, the SRX, the Catalyst, the Sun and the AS5300', 'octal cable', '', 'Serial consoles'),
   ], { u: 'U22' });
   add(R3, 'srx', 'Juniper SRX240', [ipP('ge-0/0/0', 'cat', 'Fa0/5', 'access 200', '10.200.0.23', 'Lab firewall')], { u: 'U21' });
-  [2, 1].forEach(n => add(R3, `c2811${n === 1 ? 'a' : 'b'}`, `Cisco 2811 #${n}`, [
+  [2, 1].forEach(n => add(R3, `c3725${n === 1 ? 'a' : 'b'}`, `Cisco 3725 #${n}`, [
     ipP('Fa0/0', 'cat', `Fa0/${2 + n}`, 'access 200', `10.200.0.2${n}`, 'Lab router'),
     ipX('Fa0/1'),
   ], { u: n === 1 ? 'U17–18' : 'U19–20' }));
@@ -194,20 +199,22 @@ function ipamMachines() {
   ], { u: 'U12–14' });
   add(R3, 'exch', 'Asterisk exchange · the phone company', [
     ipP('eth0', 'cat', 'Fa0/9', 'access 200', '10.200.0.10', 'SIP for the HT813s and lab phones'),
-    ipD('E1 card', 'PBX · E1 trunk', 'direct cable', '', 'Trunk between the exchange and the PBX'),
+    ipD('E1 span 1', 'PBX · PRI30', 'direct cable', '', 'Trunk between the exchange and the PBX'),
+    ipD('E1 span 2', 'AS5300 · E1 0', 'crossover E1 cable', '', 'The lab ISP’s dial-up number'),
   ], { u: 'U11', host: 'exch' });
   add(R3, 'sun', 'Sun Fire V240 · SPARC', [
     ipP('net0', 'cat', 'Fa0/7', 'access 200', '10.200.0.30', 'Solaris'),
     ipP('NET MGT', 'cat', 'Fa0/8', 'access 200', '10.200.0.31', 'ALOM out-of-band'),
     ipD('Serial console', 'Cisco 2511 · async line', 'octal cable', '', 'Console'),
   ], { u: 'U9–10' });
-  add(R3, 'retropc', 'Retro PC · Pentium III', [ipP('NIC', 'cat', 'Fa0/11', 'access 200', '10.200.0.32', 'DOS and Windows 98, LAN games')], { u: 'U5–8' });
-  add(R3, 'pbx', 'PBX · Panasonic KX-TDA200 class', [
-    ipP('LAN (programming)', 'cat', 'Fa0/10', 'access 200', '10.200.0.11', 'Web programming'),
-    ipD('E1', 'Asterisk exchange · E1 card', 'direct cable', '', 'Trunk to the exchange'),
-    ipD('Extensions', 'House phones and the lab modems', 'through the MDF', '', 'Analog lines'),
-  ], { u: 'U1–4' });
-  add(R3, 'pdu-g', 'PDU G · own 16 A circuit', [ipP('Network', 'cat', 'Fa0/21', 'access 200', '10.200.0.9', 'Metering')], { u: 'Side' });
+  add(R3, 'retropc', 'Retro PC · Pentium III', [
+    ipP('NIC', 'cat', 'Fa0/11', 'access 200', '10.200.0.32', 'DOS and Windows 98, LAN games'),
+    ipD('Internal 56K modem', 'PBX extension', 'analog', '', 'Dials the BBS or the lab ISP'),
+  ], { u: 'U5–8' });
+  add(R3, 'upsd', 'UPS D · 3 kVA', [ipP('Network card', 'cat', 'Fa0/23', 'access 200', '10.200.0.8', 'Status and clean shutdown')], { u: 'U3–4' });
+  add(R3, 'upsc', 'UPS C · 3 kVA', [ipP('Network card', 'cat', 'Fa0/22', 'access 200', '10.200.0.7', 'Status and clean shutdown')], { u: 'U1–2' });
+  add(R3, 'pdu-g', 'PDU G · from UPS C', [ipP('Network', 'cat', 'Fa0/21', 'access 200', '10.200.0.9', 'Metering')], { u: 'Side' });
+  add(R3, 'pdu-h', 'PDU H · from UPS D', [ipP('Network', 'cat', 'Fa0/24', 'access 200', '10.200.0.6', 'Metering')], { u: 'Side' });
 
   // ---------- Outside the racks ----------
   [1, 2].forEach(n => add(OUT, `ote${n}`, `OTE box ${n}`, [
@@ -218,6 +225,17 @@ function ipamMachines() {
     ipP('LAN', 'cat', `Fa0/${14 + n}`, 'access 200', `10.200.0.4${n}`, 'SIP to the Asterisk exchange', `patch panels F and D, port ${4 + n}`),
     ipD('FXO', `OTE box ${n} · phone port`, 'RJ11', '', 'Outside line'),
   ], { u: 'Next to the OTE boxes' }));
+  add(OUT, 'thelio', 'Your desk · Thelio Major workstation', [
+    ipP('10GbE (AQC113C)', 'swb', '1/1/37', 'access 70', '10.70.0.10', 'Your workstation on the family LAN, at 10 Gbit/s', 'Cat6A run to the desk, 10GBASE-T SFP+ module'),
+    ipX('2.5GbE'),
+  ], { u: 'Outside the glass' });
+  add(OUT, 'desk', 'Desk · PiDPs, BBS and modems', [
+    ipP('Desk switch', 'cat', 'Fa0/12', 'access 200', '', 'A 5-port switch on the desk', 'Cat6 run to the desk'),
+    ipD('PiDP-11 Pi', 'Desk switch', 'VLAN 200', '10.200.0.33', 'PDP-11 front panel'),
+    ipD('PiDP-10 Pi', 'Desk switch', 'VLAN 200', '10.200.0.34', 'PDP-10 front panel'),
+    ipD('BBS Pi', 'Desk switch', 'VLAN 200', '10.200.0.35', 'The BBS'),
+    ipD('Courier modems ×2', 'PBX extensions', 'house pairs through the MDF', '', 'One answers the BBS on 300, one dials out'),
+  ], { u: 'Desk, next to the VT220' });
   add(OUT, 'aps', 'Access points ×4', range(1, 4).map(n => ipP(`Access point ${n}`, 'wifi', `port ${n}`, 'trunk 70, 71, 72; untagged 79', `10.79.0.1${n}`, 'All three SSIDs; managed on VLAN 79', `patch panel E, port ${8 + n}`)), { u: 'House' });
   add(OUT, 'cams', 'Cameras ×8', range(1, 8).map(n => ipP(`Camera ${n}`, 'cctv', `port ${n}`, 'access 60', `10.60.0.1${n}`, 'No internet', `patch panel E, port ${n}`)), { u: 'House and garden' });
   add(OUT, 'roof', 'Roof cabinet', [
@@ -260,7 +278,7 @@ const IPAM_VLANS = () => [
   ['141', 'Test corosync link 1', '10.141.0.0/24', 'none', 'B', 'Test nodes'],
   ['150', 'Test migration', '10.150.0.0/24', 'none', 'A', 'Test nodes'],
   ['200', 'Retro lab', '10.200.0.0/24', 'OPNsense, no internet', 'B, Catalyst', 'Rack 3 gear: routers, Sun, PBX, exchange, consoles'],
-  ['201', 'Lab ISP', '10.201.0.0/29', 'OPNsense, filtered internet', 'B, Catalyst', 'Cisco 7206 uplink, speed-test server'],
+  ['201', 'Lab ISP', '10.201.0.0/29', 'OPNsense, filtered internet', 'B, Catalyst', 'Cisco 7206 and AS5300 uplinks, speed-test server'],
   ['202', 'Lab compute', '10.202.0.0/24', 'OPNsense, mirrors and CI only', 'B, lab 10G', 'RISC-V and Arm lab clusters (k0s)'],
   ['203, 204', 'Subscriber LANs', '192.168.1.0/24, 192.168.2.0/24', 'the subscriber’s NanoPi', 'Catalyst only', 'Behind the two lab subscriber routers'],
   ['901, 902', 'WAN line 1, line 2', 'from OTE', 'OTE', 'B', 'OTE boxes and both OPNsense nodes'],
@@ -286,6 +304,7 @@ const IPAM_SHARED = () => [
   ['Hetzner vSwitch', '10.250.0.1 · .2 · .3', 'Hetzner HAProxy 1 · HAProxy 2 · NetBird'],
   ['Hetzner', 'public /29', 'The HAProxy shared public address'],
   ['Lab ISP', '100.64.0.0/24', 'PPPoE pool on the Cisco 7206 for the lab subscribers'],
+  ['Lab ISP dial-up', '100.64.1.0/24', 'PPP pool on the Cisco AS5300 for dial-up callers'],
   AI_ON && ['GPU rails', '10.98.1.0/30 to 10.98.8.0/30', 'One per 800G rail between the two GPU servers'],
 ].filter(Boolean);
 

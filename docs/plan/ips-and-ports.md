@@ -31,7 +31,7 @@ Every VLAN, the IP address of every machine and which switch port each cable lan
 | 141 | Test corosync link 1 | 10.141.0.0/24 | none | B | Test nodes |
 | 150 | Test migration | 10.150.0.0/24 | none | A | Test nodes |
 | 200 | Retro lab | 10.200.0.0/24 | OPNsense, no internet | B, Catalyst | Rack 3 gear: routers, Sun, PBX, exchange, consoles |
-| 201 | Lab ISP | 10.201.0.0/29 | OPNsense, filtered internet | B, Catalyst | Cisco 7206 uplink, speed-test server |
+| 201 | Lab ISP | 10.201.0.0/29 | OPNsense, filtered internet | B, Catalyst | Cisco 7206 and AS5300 uplinks, speed-test server |
 | 202 | Lab compute | 10.202.0.0/24 | OPNsense, mirrors and CI only | B, lab 10G | RISC-V and Arm lab clusters (k0s) |
 | 203, 204 | Subscriber LANs | 192.168.1.0/24, 192.168.2.0/24 | the subscriber’s NanoPi | Catalyst only | Behind the two lab subscriber routers |
 | 901, 902 | WAN line 1, line 2 | from OTE | OTE | B | OTE boxes and both OPNsense nodes |
@@ -314,6 +314,12 @@ Each machine’s ports, top of the rack first. Trunks carry several VLANs; the a
 
 | Port | Goes to | VLAN | IP address | Use |
 | --- | --- | --- | --- | --- |
+| LAN (programming) | **Catalyst 3560-24PS** · Fa0/10 | access 200 | 10.200.0.11 | Web programming |
+| PRI30 | Asterisk exchange · E1 span 1 | direct cable |  | E1 trunk to the exchange |
+| SLC16 and LCOT4 | House phones and the lab modems | through the MDF |  | Analog lines |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
 | Modem 1 · DSL | DSLAM · VDSL port 1 | through the MDF |  | Subscriber line 1 |
 | Modem 2 · DSL | DSLAM · VDSL port 2 | through the MDF |  | Subscriber line 2 |
 | NanoPi 1 · WAN | Modem 1 · LAN | PPPoE over VDSL | from the lab ISP pool 100.64.0.0/24 | Dials the Cisco 7206 like a real customer |
@@ -350,10 +356,10 @@ Each machine’s ports, top of the rack first. Trunks carry several VLANs; the a
 
 | Port | Goes to | VLAN | IP address | Use |
 | --- | --- | --- | --- | --- |
-| PiDP-11 Pi | **Catalyst 3560-24PS** · Fa0/12 | access 200 | 10.200.0.33 | PDP-11 front panel |
-| PiDP-10 Pi | **Catalyst 3560-24PS** · Fa0/13 | access 200 | 10.200.0.34 | PDP-10 front panel |
-| BBS Pi | **Catalyst 3560-24PS** · Fa0/14 | access 200 | 10.200.0.35 | The BBS |
-| Courier modems ×2 | PBX extensions | analog, through the MDF |  | Dial-up into the BBS |
+| FastEthernet0 | **Catalyst 3560-24PS** · Fa0/13 | access 201 | 10.201.0.4 | Lab ISP uplink; OPNsense routes the dial-up pool 100.64.1.0/24 here |
+| Ethernet0 (10BT) | spare |  |  |  |
+| E1 0 | Asterisk exchange · E1 span 2 | crossover E1 cable | PPP pool 100.64.1.0/24 | The ISP’s dial-up number, 30 calls |
+| Console | Cisco 2511 · async line | octal cable |  | Console |
 
 | Port | Goes to | VLAN | IP address | Use |
 | --- | --- | --- | --- | --- |
@@ -369,7 +375,7 @@ Each machine’s ports, top of the rack first. Trunks carry several VLANs; the a
 | Port | Goes to | VLAN | IP address | Use |
 | --- | --- | --- | --- | --- |
 | Ethernet0 | **Catalyst 3560-24PS** · Fa0/6 | access 200 | 10.200.0.24 | Reverse telnet to the consoles |
-| Async 1–8 | Console ports of the 7206, both 2811s, the SRX, the Catalyst and the Sun | octal cable |  | Serial consoles |
+| Async 1–8 | Console ports of the 7206, both 3725s, the SRX, the Catalyst, the Sun and the AS5300 | octal cable |  | Serial consoles |
 
 | Port | Goes to | VLAN | IP address | Use |
 | --- | --- | --- | --- | --- |
@@ -400,7 +406,8 @@ Each machine’s ports, top of the rack first. Trunks carry several VLANs; the a
 | Port | Goes to | VLAN | IP address | Use |
 | --- | --- | --- | --- | --- |
 | eth0 | **Catalyst 3560-24PS** · Fa0/9 | access 200 | 10.200.0.10 | SIP for the HT813s and lab phones |
-| E1 card | PBX · E1 trunk | direct cable |  | Trunk between the exchange and the PBX |
+| E1 span 1 | PBX · PRI30 | direct cable |  | Trunk between the exchange and the PBX |
+| E1 span 2 | AS5300 · E1 0 | crossover E1 cable |  | The lab ISP’s dial-up number |
 
 | Port | Goes to | VLAN | IP address | Use |
 | --- | --- | --- | --- | --- |
@@ -411,16 +418,23 @@ Each machine’s ports, top of the rack first. Trunks carry several VLANs; the a
 | Port | Goes to | VLAN | IP address | Use |
 | --- | --- | --- | --- | --- |
 | NIC | **Catalyst 3560-24PS** · Fa0/11 | access 200 | 10.200.0.32 | DOS and Windows 98, LAN games |
+| Internal 56K modem | PBX extension | analog |  | Dials the BBS or the lab ISP |
 
 | Port | Goes to | VLAN | IP address | Use |
 | --- | --- | --- | --- | --- |
-| LAN (programming) | **Catalyst 3560-24PS** · Fa0/10 | access 200 | 10.200.0.11 | Web programming |
-| E1 | Asterisk exchange · E1 card | direct cable |  | Trunk to the exchange |
-| Extensions | House phones and the lab modems | through the MDF |  | Analog lines |
+| Network card | **Catalyst 3560-24PS** · Fa0/23 | access 200 | 10.200.0.8 | Status and clean shutdown |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Network card | **Catalyst 3560-24PS** · Fa0/22 | access 200 | 10.200.0.7 | Status and clean shutdown |
 
 | Port | Goes to | VLAN | IP address | Use |
 | --- | --- | --- | --- | --- |
 | Network | **Catalyst 3560-24PS** · Fa0/21 | access 200 | 10.200.0.9 | Metering |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Network | **Catalyst 3560-24PS** · Fa0/24 | access 200 | 10.200.0.6 | Metering |
 
 ### Outside the racks
 
@@ -443,6 +457,19 @@ Each machine’s ports, top of the rack first. Trunks carry several VLANs; the a
 | --- | --- | --- | --- | --- |
 | LAN | **Catalyst 3560-24PS** · Fa0/16 through patch panels F and D, port 6 | access 200 | 10.200.0.42 | SIP to the Asterisk exchange |
 | FXO | OTE box 2 · phone port | RJ11 |  | Outside line |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| 10GbE (AQC113C) | **Switch B** · 1/1/37 through Cat6A run to the desk, 10GBASE-T SFP+ module | access 70 | 10.70.0.10 | Your workstation on the family LAN, at 10 Gbit/s |
+| 2.5GbE | spare |  |  |  |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Desk switch | **Catalyst 3560-24PS** · Fa0/12 through Cat6 run to the desk | access 200 |  | A 5-port switch on the desk |
+| PiDP-11 Pi | Desk switch | VLAN 200 | 10.200.0.33 | PDP-11 front panel |
+| PiDP-10 Pi | Desk switch | VLAN 200 | 10.200.0.34 | PDP-10 front panel |
+| BBS Pi | Desk switch | VLAN 200 | 10.200.0.35 | The BBS |
+| Courier modems ×2 | PBX extensions | house pairs through the MDF |  | One answers the BBS on 300, one dials out |
 
 | Port | Goes to | VLAN | IP address | Use |
 | --- | --- | --- | --- | --- |
@@ -531,6 +558,7 @@ The same cables seen from each switch, port by port. Use it to label the switch 
 | 1/1/34 | Test node 3 · R730 · X710 #2 port 1 | trunk 110, 131, 141 |  |
 | 1/1/35 | Test node 4 · R730 · X710 #2 port 1 | trunk 110, 131, 141 |  |
 | 1/1/36 | Test node 5 · R730 · X710 #2 port 1 | trunk 110, 131, 141 |  |
+| 1/1/37 | Your desk · Thelio Major workstation · 10GbE (AQC113C) | access 70 | Cat6A run to the desk, 10GBASE-T SFP+ module |
 | 1/1/49 | GPU server 1 · HGX B300 · 40GbE port 2 | access 10 |  |
 | 1/1/50 | GPU server 2 · HGX B300 · 40GbE port 2 | access 10 |  |
 | 1/1/53 | SIEM heavy node · Security Onion · 100GbE sniff 1 | mirror destination, no VLAN |  |
@@ -653,25 +681,27 @@ The same cables seen from each switch, port by port. Use it to label the switch 
 | --- | --- | --- | --- |
 | Fa0/1 | Cisco 7206VXR · BRAS · Gi0/1 | access 201 |  |
 | Fa0/2 | Cisco 7206VXR · BRAS · Gi0/3 | access 200 |  |
-| Fa0/3 | Cisco 2811 #1 · Fa0/0 | access 200 |  |
-| Fa0/4 | Cisco 2811 #2 · Fa0/0 | access 200 |  |
+| Fa0/3 | Cisco 3725 #1 · Fa0/0 | access 200 |  |
+| Fa0/4 | Cisco 3725 #2 · Fa0/0 | access 200 |  |
 | Fa0/5 | Juniper SRX240 · ge-0/0/0 | access 200 |  |
 | Fa0/6 | Cisco 2511 access server · Ethernet0 | access 200 |  |
 | Fa0/7 | Sun Fire V240 · SPARC · net0 | access 200 |  |
 | Fa0/8 | Sun Fire V240 · SPARC · NET MGT | access 200 |  |
 | Fa0/9 | Asterisk exchange · the phone company · eth0 | access 200 |  |
-| Fa0/10 | PBX · Panasonic KX-TDA200 class · LAN (programming) | access 200 |  |
+| Fa0/10 | PBX · Panasonic KX-NCP500 · LAN (programming) | access 200 |  |
 | Fa0/11 | Retro PC · Pentium III · NIC | access 200 |  |
-| Fa0/12 | Shelf · PiDP-11, PiDP-10, modems, BBS Pi · PiDP-11 Pi | access 200 |  |
-| Fa0/13 | Shelf · PiDP-11, PiDP-10, modems, BBS Pi · PiDP-10 Pi | access 200 |  |
-| Fa0/14 | Shelf · PiDP-11, PiDP-10, modems, BBS Pi · BBS Pi | access 200 |  |
+| Fa0/12 | Desk · PiDPs, BBS and modems · Desk switch | access 200 | Cat6 run to the desk |
+| Fa0/13 | Cisco AS5300 · dial-up · FastEthernet0 | access 201 |  |
 | Fa0/15 | HT813 gateway 1 · LAN | access 200 | patch panels F and D, port 5 |
 | Fa0/16 | HT813 gateway 2 · LAN | access 200 | patch panels F and D, port 6 |
 | Fa0/17 | DSLAM · Huawei MA5616 · Management | access 200 |  |
 | Fa0/18 | Lab subscribers · 2 VDSL modems, 3 NanoPi · NanoPi 1 · LAN | access 203 |  |
 | Fa0/19 | Lab subscribers · 2 VDSL modems, 3 NanoPi · NanoPi 2 · LAN | access 204 |  |
 | Fa0/20 | Lab subscribers · 2 VDSL modems, 3 NanoPi · NanoPi 3 · LAN | access 201 |  |
-| Fa0/21 | PDU G · own 16 A circuit · Network | access 200 |  |
+| Fa0/21 | PDU G · from UPS C · Network | access 200 |  |
+| Fa0/22 | UPS C · 3 kVA · Network card | access 200 |  |
+| Fa0/23 | UPS D · 3 kVA · Network card | access 200 |  |
+| Fa0/24 | PDU H · from UPS D · Network | access 200 |  |
 | Gi0/1 | Switch B · uplink · 1/1/23 | trunk 200, 201 |  |
 
 | Port | Machine and port | VLAN | Through |
@@ -734,4 +764,5 @@ The same cables seen from each switch, port by port. Use it to label the switch 
 | Hetzner vSwitch | 10.250.0.1 · .2 · .3 | Hetzner HAProxy 1 · HAProxy 2 · NetBird |
 | Hetzner | public /29 | The HAProxy shared public address |
 | Lab ISP | 100.64.0.0/24 | PPPoE pool on the Cisco 7206 for the lab subscribers |
+| Lab ISP dial-up | 100.64.1.0/24 | PPP pool on the Cisco AS5300 for dial-up callers |
 | GPU rails | 10.98.1.0/30 to 10.98.8.0/30 | One per 800G rail between the two GPU servers |
