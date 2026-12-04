@@ -4,7 +4,7 @@ A full plan and build guide for a home datacenter: three racks, a 5-node Proxmox
 
 | | AI setup on | AI setup off |
 | --- | --- | --- |
-| One-time cost (prices checked December 2026) | € 1,492,354 | € 356,514 |
+| One-time cost (prices checked December 2026) | € 1,492,204 | € 356,364 |
 | Recurring per month (estimate) | € 5,181 | € 2,014 |
 | RAM, racks 1 and 2 | 11.2 TB | 5.2 TB |
 | GPU memory | 4.66 TB | 48 GB |

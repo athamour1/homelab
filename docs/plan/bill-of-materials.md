@@ -4,7 +4,7 @@
 
 | Total | Amount |
 | --- | --- |
-| One-time | € 1,492,354 |
+| One-time | € 1,492,204 |
 | Recurring | € 5,181 per month |
 
 ## Compute: 5× Proxmox nodes
@@ -218,18 +218,19 @@ Subtotal € 64,920
 
 ## Your desk: workstation, screens and chair
 
-Subtotal € 24,970
+Subtotal € 24,820
 
 | Ref | Item | Spec | Qty | Unit € | Line € | Status | Buy | Where |
 | --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
 | D1 | **System76 Thelio Major: Threadripper 9980X, 128 GB DDR5 ECC, GeForce RTX 5090 32 GB** | Your workstation: 64 cores, 128 GB in four 32 GB sticks, onboard 10GbE (Marvell AQC113C) to switch B. Pop!_OS or Ubuntu<br>*Price check: From $7,999 with the 24-core 9960X; the page does not price the 9980X, memory or GPU upgrades. TechRadar reported System76 charging $5,299 for an RTX 5090 on the Thelio Mira. The 2026 Major dropped the wood accents of the older Thelios; the 3D view draws the older red accent strip* | 1 | 15,000 | 15,000 | estimate | [System76](https://system76.com/desktops/thelio-major) |  |
-| D2 | **Samsung Odyssey Ark 55" 2nd gen (LS55CG970), 4K 165 Hz, 1000R curve** | Three across: the middle one straight ahead, the outer two angled in. Together about 3.4 m wide, more than the desk, so the outer two stand on floor stands at the desk ends<br>*Price check: Lowest seen in the US: $1,299.99 on Amazon; list $2,700* | 3 | 1,500 | 4,500 | estimate | [Samsung](https://www.samsung.com/se/monitors/gaming/odyssey-arkg97nb-55-inch-ls55bg970nuxen) |  |
-| D3 | **Desk: 200 × 80 cm solid oak top, 5 cm thick, on a dual-motor sit-stand frame** | Outside the glass, with the server room behind your back. The frame must carry the top, the tower’s shelf and the middle screen | 1 | 1,100 | 1,100 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=standing+desk+frame) |  |
+| D2 | **Philips Momentum 559M1RYV 55", flat, 4K 144 Hz** | On the wall above the desk: the middle one flat, the outer two on arms angled in. Together about 3.4 m wide, more than the desk<br>*Price check: About $1,600 or £1,200 at launch; VA panel, 1200-nit full-array backlight, 29.5 kg each* | 3 | 1,300 | 3,900 | estimate | [Philips](https://www.philips.co.uk/c-p/559M1RYV_00/momentum-4k-hdr-display-with-ambiglow) |  |
+| D3 | **Desk: 200 × 80 cm solid oak top, 5 cm thick, on a dual-motor sit-stand frame** | Against the far wall outside the glass, with the server room behind your back. The frame must carry the top, the tower’s shelf and the middle screen | 1 | 1,100 | 1,100 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=standing+desk+frame) |  |
 | D4 | **Herman Miller Aeron, size B, graphite, fully adjustable arms, adjustable PostureFit** | The benchmark mesh office chair, 12-year warranty<br>*Price check: €2,148 list, €1,611 in the EU store’s 25% sale* | 1 | 1,700 | 1,700 | estimate | [Herman Miller EU store](https://eustore.hermanmiller.com/products/aeron-onyx) |  |
 | D5 | **Keychron Q6 Max, full-size, aluminium, QMK/VIA** | Wired or 2.4 GHz; remap it in VIA from Linux | 1 | 230 | 230 | estimate | [Keychron](https://www.keychron.com/products/keychron-q6-max-qmk-via-wireless-custom-mechanical-keyboard) |  |
 | D6 | **Kensington SlimBlade Pro trackball** | 55 mm ball, wired, 2.4 GHz or Bluetooth. Works on Linux; its settings app is Windows and macOS only | 1 | 120 | 120 | estimate | [Kensington](https://www.kensington.com/p/products/holiday-sale/slimblade-pro-trackball) |  |
 | D7 | **KEF LS50 Wireless II, pair** | Active speakers with Uni-Q drivers, on the desk, toed in towards the chair<br>*Price check: €1,899 on sale, €2,499 regular* | 1 | 2,200 | 2,200 | estimate | [KEF EU store](https://eu.kef.com/products/ls50-wireless-2) |  |
 | D8 | **10G to the server room: Cat6A run to the desk and a 10GBASE-T SFP+ module** | From the Thelio’s 10GbE port to switch B port 1/1/37, Family VLAN 70 | 1 | 120 | 120 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=10GBASE-T+SFP%252B) |  |
+| D9 | **Wall mounts: one flat VESA mount and two heavy articulating arms** | For the three 55-inch screens; each arm must carry at least 30 kg and be bolted into solid wall, not plasterboard | 1 | 450 | 450 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=vesa+wall+mount+55) |  |
 
 ## Recurring (per month)
 

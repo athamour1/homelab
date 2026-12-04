@@ -11,7 +11,7 @@ import { makeRoomSound } from './room3d-sound.js';
 const U = 0.04445, MOUNT = 0.4826, TOP = 0.08, BASE = 0.053, RH = TOP + 42 * U + BASE; // a 42U cabinet, 2.0 m tall
 const PXM = 1600; // texture pixels per metre on the rack fronts
 const imgCache = {};
-const doorState = { glass: { o: 0, want: 0 }, hot: { o: 0, want: 0 } };
+const doorState = { glass: { o: 0, want: 0 }, hot: { o: 0, want: 0 }, office: { o: 0, want: 0 } };
 const doorEase = o => (o < 0.5 ? 2 * o * o : 1 - Math.pow(-2 * o + 2, 2) / 2);
 const loadImg = src => imgCache[src] || (imgCache[src] = new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; }));
 
@@ -107,8 +107,8 @@ export async function mount(host, ui) {
     const RW = plan.p.W / 100, PZ = -plan.p.cold / 100, BZ = -plan.D / 100;
     return {
       glass: [[-1.0, 1.65, 3.0], [RW * 0.42, 1.1, PZ]],
-      desk: [[RW / 2, 1.78, 0.25], [RW / 2, 1.15, 2.3]],
-      cold: [[RW - 0.45, 1.45, -0.15], [plan.rackX / 100 + 0.8, 1.0, PZ]],
+      desk: [[RW / 2, 1.72, 2.85], [RW / 2, 1.38, 5.0]],
+      cold: [[RW - 0.95, 1.55, -0.12], [plan.rackX / 100 + 0.8, 1.0, PZ]],
       hot: [[RW - 0.55, 1.6, BZ + 0.2], [plan.rackX / 100 + 1.0, 1.1, PZ - 1.0]],
       above: [[RW / 2, 9.5, BZ / 2 + 1.6], [RW / 2, 0, BZ / 2 - 0.2]],
     };
@@ -178,23 +178,49 @@ export async function mount(host, ui) {
       for (let y = 0; y < 1024; y += 64) for (let x = -Math.random() * 300; x < 1024; x += 350 + Math.random() * 150) { const l = 120 + Math.random() * 40; g.fillStyle = `rgb(${l + 40},${l + 8},${l - 40})`; g.fillRect(x, y, 500, 63); }
       const t = tex(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 2);
       plane(RW + 6, 5, mat(0xffffff, 0.5, 0, { map: t }), RW / 2, 0, 2.5, -Math.PI / 2);
-      const wallOut = mat(0xe7e3da, 0.95);
+      const wallOut = mat(0x8e9c88, 0.95); // the office: muted sage walls
       box(3, CEIL, 0.12, wallOut, -1.5, CEIL / 2, 0.06); box(3, CEIL, 0.12, wallOut, RW + 1.5, CEIL / 2, 0.06);
       // the rest of the room outside: side walls and the far wall, with a skirting board
-      box(RW + 6.24, CEIL, 0.12, wallOut, RW / 2, CEIL / 2, 5.06); box(0.12, CEIL, 5, wallOut, -3.06, CEIL / 2, 2.5); box(0.12, CEIL, 5, wallOut, RW + 3.06, CEIL / 2, 2.5);
-      const skirt = mat(0xf3f1ec, 0.6); box(RW + 6, 0.08, 0.02, skirt, RW / 2, 0.04, 4.99); box(0.02, 0.08, 5, skirt, -2.99, 0.04, 2.5); box(0.02, 0.08, 5, skirt, RW + 2.99, 0.04, 2.5);
+      // the far wall has a door to the rest of the house, at dL to dR
+      const dL = -1.55, dR = -0.65, DH = 2.1, x0w = -3.12, x1w = RW + 3.12;
+      box(dL - x0w, CEIL, 0.12, wallOut, (x0w + dL) / 2, CEIL / 2, 5.06); box(x1w - dR, CEIL, 0.12, wallOut, (dR + x1w) / 2, CEIL / 2, 5.06); box(dR - dL, CEIL - DH, 0.12, wallOut, (dL + dR) / 2, (CEIL + DH) / 2, 5.06);
+      box(0.12, CEIL, 5, wallOut, -3.06, CEIL / 2, 2.5); box(0.12, CEIL, 5, wallOut, RW + 3.06, CEIL / 2, 2.5);
+      const skirt = mat(0xf3f1ec, 0.6);
+      box(dL - 0.07 + 3, 0.08, 0.02, skirt, (-3 + dL - 0.07) / 2, 0.04, 4.99); box(RW + 3 - dR - 0.07, 0.08, 0.02, skirt, (dR + 0.07 + RW + 3) / 2, 0.04, 4.99);
+      box(0.02, 0.08, 5, skirt, -2.99, 0.04, 2.5); box(0.02, 0.08, 5, skirt, RW + 2.99, 0.04, 2.5);
+      // the door: white casing, a white panelled leaf hinged on the left that swings into the office
+      [[dL - 0.035, DH / 2 + 0.035, 0.07, DH + 0.07], [dR + 0.035, DH / 2 + 0.035, 0.07, DH + 0.07], [(dL + dR) / 2, DH + 0.035, dR - dL + 0.14, 0.07]].forEach(([x, y, w, h]) => box(w, h, 0.02, skirt, x, y, 4.99));
+      { const c = document.createElement('canvas'); c.width = 256; c.height = 600; const g = c.getContext('2d');
+        g.fillStyle = '#f1efe9'; g.fillRect(0, 0, 256, 600);
+        [[34, 40, 188, 240], [34, 320, 188, 240]].forEach(([x, y, w, h]) => { g.strokeStyle = 'rgba(0,0,0,.14)'; g.lineWidth = 6; g.strokeRect(x, y, w, h); g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2; g.strokeRect(x + 5, y + 5, w - 10, h - 10); });
+        const leafM = mat(0xffffff, 0.55, 0, { map: tex(c) }), edgeM = mat(0xe9e6df, 0.6);
+        const od = new THREE.Group(); od.position.set(dL + 0.02, 0, 4.985); sc.add(od);
+        od.add(box(0.86, 2.06, 0.04, [edgeM, edgeM, edgeM, edgeM, leafM, leafM], 0.43, 1.03, 0));
+        const lever = mat(0xb8bcc2, 0.25, 1);
+        [-1, 1].forEach(sd => { od.add(box(0.03, 0.07, 0.012, lever, 0.78, 1.0, sd * 0.026)); od.add(box(0.12, 0.018, 0.018, lever, 0.73, 1.03, sd * 0.042)); });
+        keep.doors.office = { obj: od, apply: o => { od.rotation.y = o * Math.PI / 2; }, hinge: [dL + 0.02, 4.985], len: 0.86, top: DH }; }
+      // a short hallway behind it, lit warm
+      { const hx0 = dL - 0.25, hx1 = dR + 0.25, hz0 = 5.12, hz1 = 6.8, hw = hx1 - hx0, hd = hz1 - hz0;
+        const hf = t.clone(); hf.needsUpdate = true; hf.repeat.set(0.5, 0.6);
+        plane(hw, hd, mat(0xffffff, 0.5, 0, { map: hf }), (hx0 + hx1) / 2, 0.001, (hz0 + hz1) / 2, -Math.PI / 2);
+        plane(hd, CEIL, wallOut, hx0, CEIL / 2, (hz0 + hz1) / 2, 0, Math.PI / 2); plane(hd, CEIL, wallOut, hx1, CEIL / 2, (hz0 + hz1) / 2, 0, -Math.PI / 2);
+        plane(hw, CEIL, wallOut, (hx0 + hx1) / 2, CEIL / 2, hz1, 0, Math.PI); plane(hw, hd, mat(0xefece6, 0.95), (hx0 + hx1) / 2, CEIL, (hz0 + hz1) / 2, Math.PI / 2);
+        const hl2 = new THREE.PointLight(0xffd7a3, 1.6, 4, 1.8); hl2.position.set((hx0 + hx1) / 2, CEIL - 0.25, (hz0 + hz1) / 2 + 0.3); sc.add(hl2);
+        keep.hall = { hx0, hx1, hz1 }; }
       keep.slab.push(box(RW, CEIL - FC, 0.12, wallOut, RW / 2, (CEIL + FC) / 2, 0.06));
       keep.slab.push(plane(RW + 6, 5, mat(0xefece6, 0.95, 0, { side: THREE.DoubleSide }), RW / 2, CEIL, 2.5, Math.PI / 2));
     }
 
     // walls of the room, both sides of the partition
-    plane(D, CEIL, drywall, 0, CEIL / 2, BZ / 2, 0, Math.PI / 2);
-    plane(D, CEIL, drywall, RW, CEIL / 2, BZ / 2, 0, -Math.PI / 2);
+    // side walls: grey like the partition in the cold aisle, plain drywall on the hot side
+    const greyM = mat(0xffffff, 0.88, 0.02, { map: ptT.clone() }); greyM.map.repeat.set(2, 3); greyM.map.needsUpdate = true;
+    plane(COLD, CEIL, greyM, 0, CEIL / 2, PZ / 2, 0, Math.PI / 2); plane(D - COLD, CEIL, drywall, 0, CEIL / 2, (PZ + BZ) / 2, 0, Math.PI / 2);
+    plane(COLD, CEIL, greyM, RW, CEIL / 2, PZ / 2, 0, -Math.PI / 2); plane(D - COLD, CEIL, drywall, RW, CEIL / 2, (PZ + BZ) / 2, 0, -Math.PI / 2);
     plane(RW, CEIL, drywall, RW / 2, CEIL / 2, BZ, 0, 0);
     keep.slab.push(plane(RW, D, mat(0xd8d8d4, 0.95, 0, { side: THREE.DoubleSide }), RW / 2, CEIL, BZ / 2, Math.PI / 2));
     // false ceilings: over the cold side, and over the hot side behind the racks; the rack zone is open to the slab
     const rackZone = 1.2;
-    keep.ceilings.push(plane(RW, COLD, ceilingM, RW / 2, FC, PZ / 2, Math.PI / 2));
+    keep.ceilings.push(plane(RW, COLD, mat(0x7c8087, 0.9, 0, { side: THREE.DoubleSide }), RW / 2, FC, PZ / 2, Math.PI / 2)); // grey over the cold aisle, like its walls
     const hotFC = D - COLD - rackZone;
     keep.ceilings.push(plane(RW, hotFC, ceilingM, RW / 2, FC, BZ + hotFC / 2, Math.PI / 2));
     // partition: up to the slab, with the rack opening and the hot-side door
@@ -323,12 +349,12 @@ export async function mount(host, ui) {
     { const d = new THREE.Mesh(new THREE.SphereGeometry(0.06, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x0a0a0a, 0.1, 0.3)); d.rotation.x = Math.PI; d.position.set(RW - 0.25, FC - 0.002, PZ + 0.25); sc.add(d); keep.ceilings.push(d); }
     box(0.12, 0.12, 0.02, mat(0xf5f5f2, 0.5), HD + 1.15, 1.45, PZ + 0.01);
 
-    // ---------- a small repair desk on the right of the cold aisle ----------
+    // ---------- the repair desk on the right of the cold aisle, wall to wall: from the partition to the glass ----------
     {
-      const dx0 = RW - 0.7, z0 = -1.25, z1 = -0.55, cx = RW - 0.35, cz = (z0 + z1) / 2, steel = mat(0x2b2e33, 0.45, 0.6);
+      const dx0 = RW - 0.7, z0 = PZ + 0.002, z1 = -0.035, cx = RW - 0.35, cz = (z0 + z1) / 2, steel = mat(0x2b2e33, 0.45, 0.6);
       box(0.7, 0.035, z1 - z0, mat(0x3a3d42, 0.7, 0.1), cx, 0.9, cz);                                        // top
       box(0.6, 0.004, z1 - z0 - 0.1, mat(0x35617f, 0.85, 0), cx - 0.02, 0.919, cz);                         // ESD mat
-      [[dx0 + 0.03, z0 + 0.03], [dx0 + 0.03, z1 - 0.03], [RW - 0.03, z0 + 0.03], [RW - 0.03, z1 - 0.03]].forEach(([x, z]) => box(0.035, 0.88, 0.035, steel, x, 0.44, z));
+      [[dx0 + 0.03, z0 + 0.03], [dx0 + 0.03, z1 - 0.03], [RW - 0.03, z0 + 0.03], [RW - 0.03, z1 - 0.03], [dx0 + 0.03, cz], [RW - 0.03, cz]].forEach(([x, z]) => box(0.035, 0.88, 0.035, steel, x, 0.44, z));
       box(0.66, 0.02, z1 - z0 - 0.06, steel, cx, 0.22, cz);                                                  // shelf
       [[0xd0412c, -0.18], [0x2f6fb3, 0.0], [0xe3b21b, 0.18]].forEach(([c, dz]) => box(0.22, 0.11, 0.15, mat(c, 0.6), cx - 0.12, 0.29, cz + dz)); // parts bins
       // pegboard with tools on the wall above
@@ -337,14 +363,15 @@ export async function mount(host, ui) {
         g.lineCap = 'round';
         [['#c0392b', 60, 70, 60, 250, 12], ['#2c3e50', 120, 60, 120, 230, 8], ['#e67e22', 180, 60, 180, 200, 10], ['#7f8c8d', 250, 80, 330, 200, 9], ['#2980b9', 380, 70, 380, 240, 14], ['#34495e', 440, 60, 440, 260, 6]].forEach(([col, x0, y0, x1, y1, w]) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); });
         g.strokeStyle = '#1d1d1d'; g.lineWidth = 7; g.beginPath(); g.arc(260, 300, 40, 0, Math.PI * 2); g.stroke();
-        box(0.015, 0.55, z1 - z0, [mat(0xb9b2a2), mat(0xffffff, 0.8, 0, { map: tex(c) }), mat(0xb9b2a2), mat(0xb9b2a2), mat(0xb9b2a2), mat(0xb9b2a2)], RW - 0.008, 1.35, cz); }
-      // a monitor on a small stand, showing a terminal
+        const pt = tex(c); pt.wrapS = THREE.RepeatWrapping; pt.repeat.set(Math.max(1, Math.round((z1 - z0) / 0.7)), 1);
+        box(0.015, 0.55, z1 - z0, [mat(0xb9b2a2), mat(0xffffff, 0.8, 0, { map: pt }), mat(0xb9b2a2), mat(0xb9b2a2), mat(0xb9b2a2), mat(0xb9b2a2)], RW - 0.008, 1.35, cz); }
+      // a monitor on a wall arm, showing a terminal
       { const c = document.createElement('canvas'); c.width = 512; c.height = 300; const g = c.getContext('2d');
         g.fillStyle = '#0c0f12'; g.fillRect(0, 0, 512, 300); g.font = '15px monospace';
         ['root@bench:~# ipmitool -I lanplus -H 10.30.0.21 sel list', '   1 | Fan 3 | Lower Critical going low', '   2 | PS2 Status | Power Supply AC lost', 'root@bench:~# smartctl -H /dev/sdb', 'SMART overall-health self-assessment: PASSED', 'root@bench:~# memtester 2G 1', '  Stuck Address       : ok', '  Random Value        : ok', 'root@bench:~# _'].forEach((t, i) => { g.fillStyle = /root@/.test(t) ? '#7fd1ff' : (/critical|lost/i.test(t) ? '#ff8f6b' : '#d6dde3'); g.fillText(t, 14, 30 + i * 29); });
-        box(0.04, 0.3, 0.48, mat(0x111214, 0.4, 0.3), RW - 0.16, 1.2, cz);
-        const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 0.27), new THREE.MeshBasicMaterial({ map: tex(c), toneMapped: false, color: 0xcfd6dc })); scr.position.set(RW - 0.181, 1.2, cz); scr.rotation.y = -Math.PI / 2; sc.add(scr);
-        box(0.12, 0.012, 0.16, steel, RW - 0.14, 0.925, cz); box(0.025, 0.12, 0.025, steel, RW - 0.15, 0.99, cz); }
+        const mz = z1 - 0.5; box(0.04, 0.3, 0.48, mat(0x111214, 0.4, 0.3), RW - 0.22, 1.25, mz); box(0.19, 0.04, 0.04, steel, RW - 0.105, 1.25, mz); box(0.012, 0.12, 0.1, steel, RW - 0.016, 1.25, mz);
+        const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 0.27), new THREE.MeshBasicMaterial({ map: tex(c), toneMapped: false, color: 0xcfd6dc })); scr.position.set(RW - 0.241, 1.25, mz); scr.rotation.y = -Math.PI / 2; sc.add(scr);
+      }
       // a 1U server opened up on the mat, its lid beside it
       box(0.42, 0.044, 0.3, mat(0x24272c, 0.5, 0.5), RW - 0.4, 0.944, z0 + 0.2);
       [0, 1, 2, 3].forEach(k => box(0.008, 0.03, 0.12, mat(0x1e7a3a, 0.5), RW - 0.52 + k * 0.02, 0.975, z0 + 0.22));
@@ -416,9 +443,9 @@ export async function mount(host, ui) {
       keep.extraSolids.push({ box: true, x0: -2.08, x1: -0.82, z0: 0.12, z1: 0.2, y0: 1.2, y1: 1.9, exits: ['z1'] });
     }
 
-    // ---------- your desk outside the glass: the server room at your back ----------
+    // ---------- your desk against the far wall outside the glass: the server room at your back ----------
     {
-      const xc = RW / 2, z0 = 1.2, z1 = 2.0, top = 0.75, steel = mat(0x1d1e21, 0.4, 0.7), soft = mat(0x161719, 0.8, 0.1);
+      const xc = RW / 2, z1 = 5.0, z0 = z1 - 0.8, top = 0.75, steel = mat(0x1d1e21, 0.4, 0.7), soft = mat(0x161719, 0.8, 0.1);
       // the top: 200 × 80 cm solid oak, 5 cm thick, on a sit-stand frame
       { const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d');
         g.fillStyle = '#b4874f'; g.fillRect(0, 0, 1024, 512);
@@ -430,9 +457,8 @@ export async function mount(host, ui) {
       box(1.62, 0.05, 0.05, steel, xc, top - 0.08, (z0 + z1) / 2);
       box(0.06, 0.035, 0.035, mat(0x2a2b2e, 0.5), xc + 0.78, top - 0.07, z0 + 0.03);                  // the height switch
 
-      // three 55-inch curved screens (1000R): the middle one straight ahead, the outer two angled in
-      const R = 1.0, SW = 1.21, SH = 0.69, ang = 35 * Math.PI / 180, scrY = top + 0.15 + SH / 2;
-      const bent = () => { const g = new THREE.PlaneGeometry(SW, SH, 40, 1), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i), t = x / R; a.setX(i, R * Math.sin(t)); a.setZ(i, R * (1 - Math.cos(t))); } g.computeVertexNormals(); return g; };
+      // three flat 55-inch 4K screens on the wall: the middle one flat on the wall, the outer two on arms, angled in
+      const SW = 1.21, SH = 0.69, ang = 30 * Math.PI / 180, scrY = top + 0.2 + SH / 2;
       const screenCanvas = draw => { const c = document.createElement('canvas'); c.width = 1280; c.height = 720; draw(c.getContext('2d'), 1280, 720); return tex(c); };
       const code = screenCanvas((g, W, H) => {
         g.fillStyle = '#1a1b26'; g.fillRect(0, 0, W, H); g.fillStyle = '#16161e'; g.fillRect(0, 0, 230, H); g.fillStyle = '#24283b'; g.fillRect(0, 0, W, 30);
@@ -451,27 +477,27 @@ export async function mount(host, ui) {
           .forEach(([ns, n, st], i) => { g.fillStyle = st === 'Running' ? '#7ee787' : '#e3b341'; g.fillText(` ${ns.padEnd(16)} ${n.padEnd(37)} 1/1    ${st.padEnd(9)} talos-w${(i % 5) + 1}`, 14, 116 + i * 26); });
         g.fillStyle = '#58a6ff'; g.fillText('└────────────────────────────────────────────────────────────────────────────────┘', 14, 116 + 14 * 26);
       });
-      const shell = mat(0x1b1c1f, 0.5, 0.3, { side: THREE.BackSide });
+      const shell = mat(0x1b1c1f, 0.5, 0.3), bezel = mat(0x0c0c0d, 0.4, 0.2);
       const screen = (x, z, ry, map) => {
         const grp = new THREE.Group(); grp.position.set(x, scrY, z); grp.rotation.y = ry; sc.add(grp);
-        grp.add(new THREE.Mesh(bent(), new THREE.MeshBasicMaterial({ map, toneMapped: false, color: 0xd6dade })));
-        const back = new THREE.Mesh(bent(), shell); back.position.z = -0.03; back.scale.set(1.02, 1.04, 1); grp.add(back);
-        const rim = new THREE.Mesh(bent(), mat(0x0c0c0d, 0.4, 0.2, { side: THREE.DoubleSide })); rim.position.z = -0.012; rim.scale.set(1.012, 1.03, 1); grp.add(rim);
+        grp.add(new THREE.Mesh(new THREE.PlaneGeometry(SW, SH), new THREE.MeshBasicMaterial({ map, toneMapped: false, color: 0xd6dade })));
+        const body = new THREE.Mesh(new THREE.BoxGeometry(SW + 0.024, SH + 0.034, 0.045), [shell, shell, shell, shell, bezel, shell]); body.position.set(0, -0.005, -0.0235); grp.add(body);
         return grp;
       };
       // the user faces +z; the middle screen faces back towards the chair
-      const zc = 1.85, half = SW / 2 + 0.02, dirx = Math.cos(ang), dirz = Math.sin(ang);
+      const zc = z1 - 0.07, half = SW / 2 + 0.02, dirx = Math.cos(ang), dirz = Math.sin(ang);
       screen(xc, zc, Math.PI, keep.dash.t);
       screen(xc + half + dirx * SW / 2, zc - dirz * SW / 2, Math.PI + ang, code);
       screen(xc - half - dirx * SW / 2, zc - dirz * SW / 2, Math.PI - ang, pods);
-      // stands: the middle one on the desk, the outer two on floor stands at the desk ends
-      box(0.42, 0.015, 0.26, steel, xc, top + 0.0075, zc + 0.1); box(0.06, 0.2, 0.04, steel, xc, top + 0.1, zc + 0.12);
+      // mounts: a flat plate for the middle one, articulating arms for the outer two
+      box(0.42, 0.3, 0.02, steel, xc, scrY, z1 - 0.01);
+      const rod = (ax, az, bx, bz, y) => { const L = Math.hypot(bx - ax, bz - az), r = box(0.045, 0.045, L, steel, (ax + bx) / 2, y, (az + bz) / 2); r.rotation.y = Math.atan2(bx - ax, bz - az); };
       [1, -1].forEach(sgn => {
-        const sx = xc + sgn * (half + dirx * SW / 2), sz = zc - dirz * SW / 2 + 0.12;
-        box(0.5, 0.02, 0.45, steel, sx, 0.01, sz + 0.05); box(0.06, scrY, 0.06, steel, sx, scrY / 2, sz + 0.06);
-        keep.extraSolids.push({ ax: xc + sgn * half, az: zc, bx: xc + sgn * (half + dirx * SW), bz: zc - dirz * SW, t: 0.05, y0: top + 0.14, y1: scrY + SH / 2 });
-        keep.extraSolids.push({ box: true, x0: sx - 0.25, x1: sx + 0.25, z0: sz - 0.18, z1: sz + 0.28, y0: 0, y1: 0.05 });
-        keep.extraSolids.push({ box: true, x0: sx - 0.05, x1: sx + 0.05, z0: sz + 0.01, z1: sz + 0.11, y0: 0, y1: scrY });
+        const mx = xc + sgn * (half + dirx * SW / 2) + sgn * dirz * 0.06, mzz = zc - dirz * SW / 2 + dirx * 0.06, wx = xc + sgn * (half + 0.35);
+        box(0.1, 0.22, 0.02, steel, wx, scrY, z1 - 0.01);
+        const ex = (wx + mx) / 2 + sgn * 0.08, ez = z1 - 0.2;
+        rod(wx, z1 - 0.02, ex, ez, scrY + 0.05); rod(ex, ez, mx, mzz, scrY + 0.05);
+        keep.extraSolids.push({ ax: xc + sgn * half, az: zc, bx: xc + sgn * (half + dirx * SW), bz: zc - dirz * SW, t: 0.05, y0: scrY - SH / 2 - 0.02, y1: scrY + SH / 2 });
       });
 
       // the tower under the right of the desk: a Thelio Major, 44 × 25 × 38 cm, with the red wooden accent strip
@@ -482,7 +508,7 @@ export async function mount(host, ui) {
         for (let y = 0; y < 440; y += 3) { g.fillStyle = `rgba(40,8,4,${0.08 + Math.random() * 0.14})`; g.fillRect(176 + Math.sin(y / 17) * 3, y, 58, 1 + Math.random() * 1.5); }
         g.fillStyle = '#111214'; g.fillRect(24, 22, 40, 12); g.fillRect(24, 40, 14, 10); g.fillRect(44, 40, 20, 10);
         g.fillStyle = '#c8ccd2'; g.beginPath(); g.arc(120, 28, 9, 0, 7); g.fill(); g.fillStyle = '#5fb3ff'; g.beginPath(); g.arc(120, 28, 4, 0, 7); g.fill();
-        const tw = 0.254, th = 0.44, td = 0.384, tx = xc - 0.55, tz = 1.62;
+        const tw = 0.254, th = 0.44, td = 0.384, tx = xc - 0.55, tz = z0 + 0.42;
         const caseM = mat(0x2a2c30, 0.4, 0.75), front = mat(0xffffff, 0.45, 0.4, { map: tex(c) });
         box(tw, th, td, [caseM, caseM, caseM, caseM, caseM, front], tx, th / 2 + 0.01, tz);
         [-1, 1].forEach(s => box(0.03, 0.01, td - 0.04, soft, tx + s * (tw / 2 - 0.03), 0.005, tz)); }
@@ -498,18 +524,28 @@ export async function mount(host, ui) {
         key(660, 186, 34, '#9a9da3'); for (let k = 0; k < 3; k++) key(620 + k * 40, 226, 34, '#9a9da3');
         for (let k = 0; k < 4; k++) for (let r = 0; r < 5; r++) key(760 + k * 30, 66 + r * 40, 26, '#9a9da3');
         g.fillStyle = '#16171a'; g.beginPath(); g.arc(850, 30, 15, 0, 7); g.fill();
-        box(0.446, 0.03, 0.137, [mat(0x2b2d31, 0.5, 0.6), mat(0x2b2d31, 0.5, 0.6), mat(0xffffff, 0.6, 0.1, { map: tex(c) }), mat(0x2b2d31), mat(0x2b2d31, 0.5, 0.6), mat(0x2b2d31, 0.5, 0.6)], xc + 0.05, top + 0.015, 1.38).rotation.y = Math.PI; }
-      box(0.13, 0.035, 0.11, mat(0x2c2e33, 0.4, 0.5), xc - 0.36, top + 0.0175, 1.38);
-      { const ball = new THREE.Mesh(new THREE.SphereGeometry(0.0275, 32, 16), mat(0xb3121b, 0.18, 0.1)); ball.position.set(xc - 0.36, top + 0.045, 1.38); sc.add(ball); }
+        box(0.446, 0.03, 0.137, [mat(0x2b2d31, 0.5, 0.6), mat(0x2b2d31, 0.5, 0.6), mat(0xffffff, 0.6, 0.1, { map: tex(c) }), mat(0x2b2d31), mat(0x2b2d31, 0.5, 0.6), mat(0x2b2d31, 0.5, 0.6)], xc + 0.05, top + 0.015, z0 + 0.18).rotation.y = Math.PI; }
+      box(0.13, 0.035, 0.11, mat(0x2c2e33, 0.4, 0.5), xc - 0.36, top + 0.0175, z0 + 0.18);
+      { const ball = new THREE.Mesh(new THREE.SphereGeometry(0.0275, 32, 16), mat(0xb3121b, 0.18, 0.1)); ball.position.set(xc - 0.36, top + 0.045, z0 + 0.18); sc.add(ball); }
       { const c = document.createElement('canvas'); c.width = 200; c.height = 305; const g = c.getContext('2d');
         g.fillStyle = '#202124'; g.fillRect(0, 0, 200, 305);
         const cx0 = 100, cy0 = 150; [[86, '#2f3034'], [80, '#3b3d42'], [62, '#55575d'], [44, '#2a2b2e'], [20, '#9fa3aa'], [10, '#d9dce0']].forEach(([r, col]) => { g.fillStyle = col; g.beginPath(); g.arc(cx0, cy0, r, 0, 7); g.fill(); });
         for (let a = 0; a < 18; a++) { g.strokeStyle = 'rgba(255,255,255,.08)'; g.beginPath(); g.moveTo(cx0, cy0); g.lineTo(cx0 + Math.cos(a / 18 * 6.283) * 44, cy0 + Math.sin(a / 18 * 6.283) * 44); g.stroke(); }
         const spk = mat(0xffffff, 0.35, 0.2, { map: tex(c) }), cab = mat(0x202124, 0.35, 0.3);
-        [1, -1].forEach(sgn => { const s = box(0.2, 0.305, 0.311, [cab, cab, cab, cab, cab, spk], xc + sgn * 0.8, top + 0.1525, 1.5); s.rotation.y = sgn * 0.33; }); }
+        // on a small shelf on top of each outer screen, turned and tilted towards your ears in the chair
+        const ear = [xc, 1.18, z0 - 0.34];
+        keep.speakers = []; keep.speakerPos = [];
+        [1, -1].forEach(sgn => {
+          const mx = xc + sgn * (half + dirx * SW / 2), mz = zc - dirz * SW / 2, ry = Math.PI + sgn * ang, topY = scrY + SH / 2 + 0.012;
+          const sh = box(0.26, 0.012, 0.3, steel, mx + sgn * dirz * 0.1, topY + 0.006, mz + dirx * 0.1); sh.rotation.y = ry;
+          const sx = mx + sgn * dirz * 0.1, sz = mz + dirx * 0.1, sy = topY + 0.012 + 0.1525;
+          const s = box(0.2, 0.305, 0.311, [cab, cab, cab, cab, cab, spk], sx, sy, sz);
+          s.rotation.order = 'YXZ'; s.rotation.y = Math.atan2(-(ear[0] - sx), -(ear[2] - sz)); s.rotation.x = -Math.atan2(sy - ear[1], Math.hypot(ear[0] - sx, ear[2] - sz));
+          s.userData.speaker = true; keep.speakers.push(s); keep.speakerPos.push([sx, sy, sz]);
+        }); }
 
       // the chair: a mesh office chair, its back to the glass
-      { const cz = 0.86, base = mat(0x2d2f33, 0.35, 0.7), mesh = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#1c1d20'; g.fillRect(0, 0, 128, 128); g.strokeStyle = 'rgba(120,124,130,.35)'; for (let k = 0; k < 128; k += 4) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k, 128); g.stroke(); g.beginPath(); g.moveTo(0, k); g.lineTo(128, k); g.stroke(); } const t = tex(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 4); return mat(0xffffff, 0.8, 0.1, { map: t }); })();
+      { const cz = z0 - 0.34, base = mat(0x2d2f33, 0.35, 0.7), mesh = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#1c1d20'; g.fillRect(0, 0, 128, 128); g.strokeStyle = 'rgba(120,124,130,.35)'; for (let k = 0; k < 128; k += 4) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k, 128); g.stroke(); g.beginPath(); g.moveTo(0, k); g.lineTo(128, k); g.stroke(); } const t = tex(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 4); return mat(0xffffff, 0.8, 0.1, { map: t }); })();
         for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2, leg = box(0.32, 0.03, 0.05, base, xc + Math.cos(a) * 0.16, 0.06, cz + Math.sin(a) * 0.16); leg.rotation.y = -a;
           const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 12), soft); wh.rotation.z = Math.PI / 2; wh.position.set(xc + Math.cos(a) * 0.32, 0.03, cz + Math.sin(a) * 0.32); sc.add(wh); }
         const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.36, 16), base); cyl.position.set(xc, 0.25, cz); sc.add(cyl);
@@ -519,6 +555,14 @@ export async function mount(host, ui) {
         [-1, 1].forEach(s => { box(0.03, 0.2, 0.04, base, xc + s * 0.27, 0.56, cz - 0.05); box(0.07, 0.025, 0.24, soft, xc + s * 0.27, 0.665, cz + 0.02); });
         keep.extraSolids.push({ box: true, x0: xc - 0.27, x1: xc + 0.27, z0: cz - 0.26, z1: cz + 0.22, y0: 0, y1: 1.15 }); }
       keep.extraSolids.push({ box: true, x0: xc - 1.0, x1: xc + 1.0, z0, z1, y0: 0, y1: top + 0.35, exits: ['z0'] });
+      // a rug under the desk and chair, terracotta to go with the sage walls
+      { const c = document.createElement('canvas'); c.width = 1040; c.height = 720; const g = c.getContext('2d');
+        g.fillStyle = '#b1532f'; g.fillRect(0, 0, 1040, 720);
+        for (let i = 0; i < 26000; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '60,18,8' : '235,170,130'},${Math.random() * 0.08})`; g.fillRect(Math.random() * 1040, Math.random() * 720, 3, 2); }
+        g.strokeStyle = '#7d3219'; g.lineWidth = 34; g.strokeRect(40, 40, 960, 640); g.strokeStyle = '#e8dcc4'; g.lineWidth = 6; g.strokeRect(70, 70, 900, 580); g.strokeRect(22, 22, 996, 676);
+        g.fillStyle = 'rgba(232,220,196,.55)';
+        for (let k = 0; k < 7; k++) { const cx0 = 180 + k * 113, cy0 = 360; g.beginPath(); g.moveTo(cx0, cy0 - 70); g.lineTo(cx0 + 40, cy0); g.lineTo(cx0, cy0 + 70); g.lineTo(cx0 - 40, cy0); g.closePath(); g.fill(); g.fillStyle = 'rgba(125,50,25,.8)'; g.beginPath(); g.moveTo(cx0, cy0 - 30); g.lineTo(cx0 + 17, cy0); g.lineTo(cx0, cy0 + 30); g.lineTo(cx0 - 17, cy0); g.closePath(); g.fill(); g.fillStyle = 'rgba(232,220,196,.55)'; }
+        plane(2.6, 1.8, mat(0xffffff, 0.95, 0, { map: tex(c) }), xc, 0.004, z1 - 0.95, -Math.PI / 2); }
       keep.deskX = xc;
     }
 
@@ -548,12 +592,16 @@ export async function mount(host, ui) {
     { let rx = RX0; for (const r of plan.racks) { rect(rx, rx + r.w / 1000, PZ - 0.012 - r.d / 1000, PZ, 0, RH, true); rx += r.w / 1000; } }
     rect(0.145, 0.295, PZ + 0.175, PZ + 0.325, 0, 0.65); // the extinguisher
     keep.extraSolids.forEach(s => keep.solids.push(s));
-    seg(-2.9, 0, -2.9, 4.9, 0.05, 0, 3, true); seg(-2.9, 4.9, RW + 2.9, 4.9, 0.05, 0, 3, true); seg(RW + 2.9, 4.9, RW + 2.9, 0, 0.05, 0, 3, true);
+    seg(-2.9, 0, -2.9, 4.9, 0.05, 0, 3, true); seg(RW + 2.9, 4.9, RW + 2.9, 0, 0.05, 0, 3, true);
+    // the far wall, open only at the office door, and the hallway behind it
+    seg(-2.9, 4.95, -1.55, 4.95, 0.05, 0, 3, true); seg(-0.65, 4.95, RW + 2.9, 4.95, 0.05, 0, 3, true);
+    if (keep.hall) { const { hx0, hx1, hz1 } = keep.hall; seg(hx0, 4.95, hx0, hz1, 0.03, 0, 3, true); seg(hx1, 4.95, hx1, hz1, 0.03, 0, 3, true); seg(hx0, hz1, hx1, hz1, 0.03, 0, 3, true); }
 
     // swap the scene in, freeing the old one
     const old = scene;
     scene = sc; built = keep;
     paintLights(); paintStatus(); drawDash();
+    if (keep.speakerPos) sound.speakers(keep.speakerPos);
     if (old) old.traverse(o => { if (o.geometry) o.geometry.dispose(); const ms = [].concat(o.material || []); ms.forEach(m => { Object.values(m).forEach(v => { if (v && v.isTexture) v.dispose(); }); m.dispose(); }); if (o.dispose && o !== old) try { o.dispose(); } catch (e) { /* not disposable */ } });
     render();
   }
@@ -586,13 +634,22 @@ export async function mount(host, ui) {
     return hit.object.userData.door;
   }
   const ndc = ev => { const r = renderer.domElement.getBoundingClientRect(); return [((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1]; };
-  const DOOR_NAME = { glass: 'Glass door', hot: 'Hot-side door' };
+  const DOOR_NAME = { glass: 'Glass door', hot: 'Hot-side door', office: 'Office door' };
+  function pickSpeaker(ndcX, ndcY, maxDist) {
+    if (!built || !built.speakers) return false;
+    camera.updateMatrixWorld(); ptr.set(ndcX, ndcY); ray.setFromCamera(ptr, camera);
+    const hit = ray.intersectObjects(built.speakers, false)[0];
+    return !!hit && (!maxDist || hit.distance <= maxDist);
+  }
+  const jazzTip = () => (sound.jazzOn() ? 'Playing free jazz, made live · click to stop' : 'Click to play some free jazz');
+  function toggleJazz() { sound.gesture(); const on = sound.jazz(!sound.jazzOn()); if (ui.onSound) ui.onSound(sound.on()); return on; }
   let hoverT = 0;
   renderer.domElement.addEventListener('pointermove', ev => {
     if (mode === 'walk') { if (!locked && ev.buttons && noLock) look(ev.movementX * 0.004, ev.movementY * 0.004); return; }
     if (ev.buttons) { ui.tip(null); return; }
     clearTimeout(hoverT);
     hoverT = setTimeout(() => {
+      if (pickSpeaker(...ndc(ev))) { renderer.domElement.style.cursor = 'pointer'; ui.tip({ x: ev.clientX, y: ev.clientY, text: 'KEF LS50 Wireless II', sub: jazzTip() }); return; }
       const dr = pickDoor(...ndc(ev));
       if (dr) { renderer.domElement.style.cursor = 'pointer'; ui.tip({ x: ev.clientX, y: ev.clientY, text: DOOR_NAME[dr], sub: doorState[dr].want ? 'Click to close it' : 'Click to open it' }); return; }
       const h = pick(ev);
@@ -606,12 +663,14 @@ export async function mount(host, ui) {
   renderer.domElement.addEventListener('click', ev => {
     if (!down || Math.hypot(ev.clientX - down[0], ev.clientY - down[1]) > 4) return;
     if (mode === 'walk') { if (locked) use(); else if (noLock) { const dr = pickDoor(...ndc(ev), 3); if (dr) toggleDoor(dr); } else lock(); return; }
+    if (pickSpeaker(...ndc(ev))) { toggleJazz(); ui.tip({ x: ev.clientX, y: ev.clientY, text: 'KEF LS50 Wireless II', sub: jazzTip() }); return; }
     const dr = pickDoor(...ndc(ev)); if (dr) { toggleDoor(dr); return; }
     const h = pick(ev); if (h && h.d) showCard(h.rack.id, h.d.id);
   });
   function showCard(rackId, devId) { if (ui.card) ui.card(rackId, devId); }
 
   // ---------- sound: which zone the camera is in, blended over a few centimetres at each wall ----------
+  const lookF = new THREE.Vector3();
   function soundMix() {
     if (!plan) return;
     const c = camera.position, RW = plan.p.W / 100, BZ = -plan.D / 100, PZ = -plan.p.cold / 100, CEIL = plan.p.ceil / 100;
@@ -619,6 +678,7 @@ export async function mount(host, ui) {
     const inX = cl(Math.min(c.x + 0.15, RW + 0.15 - c.x) / 0.3), inZ = cl((0.15 - c.z) / 0.3) * cl((c.z - BZ + 0.15) / 0.3);
     const inside = inX * inZ * (c.y < CEIL ? 1 : 0), hot = inside * cl((PZ - 0.05 - c.z) / 0.35);
     const far = Math.min(1, cl((c.y - CEIL) / 4) + (c.z > 0 ? cl((c.z - 1) / 8) : 0));
+    camera.getWorldDirection(lookF); sound.listen(c, lookF, camera.up);
     sound.update({ out: 1 - inside, cold: inside - hot, hot, glassOpen: doorEase(doorState.glass.o), hotOpen: doorEase(doorState.hot.o), far, ai: typeof AI_ON !== 'undefined' && !!AI_ON });
   }
 
@@ -646,9 +706,9 @@ export async function mount(host, ui) {
   function doorSolids() {
     const out = [];
     if (!built) return out;
-    const g = built.doors.glass, h = built.doors.hot;
+    const g = built.doors.glass, h = built.doors.hot, od = built.doors.office;
     if (g) { const x = g.x0 + 0.9 * doorEase(doorState.glass.o); out.push({ ax: x, az: 0.045, bx: x + 0.9, bz: 0.045, t: 0.03, y0: 0, y1: g.top }); }
-    if (h) { const a = doorEase(doorState.hot.o) * Math.PI / 2, [hx, hz] = h.hinge; out.push({ ax: hx, az: hz, bx: hx + h.len * Math.cos(a), bz: hz - h.len * Math.sin(a), t: 0.03, y0: 0, y1: h.top }); }
+    [[h, 'hot'], [od, 'office']].forEach(([d, id]) => { if (!d) return; const a = doorEase(doorState[id].o) * Math.PI / 2, [hx, hz] = d.hinge; out.push({ ax: hx, az: hz, bx: hx + d.len * Math.cos(a), bz: hz - d.len * Math.sin(a), t: 0.03, y0: 0, y1: d.top }); });
     return out;
   }
 
@@ -736,12 +796,14 @@ export async function mount(host, ui) {
   function centreTip() {
     if (mode !== 'walk' || !(locked || noLock)) { if (mode === 'walk') ui.tip(null); return; }
     const r = renderer.domElement.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    if (pickSpeaker(0, 0, 4)) { ui.tip({ x, y, text: 'KEF LS50 Wireless II', sub: jazzTip().replace('click', 'E or click') }); return; }
     const dr = pickDoor(0, 0, 3);
     if (dr) { ui.tip({ x, y, text: DOOR_NAME[dr], sub: (doorState[dr].want ? 'E or click: close' : 'E or click: open') }); return; }
     const h = pick({ clientX: x, clientY: y });
     ui.tip(h && h.d ? { x, y, text: h.d.name, sub: `${h.rack.label.split(' · ')[0]} · U${h.d.u}${h.d.h > 1 ? '–' + (h.d.u + h.d.h - 1) : ''} · E or click for details` } : null);
   }
   function use() {
+    if (pickSpeaker(0, 0, 4)) { toggleJazz(); centreTip(); return; }
     const dr = pickDoor(0, 0, 3); if (dr) { toggleDoor(dr); return; }
     const r = renderer.domElement.getBoundingClientRect(), h = pick({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 });
     if (h && h.d) { if (document.pointerLockElement === cv) document.exitPointerLock(); showCard(h.rack.id, h.d.id); }

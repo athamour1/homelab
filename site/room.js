@@ -117,7 +117,7 @@ function roomHatch(s, u) { // share of the unit's length over the hot side, wher
 // ---------- top view ----------
 function roomPlan(s) {
   const p = s.p, P = roomP(p), D = roomD(p), [uw, ud] = roomUnit(p);
-  const M = { l: 105, r: 75, t: 150, b: 240 };
+  const M = { l: 105, r: 75, t: 150, b: 560 };
   const vb = [-M.l, -M.t, p.W + M.l + M.r, D + M.t + M.b];
   const lanes = s.units.map(u => u.x + uw / 2);
   let o = `<svg viewBox="${vb.join(' ')}" class="roomsvg" role="img" aria-label="Server room seen from above, to scale: hot side, racks and cold side, the ducted units over the hot side, their supply ducts into the cold side, the return grilles and the outdoor units">`;
@@ -196,9 +196,10 @@ function roomPlan(s) {
   // below the glass: door, desk, scale
   o += `<text x="${gd + 45}" y="${D + 20}" class="rm-t" text-anchor="middle">Sliding glass door</text>`;
   o += `<text x="${Math.min(p.W - 5, Math.max(gd + 175, p.W - 5))}" y="${D + 20}" class="rm-t" text-anchor="end">Glass wall, aluminium frames</text>`;
-  o += `<circle cx="${p.W / 2}" cy="${D + 78}" r="28" class="rm-desk"/><text x="${p.W / 2}" y="${D + 82}" class="rm-t" text-anchor="middle">Chair</text>`;
-  o += `<rect x="${p.W / 2 - 100}" y="${D + 120}" width="200" height="80" rx="4" class="rm-desk"/><text x="${p.W / 2}" y="${D + 158}" class="rm-t" text-anchor="middle">Your desk, 2 × 0.8 m</text><text x="${p.W / 2}" y="${D + 172}" class="rm-t" text-anchor="middle">the server room at your back</text>`;
-  o += `<line x1="0" y1="${D + 225}" x2="100" y2="${D + 225}" class="rm-scale"/><text x="50" y="${D + 218}" class="rm-t" text-anchor="middle">1 m</text>`;
+  o += `<line x1="-300" y1="${D + 500}" x2="${p.W + 300}" y2="${D + 500}" class="rm-dim"/><text x="${p.W / 2}" y="${D + 516}" class="rm-t" text-anchor="middle">Far wall, 5 m from the glass</text>`;
+  o += `<circle cx="${p.W / 2}" cy="${D + 386}" r="28" class="rm-desk"/><text x="${p.W / 2}" y="${D + 390}" class="rm-t" text-anchor="middle">Chair</text>`;
+  o += `<rect x="${p.W / 2 - 100}" y="${D + 420}" width="200" height="80" rx="4" class="rm-desk"/><text x="${p.W / 2}" y="${D + 456}" class="rm-t" text-anchor="middle">Your desk, 2 × 0.8 m, against the wall</text><text x="${p.W / 2}" y="${D + 470}" class="rm-t" text-anchor="middle">the server room at your back</text>`;
+  o += `<line x1="0" y1="${D + 548}" x2="100" y2="${D + 548}" class="rm-scale"/><text x="50" y="${D + 541}" class="rm-t" text-anchor="middle">1 m</text>`;
   return o + '</svg>';
 }
 
