@@ -484,13 +484,36 @@ function checksHTML(title, items) {
 
 // Views register an init function here. All views render at start, so totals are ready for the overview.
 const VIEW_INITS = [];
-const VIEW_IDS = ['overview', 'bom', 'rack', 'net', 'phys', 'sites', 'power', 'specs', 'k8s', 'tls', 'siem', 'retro', 'side', 'projects'];
+// Seven sections in the top row (the last is the pitch deck); the pages of the open section in the row below. Page links (#rack, #bom, ...) stay as they were.
+const NAV_GROUPS = [
+  { id: 'start', label: 'Overview', views: [['overview', 'Overview'], ['projects', 'Projects']] },
+  { id: 'hw', label: 'Hardware', views: [['rack', 'Racks'], ['bom', 'Bill of materials']] },
+  { id: 'netw', label: 'Network', views: [['net', 'Logical'], ['phys', 'Physical'], ['ipam', 'IPs and ports'], ['sites', 'Remote sites']] },
+  { id: 'fac', label: 'Power and room', views: [['power', 'Power'], ['room', 'Room']] },
+  { id: 'sw', label: 'Software', views: [['specs', 'Services'], ['k8s', 'Kubernetes'], ['tls', 'Encryption'], ['siem', 'SIEM']] },
+  { id: 'labs', label: 'Labs', views: [['retro', 'Retro lab'], ['side', 'Side quests']] },
+  { id: 'pitch', label: 'Pitch', views: [['pitch', 'Slides']] },
+];
+const VIEW_IDS = [].concat(...NAV_GROUPS.map(g => g.views.map(v => v[0])));
+const navLast = {}; // the page last opened in each section, so a section tab brings you back to it
+
+function renderNav(id) {
+  const main = document.getElementById('nav-main');
+  const sub = document.getElementById('nav-sub');
+  if (!main || !sub) return;
+  const group = NAV_GROUPS.find(g => g.views.some(v => v[0] === id)) || NAV_GROUPS[0];
+  navLast[group.id] = id;
+  main.innerHTML = NAV_GROUPS.map(g => `<a href="#${navLast[g.id] || g.views[0][0]}" data-group="${g.id}"${g === group ? ' class="on" aria-current="true"' : ''}>${esc(g.label)}</a>`).join('');
+  // A section with one page needs no second row of links.
+  sub.innerHTML = group.views.length < 2 ? '' : group.views.map(([v, t]) => `<a href="#${v}" data-nav="${v}"${v === id ? ' class="on" aria-current="page"' : ''}>${esc(t)}</a>`).join('');
+}
 
 function route() {
   const raw = (location.hash || '#overview').slice(1);
   const id = VIEW_IDS.includes(raw) ? raw : 'overview';
   document.querySelectorAll('section.view').forEach(s => { s.hidden = s.id !== id; });
-  document.querySelectorAll('.tabs a').forEach(a => a.classList.toggle('on', a.dataset.nav === id));
+  renderNav(id);
+  try { sessionStorage.setItem('homelab-nav', JSON.stringify(navLast)); } catch (e) { /* not kept */ }
   window.scrollTo(0, 0);
 }
 
@@ -499,6 +522,7 @@ function init() {
   const t = document.getElementById('ai-toggle');
   if (t) t.addEventListener('change', () => setAI(t.checked));
   VIEW_INITS.forEach(f => f());
+  try { Object.assign(navLast, JSON.parse(sessionStorage.getItem('homelab-nav') || '{}')); } catch (e) { /* start fresh */ }
   window.addEventListener('hashchange', route);
   route();
 }

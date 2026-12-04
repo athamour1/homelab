@@ -18,6 +18,7 @@ Run that in this folder, then open <http://localhost:8000>. Opening `index.html`
 - Click a device on the **Rack** page for its details, and switch between **Diagram** and **Photos**. Photos shows every rack to scale with real front photos (sources in `img/racks/CREDITS.md`).
 - Change the inputs of the calculators on the **Power** page.
 - Filter and sort the **Projects** page.
+- Present the plan from the **Pitch** tab: 21 slides with speaker notes, then an appendix with one slide per cluster or machine group and every side quest on its own slide, climbing to the crazy ideas from the Projects page, all built from the same data. Arrow keys or a swipe move, F goes full screen, G shows all slides, N the notes.
 
 Your edits are saved in your browser only (localStorage), never in this folder.
 
@@ -30,6 +31,6 @@ Your edits are saved in your browser only (localStorage), never in this folder.
 | `engine.js` | Shared helpers, the AI switch and the diagram engine (routing that avoids crossings) |
 | `data.js` | Bill of materials items and rack devices |
 | `img/racks/` | Front photos for the Photos view on the Rack page, with `CREDITS.md` |
-| `bom.js`, `rack.js`, `net.js`, `power.js`, `specs.js`, `k8s.js`, `tls.js`, `siem.js`, `retro.js`, `sidequests.js`, `projects.js` | One file per tab |
+| `bom.js`, `rack.js`, `net.js`, `ipam.js`, `power.js`, `room.js`, `specs.js`, `k8s.js`, `tls.js`, `siem.js`, `retro.js`, `sidequests.js`, `projects.js`, `pitch.js` | One file per tab |
 
 After changing anything here, run `python3 tools/export_plan.py` from the repo root to refresh `docs/plan/` and `docs/img/`.

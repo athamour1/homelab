@@ -2,7 +2,7 @@
 
 *Build order step 2. Plan: [Logical network](../plan/logical-network.md), [Physical network](../plan/physical-network.md).*
 
-The goal: every VLAN in the [address plan](../plan/physical-network.md#vlan-and-address-plan) exists, OPNsense routes and filters them, and the house reaches the internet through both OTE lines. Hetzner and the tunnels come later, in [chapter 7](07-ingress-and-remote-sites.md).
+The goal: every VLAN in the [address plan](../plan/ips-and-ports.md#vlans) exists, OPNsense routes and filters them, and the house reaches the internet through both OTE lines. Hetzner and the tunnels come later, in [chapter 7](07-ingress-and-remote-sites.md).
 
 ## The pieces
 
@@ -87,7 +87,7 @@ interface ethernet 1/1/2
 
 ### Firewall rules
 
-Follow the plan's [gateway column](../plan/physical-network.md#vlan-and-address-plan) VLAN by VLAN:
+Follow the plan's [gateway column](../plan/ips-and-ports.md#vlans) VLAN by VLAN:
 
 | VLAN | Rule of thumb |
 | --- | --- |

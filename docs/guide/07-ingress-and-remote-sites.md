@@ -10,11 +10,11 @@ The house never opens a port. Everyday traffic goes straight out through the OTE
 
 | Box | Role |
 | --- | --- |
-| hz1, hz2 (AX41-NVME, 10G uplink) | Public HAProxy pair with a keepalived VIP; each ends one WireGuard tunnel from home |
-| hz3 (AX41-NVME, 10G uplink) | NetBird server, acme-dns, the outbound mail relay |
+| hz1, hz2 (AX42, 10G uplink) | Public HAProxy pair with a keepalived VIP; each ends one WireGuard tunnel from home |
+| hz3 (AX42, 10G uplink) | NetBird server, acme-dns, the outbound mail relay |
 | vSwitch | One private VLAN joining all three, plus a public /29 for the HAProxy VIP. MTU 1400 |
 
-Confirm in Robot that the AX41-NVME can take the 10G add-on before ordering. **Traffic is metered** on 10G servers: 20 TB out per month included, then about €1 per TB.
+Confirm in Robot that the AX42 can take the 10G add-on before ordering. **Traffic is metered** on 10G servers: 20 TB out per month included, then about €1 per TB.
 
 ### Every box
 

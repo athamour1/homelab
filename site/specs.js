@@ -8,9 +8,9 @@ const STACK = {
     { id: 'plat', x: 100, y: 150, w: 440, h: 80, title: 'Platform services', sub: 'Cilium, NGINX Gateway Fabric, cert-manager, Rook, Argo CD, Harbor, NeuVector, Kyverno, Authentik, monitoring', color: 'mgmt' },
     { id: 'talos', x: 100, y: 300, w: 440, h: 70, title: 'Talos Linux 1.14 · Kubernetes', sub: '3 control-plane VMs and 10 worker VMs to start', color: 'compute' },
     { id: 'gpu', off: { title: 'Media node · rack 2', sub: '2 × RTX PRO 4000 Blackwell SFF for video. Bare-metal Talos worker' }, x: 680, y: 290, w: 420, h: 90, title: 'GPU servers ×2 and media node · rack 2', sub: '2 × HGX B300: 16 GPUs, 4.6 TB of GPU memory. Media node with 2 × RTX PRO 4000 for video. Bare-metal Talos workers', color: 'gen' },
-    { id: 'pve', x: 100, y: 440, w: 440, h: 70, title: 'Proxmox VE 9.2 · 5 × R730', sub: 'Talos VMs, Home Assistant OS, Wi-Fi controller', color: 'compute' },
+    { id: 'pve', x: 100, y: 440, w: 440, h: 70, title: 'Proxmox VE 9.2 · 5 × R7515', sub: 'Talos VMs, Home Assistant OS, Wi-Fi controller', color: 'compute' },
     { id: 'ceph', x: 100, y: 570, w: 440, h: 70, title: 'Ceph Tentacle · cephadm on Rocky Linux 10', sub: '5 × R730xd, 80 SAS SSD', color: 'storage' },
-    { id: 'test', x: 680, y: 20, w: 420, h: 90, title: 'Test cluster · rack 2', sub: '5 × R730 Proxmox, identical to production, with its own Talos cluster. Managed by the same PDM', color: 'compute' },
+    { id: 'test', x: 680, y: 20, w: 420, h: 90, title: 'Test cluster · rack 2', sub: '5 × R730 Proxmox with 256 GB each, the same layout as production, with its own Talos cluster. Managed by the same PDM', color: 'compute' },
     { id: 'bulk', x: 680, y: 570, w: 420, h: 70, title: 'Bulk storage · rack 2', sub: 'About 1 PB of ZFS on 72 × 20 TB: NFS media share and PBS datastore', color: 'bat' },
   ],
   edges: [
@@ -42,7 +42,7 @@ function gpuSectionHTML() {
         ['Other network', 'Dual-port NIC in a PCIe slot, 40 GbE to switch A and switch B', 'Same VLANs as the Kubernetes workers. Check the card links at 40 GbE with QSFP+ cables'],
         ['Disks', '8 × 7.68 TB E1.S NVMe per server', 'Model cache, so loading a model never waits on Ceph or NFS'],
         ['Power', '6 × 6.6 kW PSUs each (3+3), on three-phase 63 A PDUs E and F', 'Up to about 14.5 kW per server; grid only, no battery'],
-        ['Cooling', 'Front to back, into a contained hot aisle with in-row coolers', 'About 14.5 kW of heat per server at full load'],
+        ['Cooling', 'Front to back, from the cold side through the partition into the hot side, where the ducted units take the heat', 'About 14.5 kW of heat per server at full load'],
         ['OS', 'Talos Linux on bare metal with Fabric Manager', 'Both join the production cluster as GPU workers, tainted so only GPU workloads land there'],
         ['Video', 'None on the B300', 'Data-centre GPUs have no NVENC encoder, so the media node does all encoding'],
         ['Media node', '2U Talos worker, 2 × RTX PRO 4000 Blackwell SFF (24 GB, 70 W)', 'Four NVENC engines with AV1 for Jellyfin and Tdarr; professional cards have no session limit'],
@@ -390,13 +390,13 @@ function initSpecs() {
     </ul>
 
     <h2>Test cluster (rack 2)</h2>
-    <p class="note">A second Proxmox cluster built exactly like production, so a change that works on test works on production.</p>
+    <p class="note">A second Proxmox cluster with the same layout as production, on the older R730s, so a change that works on test works on production.</p>
     <div class="scroll"><table class="stack">
       <thead><tr><th>Part</th><th>Pick</th><th>Notes</th></tr></thead>
       <tbody>${rows([
-        ['Nodes', '5 × R730, 1.5 TB RAM each, same NICs', 'Same hardware, so performance and failures behave the same'],
+        ['Nodes', '5 × R730, 256 GB RAM each, same NICs', 'Same network, Proxmox and Talos layout as production. Older Intel CPUs, so measure performance on production'],
         ['Proxmox', 'Its own cluster, own corosync on VLAN 140 and 141', 'A test cluster problem never touches production quorum'],
-        ['Management', 'Proxmox Datacenter Manager on the R330', 'Both clusters in one view; PDM can move VMs from one cluster to the other'],
+        ['Management', 'Proxmox Datacenter Manager on the R330', 'Both clusters in one view. PDM can move VMs between them if the VMs use the x86-64-v3 CPU type: test is Intel, production is AMD'],
         ['Storage', 'Pools test-vm-disks and test-k8s-rbd on the production Ceph, with quotas', 'Separate cephx users; set quotas so tests cannot fill production. Start with 4 TB each'],
         ['Kubernetes', 'Talos, same shape: 3 control-plane VMs and 5 workers, plus a bare-metal Arm worker in rack 3', 'Own Argo CD Application set pointed at the test overlay. The Kubernetes page draws both clusters'],
         ['Network', 'VLAN 110 services, 131 management, 150 migration', 'No route from VLAN 110 to the production VLANs 10–19'],
@@ -440,8 +440,8 @@ function initSpecs() {
       AI_ON && ['check', 'Fabric Manager on Talos.', 'HGX systems need Fabric Manager and its NVLink Subnet Manager, which Talos ships as the nvidia-fabricmanager extension. A 1.14 build had a subnet manager crash, fixed in October 2026. Test on one server before you rely on it.'],
       ['check', 'Test pools share production Ceph.', 'That keeps the test cluster identical to production, but heavy test load still uses the same SSDs. If tests start to slow production, give the test nodes six SSDs each and their own Ceph.'],
       ['changed', 'Local backups first.', 'PBS now sits on the bulk storage server, so restores are fast. The parents’ and friend’s PBS keep the off-site copies.'],
-      AI_ON && ['check', 'GPU server price.', 'Configured HGX B300 servers were reported at about $400,000 to 550,000 each in 2026, with lead times of up to several months. The BoM uses €450,000 each, about three quarters of the whole plan. Get quotes, and set the qty to 1 to start with one.'],
-      AI_ON && ['check', 'Power and cooling for the GPUs.', 'Both servers at full load draw about 29 kW and turn it into heat. They get two 63 A three-phase circuits, rack 2 gets in-row coolers and a contained hot aisle, and the grid connection must grow. See the power page.'],
+      AI_ON && ['check', 'GPU server price.', 'Configured HGX B300 servers were priced at about $551,000 to 600,000 each in late 2026, with lead times of up to several months. The BoM uses €550,000 each, about three quarters of the whole plan. Get quotes, and set the qty to 1 to start with one.'],
+      AI_ON && ['check', 'Power and cooling for the GPUs.', 'Both servers at full load draw about 29 kW and turn it into heat. They get two 63 A three-phase circuits, the room gets six ducted units behind a drywall partition, and the grid connection must grow. See the power page.'],
       ['check', 'Home Assistant stays out of Kubernetes.', 'Its add-ons, backups and updates are built for Home Assistant OS. Use a network Zigbee coordinator so the VM can move between nodes.'],
       ['check', 'Frigate stays on the NVR.', 'The cameras live on VLAN 60 with no route to the lab. Frigate on the NVR keeps it that way.'],
       ['ok', 'No separate object store.', 'Ceph RGW provides the S3 buckets for Harbor, Loki, Velero and database backups.'],

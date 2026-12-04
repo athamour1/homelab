@@ -47,9 +47,9 @@ More: [Logical network page](logical-network.md)
 
 *In the plan · step 3* · The core of rack 1
 
-Five Ceph hosts with 80 SAS SSDs and five Proxmox nodes with 1.5 TB RAM each. Ceph never leaves the building.
+Five Ceph hosts with 80 SAS SSDs and five Proxmox nodes with 512 GB RAM each. Ceph never leaves the building.
 
-- **Uses:** Rack 1: R730xd ×5, R730 ×5
+- **Uses:** Rack 1: R730xd ×5, R7515 ×5
 - **Effort:** 4 of 5
 - **Stupidity:** 1 of 5
 - **Extra cost:** In the BoM
@@ -86,7 +86,7 @@ More: [Kubernetes page](kubernetes.md)
 
 *In the plan · step 6* · Every change lands here first
 
-Five R730s with their own Proxmox and Talos clusters, the same shape as production, plus the Arm worker.
+Five R730s with 256 GB each and their own Proxmox and Talos clusters, the same shape as production, plus the Arm worker.
 
 - **Uses:** Rack 2: R730 ×5; rack 3: Ampere server
 - **Effort:** 3 of 5
@@ -114,7 +114,7 @@ More: [Encryption page](encryption.md)
 
 Two HAProxy servers at Hetzner, one WireGuard tunnel per OTE line to OPNsense. The house never exposes a port.
 
-- **Uses:** Hetzner AX41 ×2, HAProxy pair at home
+- **Uses:** Hetzner AX42 ×2, HAProxy pair at home
 - **Effort:** 3 of 5
 - **Stupidity:** 1 of 5
 - **Extra cost:** In the BoM
@@ -443,7 +443,7 @@ Kiwix with all of Wikipedia (Greek included), Stack Exchange, Project Gutenberg,
 
 ### Your own world map
 
-*Extreme* · Planet import on 1.5 TB of RAM
+*Extreme* · Planet import on 512 GB of RAM
 
 Import the full OpenStreetMap planet into PostGIS on a big-RAM node, render your own tiles and run OSRM or Valhalla routing for Greece.
 
@@ -467,9 +467,9 @@ Security Onion keeps full PCAP; day-old captures move to a dataset on the bulk p
 
 *Extreme* · Up to 34 kW of free heat
 
-Take the in-row coolers’ heat into a water tank for hot water and underfloor heating. Summer heat goes outside as before.
+Put an air-to-water heat pump in the hot side and send the heat into a water tank for hot water and underfloor heating. Summer heat goes outside as before.
 
-- **Uses:** In-row coolers, a plumber
+- **Uses:** The hot side, an air-to-water heat pump, a plumber
 - **Effort:** 5 of 5
 - **Stupidity:** 3 of 5
 - **Extra cost:** Get a quote
@@ -790,7 +790,7 @@ Say a domain name into any house phone; Whisper hears it, Unbound resolves it an
 
 ### The most expensive Minesweeper in Greece
 
-*Για μαλάκες* · €450,000 of GPUs
+*Για μαλάκες* · €550,000 of GPUs
 
 A Windows 98 VM in KubeVirt on a B300 server, playing Minesweeper. Windows 98 cannot use a single one of its eight GPUs.
 
@@ -913,7 +913,7 @@ A Raspberry Pi in a sealed box in the kitchen fridge joins the Arm lab cluster a
 
 *Για μαλάκες* · Fill the petabyte with π
 
-y-cruncher on a 1.5 TB RAM node with the bulk pool as swap space. It takes months and the world record is far higher. Print the last digit.
+y-cruncher on a 512 GB RAM node with the bulk pool as swap space. It takes months and the world record is far higher. Print the last digit.
 
 - **Uses:** A production node, bulk storage
 - **Effort:** 3 of 5

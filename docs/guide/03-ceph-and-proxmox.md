@@ -173,7 +173,7 @@ pvesm add rbd vm-disks \
 
 ## Part C: the test cluster (step 6)
 
-The five R730s in rack 2 get exactly the same build with the test VLANs: 131 management, 140 and 141 corosync, 150 migration, 110 services. They use `test-vm-disks` on the production Ceph cluster through their own `client.pve-test` user. Add them to PDM as a second cluster.
+The five R730s in rack 2, with 256 GB of RAM each, get the same build with the test VLANs: 131 management, 140 and 141 corosync, 150 migration, 110 services. They use `test-vm-disks` on the production Ceph cluster through their own `client.pve-test` user. Add them to PDM as a second cluster. They are Intel while the production R7515s are AMD, so a VM that should move between the two clusters through PDM needs the `x86-64-v3` CPU type instead of `host`.
 
 ## Check it works
 

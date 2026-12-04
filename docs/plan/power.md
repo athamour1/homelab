@@ -34,7 +34,7 @@ Line colours: AC, DC / battery, Solar, Generator, Control signal (dashed), Rack 
 - *Changed* · **Rack 2 on phase L3 without a UPS.** Each UPS must carry all of rack 1 on its own, and that already uses most of its 5.3 kW. Rack 2 therefore runs from the inverter directly. Server power supplies usually ride through a switchover of a few milliseconds; if one does not, only rack 2 restarts.
 - *Changed* · **GPU servers on their own grid feeds.** Sixteen 1.1 kW B300 GPUs and their servers draw up to about 29 kW, more than twice the whole inverter. They get two three-phase 63 A circuits, one per PDU, and skip the battery entirely. With one feed lost, the other carries both servers at about 42 A per phase.
 - *Check* · **Power supply inlets.** Each B300 server has six 6.6 kW power supplies. With one feed lost, three of them carry the server at about 21 A each, more than the 16 A a C19/C20 cord is rated for. Get the inlet type and cord set from the server vendor, and buy PDUs E and F with matching outlets.
-- *Changed* · **Rack 2 gets in-row cooling.** One rack now makes up to 34 kW of heat, more than split air conditioners can pull through it. Three 25 kW in-row coolers (two plus a spare) sit beside rack 2 with a contained hot aisle. Two 10 kW room units cover rack 1, rack 3 and the house gear.
+- *Changed* · **Ducted cooling for the whole room.** Rack 2 alone makes up to 34 kW of heat. A drywall partition at the rack fronts splits the room into a cold side in front and a hot side behind, so no hot air reaches the fronts. Six 14 kW ducted units above the hot side, five plus a spare, take the hot air and blow it back cold into the cold side. See the Room page.
 - *Check* · **Your grid connection.** At full load the whole site draws about 56 kW: about 41 kW of IT, most of it the two B300 servers, plus about 15 kW of cooling. ΔΕΔΔΗΕ’s three-phase No 4 connection is 55 kVA, which is too small, so ask for No 5 (85 kVA) before buying the GPU servers. Above 55 kW the meter needs current transformers.
 - *Check* · **Solar share is now small.** The 13.5 kWp array covers only a small part of the new load. The solar calculator below uses the new average.
 - *Check* · **Rack 1 is near the UPS limit.** At peak with one feed lost, one UPS carries about 5.1 kW against its 5.3 kW rating. If rack 1 grows, move to 8 kVA UPS units.
@@ -82,7 +82,7 @@ The yield figure is a placeholder. Check it for your roof with the EU PVGIS tool
 
 **Result:** Heat to remove: 23.1 kW on average (78,900 BTU/h), 44.1 kW at peak (150,300 BTU/h). Size cooling for at least 53 kW. The air conditioner draws about 7.7 kW, which is 5624 kWh per month.
 
-UPS and inverter losses add heat on top of the IT load; the figures include about 8%. Most of the heat is rack 2: its in-row coolers take up to about 34 kW, and the room units the remaining 8 kW. Each group has a spare unit for summer failures.
+UPS and inverter losses add heat on top of the IT load; the figures include about 8%. Six 14 kW ducted units cover it: five carry the peak on a 40 °C day and the sixth is the spare for summer failures. The Room page places them.
 
 ## Phase and feed load
 

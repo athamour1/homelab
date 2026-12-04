@@ -6,9 +6,11 @@
 
 ![Rack 1 · production elevation](../img/rack-r1-1.png)
 
+Click a device for its full sheet: hardware, role and parts.
+
 | Topic | Detail |
 | --- | --- |
-| Space | 40 of 42 U used. U11 and U39 are free; fill them with blanking panels so hot air does not loop to the front. |
+| Space | 42 of 42 U used: the rack is full. Patch panels E and F took the last two free U, at U11 and U39. |
 | Depth | The R730xd needs a 1000 mm deep rack, which the BoM rack is. |
 | Width | Two vertical PDUs, 40 DAC cables, 23 copper runs and the house cabling are much easier to dress in an 800 mm wide rack than a 600 mm one. |
 | Weight | Roughly half a tonne fully loaded, mostly the ten 2U servers and the two UPS with their batteries. The UPS units sit at the bottom for that reason. Check your floor. |
@@ -23,23 +25,25 @@
 | U42 | **Patch panel B · WAN** | OTE boxes in, then to switch B | [N3](bill-of-materials.md) |
 | U41 | **HAProxy 2 · bare metal** | keepalived VIP with HAProxy 1 | [E3](bill-of-materials.md) |
 | U40 | **HAProxy 1 · bare metal** | keepalived VIP with HAProxy 2<br>Exposes services, no VMs | [E3](bill-of-materials.md) |
+| U39 | **Patch panel F · copper to rack 3** | Cat6, 48 port<br>The runs from panel D in rack 3 land here<br>Arm server and lab 10G switch uplinks to switch B; the HT813 gateways to the Catalyst in rack 3 | [N3](bill-of-materials.md) |
 | U38 | **OPNsense HA node 2 · DEC4280** | Deciso DEC4280, same as node 1<br>CARP and pfsync with node 1<br>Takes over the tunnels when it becomes CARP master | [E1](bill-of-materials.md) |
 | U37 | **OPNsense HA node 1 · DEC4280** | Deciso DEC4280: 16 cores, 64 GB, dual power supplies<br>CARP and pfsync with node 2<br>2× 10G LACP to switch B: WAN VLANs 901/902 and every internal VLAN<br>WireGuard tunnels to Hetzner, one per OTE line<br>Gateway and firewall for every routed VLAN | [E1](bill-of-materials.md) |
-| U36 | **1GbE management switch** | VLAN 30 out-of-band, VLAN 40 corosync link 0<br>SFP+ trunk to switch B for VLAN 31, second SFP+ to management switch 2<br>23 of 24 ports used | [M2](bill-of-materials.md) |
+| U36 | **1GbE management switch** | VLAN 30 out-of-band, VLAN 40 corosync link 0<br>SFP+ trunk to switch B for VLAN 31 and 131, second SFP+ to management switch 2<br>23 of 24 ports used | [M2](bill-of-materials.md) |
 | U35 | **Dell R330 · PDM** | Proxmox Datacenter Manager<br>2× 480 GB SSD mirror, 32 GB RAM<br>VLAN 31 to the Proxmox API | [M1](bill-of-materials.md) |
-| U34 | **Patch panel A · copper to management** | Cat6, 24 port<br>Copper runs to rack 2 land here | [N3](bill-of-materials.md) |
-| U33 | **Switch B · uplink** | Dell S4048-ON, 48× SFP+<br>VLAN 10, VM networks, 31, 33, 41, WAN 901/902, house VLANs 60 and 70–79, lab 200/201<br>30 of 48 SFP+ ports used | [N1](bill-of-materials.md) |
-| U32 | **Switch A · storage** | Dell S4048-ON, 48× SFP+<br>VLAN 20 Ceph public, 21 Ceph cluster, 50 migration<br>20 of 48 ports used | [N1](bill-of-materials.md) |
-| U30–U31 | **Proxmox node 5 · R730** | 24× 64 GB LRDIMM = 1.5 TB RAM | [C1](bill-of-materials.md) |
-| U28–U29 | **Proxmox node 4 · R730** | 24× 64 GB LRDIMM = 1.5 TB RAM | [C1](bill-of-materials.md) |
-| U26–U27 | **Proxmox node 3 · R730** | 24× 64 GB LRDIMM = 1.5 TB RAM | [C1](bill-of-materials.md) |
-| U24–U25 | **Proxmox node 2 · R730** | 24× 64 GB LRDIMM = 1.5 TB RAM | [C1](bill-of-materials.md) |
-| U22–U23 | **Proxmox node 1 · R730** | 24× 64 GB LRDIMM = 1.5 TB RAM<br>4× 10GbE: Ceph public, migration, trunk, spare<br>Onboard 1G: corosync link 0 | [C1](bill-of-materials.md) |
+| U34 | **Patch panel A · copper to management** | Cat6, 48 port<br>Copper runs to rack 2 land here | [N3](bill-of-materials.md) |
+| U33 | **Switch B · uplink** | Dell S4048-ON, 48× SFP+<br>VLAN 10, VM networks, 31, 33, 41, WAN 901/902, house VLANs 60 and 70–79, lab 200/201<br>36 of 48 SFP+ ports used; every port is listed on the IPs and ports page | [N1](bill-of-materials.md) |
+| U32 | **Switch A · storage** | Dell S4048-ON, 48× SFP+<br>VLAN 20 Ceph public, 21 Ceph cluster, 22 bulk storage, 50 and 150 migration<br>33 of 48 SFP+ ports used; every port is listed on the IPs and ports page | [N1](bill-of-materials.md) |
+| U30–U31 | **Proxmox node 5 · R7515** | AMD EPYC 7713, 64 cores<br>8× 64 GB RDIMM = 512 GB RAM | [C1](bill-of-materials.md) |
+| U28–U29 | **Proxmox node 4 · R7515** | AMD EPYC 7713, 64 cores<br>8× 64 GB RDIMM = 512 GB RAM | [C1](bill-of-materials.md) |
+| U26–U27 | **Proxmox node 3 · R7515** | AMD EPYC 7713, 64 cores<br>8× 64 GB RDIMM = 512 GB RAM | [C1](bill-of-materials.md) |
+| U24–U25 | **Proxmox node 2 · R7515** | AMD EPYC 7713, 64 cores<br>8× 64 GB RDIMM = 512 GB RAM | [C1](bill-of-materials.md) |
+| U22–U23 | **Proxmox node 1 · R7515** | AMD EPYC 7713, 64 cores<br>8× 64 GB RDIMM = 512 GB RAM<br>4× 10GbE: Ceph public, migration, trunk, spare<br>Onboard 1G: corosync link 0 | [C1](bill-of-materials.md) |
 | U20–U21 | **Ceph host 5 · R730xd** | 16× 1.92 TB SAS SSD via HBA330<br>Ceph mon. Five mons tolerate two failed hosts | [S1](bill-of-materials.md) |
 | U18–U19 | **Ceph host 4 · R730xd** | 16× 1.92 TB SAS SSD via HBA330<br>Ceph mon | [S1](bill-of-materials.md) |
 | U16–U17 | **Ceph host 3 · R730xd** | 16× 1.92 TB SAS SSD via HBA330<br>Ceph mon and mgr | [S1](bill-of-materials.md) |
 | U14–U15 | **Ceph host 2 · R730xd** | 16× 1.92 TB SAS SSD via HBA330<br>Ceph mon and mgr | [S1](bill-of-materials.md) |
 | U12–U13 | **Ceph host 1 · R730xd** | 16× 1.92 TB SAS SSD via HBA330<br>2× E5-2620 v4 (assumed), 64 GB RAM<br>Ceph mon and mgr | [S1](bill-of-materials.md) |
+| U11 | **Patch panel E · house: cameras and access points** | Cat6, 48 port<br>The 8 camera runs go to the CCTV PoE switch at U9, the 4 access point runs to the Wi-Fi PoE switch at U10<br>Room for more house runs | [N3](bill-of-materials.md) |
 | U10 | **Wi-Fi PoE switch** | PoE+ to the mesh access points, SFP+ uplink to switch B<br>VLAN 70 family, 71 guest, 72 IoT, 79 AP management | [W1](bill-of-materials.md) |
 | U9 | **CCTV PoE switch** | 16 ports PoE+, SFP+ uplink to switch B<br>VLAN 60 only | [V1](bill-of-materials.md) |
 | U7–U8 | **NVR · CCTV recording** | 4× 8 TB HDD, about 70 days for 8 cameras<br>VLAN 60 only, no internet | [V3](bill-of-materials.md) |
@@ -52,6 +56,8 @@
 
 ![Rack 2 · GPU, storage, test cluster elevation](../img/rack-r2-1.png)
 
+Click a device for its full sheet: hardware, role and parts.
+
 | Topic | Detail |
 | --- | --- |
 | Space | 38 of 42 U used. U37 to U39 are free. |
@@ -60,25 +66,25 @@
 | Media node | A 2U Talos worker with two RTX PRO 4000 Blackwell SFF cards for Jellyfin, Tdarr and Immich. The B300 has no video encoder. |
 | Depth | The B300 chassis is 950 mm deep, so rack 2 is 1200 mm deep to leave room for the power cords behind it. |
 | Bulk storage | The 2U head and the 60-bay JBOD hold 72× 20 TB in one ZFS pool: about 1.12 PB after parity. |
-| Test cluster | Five R730 nodes built exactly like production: 1.5 TB of RAM each, the same NICs and the same Talos layout. Proxmox Datacenter Manager on the R330 manages both clusters and can move VMs between them. |
+| Test cluster | Five R730 nodes with 256 GB of RAM each: the same NICs and the same Talos layout as production, on older Intel CPUs. Proxmox Datacenter Manager on the R330 manages both clusters. To move VMs between them, give the VMs the x86-64-v3 CPU type rather than host, because production runs on AMD EPYC. |
 | Storage for tests | The test cluster uses its own pools on the production Ceph cluster, with quotas and its own cephx users, so a test can never fill or touch production pools. |
 | Network | All 10G and 40G links run to switches A and B in rack 1 with 5 m DAC cables through the side of the racks. Management switch 2 carries iDRAC and test corosync, with one link to management switch 1. |
 | Power | Test nodes and bulk storage: PDUs C and D on phase L3 from the inverter, no UPS; they shut down on battery. The media node and SIEM share PDUs C and D. GPU servers: PDUs E and F, three-phase 63 A, each on its own grid circuit, up to about 29 kW for the pair. Either PDU can carry both servers. They go off when the grid does. |
-| Heat | About 18 kW on average and 34 kW at peak with both B300 servers flat out. That is too much for room air conditioning, so rack 2 sits in a contained hot aisle between in-row coolers. |
+| Heat | About 18 kW on average and 34 kW at peak with both B300 servers flat out. The drywall partition at the rack fronts keeps that hot air behind the racks, where the ducted units take it (Room page). |
 | Weight | About 800 kg on less than a square metre: the full JBOD, two 119 kg B300 servers and five R730s. That is far above what a normal home floor is rated for, so ask a structural engineer. Use a server lift to install the B300s. |
 
 ### Devices, top to bottom
 
 | Position | Device | Details | BoM |
 | --- | --- | --- | --- |
-| U41 | **Patch panel C · copper to rack 1** | Cat6, 24 port | [N3](bill-of-materials.md) |
-| U40 | **1GbE management switch 2** | iDRAC and IPMI for rack 2 on VLAN 30<br>Test corosync link 0 on VLAN 140<br>SFP+ link to management switch 1 | [T5](bill-of-materials.md) |
+| U41 | **Patch panel C · copper to rack 1** | Cat6, 48 port | [N3](bill-of-materials.md) |
+| U40 | **1GbE management switch 2** | iDRAC and IPMI for rack 2 on VLAN 30<br>Test corosync link 0 on VLAN 140<br>Also the management ports of switches A and B, through patch panels A and C, and the rack 2 PDUs<br>Up to 22 of 24 ports used<br>SFP+ link to management switch 1 | [T5](bill-of-materials.md) |
 | U35–U36 | **SIEM heavy node · Security Onion** | Suricata, Zeek, packet capture, Strelka, Elasticsearch<br>Two 40G mirror feeds from switch B<br>8× 7.68 TB NVMe, about 30 TB usable<br>Stays up on battery | [Y1](bill-of-materials.md) |
-| U33–U34 | **Test node 5 · R730** | 24× 64 GB LRDIMM = 1.5 TB RAM, same as production<br>4× 10GbE: Ceph public, migration, trunk, spare<br>Test Proxmox cluster; PDM manages it next to production | [T1](bill-of-materials.md) |
-| U31–U32 | **Test node 4 · R730** | 24× 64 GB LRDIMM = 1.5 TB RAM, same as production<br>4× 10GbE: Ceph public, migration, trunk, spare<br>Test Proxmox cluster; PDM manages it next to production | [T1](bill-of-materials.md) |
-| U29–U30 | **Test node 3 · R730** | 24× 64 GB LRDIMM = 1.5 TB RAM, same as production<br>4× 10GbE: Ceph public, migration, trunk, spare<br>Test Proxmox cluster; PDM manages it next to production | [T1](bill-of-materials.md) |
-| U27–U28 | **Test node 2 · R730** | 24× 64 GB LRDIMM = 1.5 TB RAM, same as production<br>4× 10GbE: Ceph public, migration, trunk, spare<br>Test Proxmox cluster; PDM manages it next to production | [T1](bill-of-materials.md) |
-| U25–U26 | **Test node 1 · R730** | 24× 64 GB LRDIMM = 1.5 TB RAM, same as production<br>4× 10GbE: Ceph public, migration, trunk, spare<br>Test Proxmox cluster; PDM manages it next to production | [T1](bill-of-materials.md) |
+| U33–U34 | **Test node 5 · R730** | 2× Xeon E5-2680 v4, 8× 32 GB LRDIMM = 256 GB RAM<br>4× 10GbE: Ceph public, migration, trunk, spare<br>Test Proxmox cluster; PDM manages it next to production | [T1](bill-of-materials.md) |
+| U31–U32 | **Test node 4 · R730** | 2× Xeon E5-2680 v4, 8× 32 GB LRDIMM = 256 GB RAM<br>4× 10GbE: Ceph public, migration, trunk, spare<br>Test Proxmox cluster; PDM manages it next to production | [T1](bill-of-materials.md) |
+| U29–U30 | **Test node 3 · R730** | 2× Xeon E5-2680 v4, 8× 32 GB LRDIMM = 256 GB RAM<br>4× 10GbE: Ceph public, migration, trunk, spare<br>Test Proxmox cluster; PDM manages it next to production | [T1](bill-of-materials.md) |
+| U27–U28 | **Test node 2 · R730** | 2× Xeon E5-2680 v4, 8× 32 GB LRDIMM = 256 GB RAM<br>4× 10GbE: Ceph public, migration, trunk, spare<br>Test Proxmox cluster; PDM manages it next to production | [T1](bill-of-materials.md) |
+| U25–U26 | **Test node 1 · R730** | 2× Xeon E5-2680 v4, 8× 32 GB LRDIMM = 256 GB RAM<br>4× 10GbE: Ceph public, migration, trunk, spare<br>Test Proxmox cluster; PDM manages it next to production | [T1](bill-of-materials.md) |
 | U23–U24 | **Media node · 2× RTX PRO 4000 SFF** | Bare-metal Talos worker, label gpu=media<br>2× RTX PRO 4000 Blackwell SFF: four NVENC engines, AV1 and HEVC<br>Jellyfin, Tdarr, Immich machine learning<br>2× 10GbE to switches A and B; PDUs C and D | [G2](bill-of-materials.md) |
 | U15–U22 | **GPU server 2 · HGX B300 · small models, images** | 8× NVIDIA B300 SXM, 288 GB HBM3e each: 2.3 TB per server, NVLink 5 through NVSwitch<br>Dual AMD EPYC 9005, 3 TB DDR5, 8× 7.68 TB E1.S NVMe<br>8× ConnectX-8 800G, rail to rail to the other GPU server; 40G to switches A and B<br>6× 6.6 kW PSUs (3+3) on PDUs E and F, up to about 14.5 kW. 119 kg<br>Bare-metal Talos worker with Fabric Manager; taint nvidia.com/gpu, label gpu=b300 | [G1](bill-of-materials.md) |
 | U7–U14 | **GPU server 1 · HGX B300 · big models** | 8× NVIDIA B300 SXM, 288 GB HBM3e each: 2.3 TB per server, NVLink 5 through NVSwitch<br>Dual AMD EPYC 9005, 3 TB DDR5, 8× 7.68 TB E1.S NVMe<br>8× ConnectX-8 800G, rail to rail to the other GPU server; 40G to switches A and B<br>6× 6.6 kW PSUs (3+3) on PDUs E and F, up to about 14.5 kW. 119 kg<br>Bare-metal Talos worker with Fabric Manager; taint nvidia.com/gpu, label gpu=b300 | [G1](bill-of-materials.md) |
@@ -92,6 +98,8 @@
 ## Rack 3 · retro lab, Arm and RISC-V
 
 ![Rack 3 · retro lab, Arm and RISC-V elevation](../img/rack-r3-1.png)
+
+Click a device for its full sheet: hardware, role and parts.
 
 | Topic | Detail |
 | --- | --- |
@@ -109,7 +117,7 @@
 
 | Position | Device | Details | BoM |
 | --- | --- | --- | --- |
-| U41 | **Patch panel D · Ethernet to rack 1** | Cat6, 24 port | [N3](bill-of-materials.md) |
+| U41 | **Patch panel D · Ethernet to rack 1** | Cat6, 48 port<br>Lands on panel F in rack 1 | [N3](bill-of-materials.md) |
 | U40 | **MDF · LSA-Plus blocks to the house** | Every house pair lands here<br>Jumpers decide which room gets which line | [Q23](bill-of-materials.md) |
 | U37–U38 | **Lab subscribers · 2 VDSL modems, 3 NanoPi** | Two DSLAM ports, jumpered at the MDF, to two DrayTek Vigor 167 modems in bridge mode<br>A NanoPi R76S behind each modem dials PPPoE to the 7206 and NATs its own LAN (VLAN 203, 204)<br>The third NanoPi is the lab ISP’s speed-test server on VLAN 201 | [Q36](bill-of-materials.md) |
 | U35–U36 | **Arm lab · MS-R1 nodes 3 and 4** | Two Minisforum MS-R1s in a dual 2U mount<br>Node 3: the third k0s controller. Node 4: worker only<br>One 10GbE port each to the lab switch | [Q14](bill-of-materials.md) |

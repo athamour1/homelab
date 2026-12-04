@@ -4,9 +4,9 @@ A full plan and build guide for a home datacenter: three racks, a 5-node Proxmox
 
 | | AI setup on | AI setup off |
 | --- | --- | --- |
-| One-time cost (estimate) | € 1,273,964 | € 275,924 |
-| Recurring per month (estimate) | € 3,278 | € 1,263 |
-| RAM, racks 1 and 2 | 22.4 TB | 16.4 TB |
+| One-time cost (prices checked December 2026) | € 1,466,034 | € 330,194 |
+| Recurring per month (estimate) | € 5,181 | € 2,014 |
+| RAM, racks 1 and 2 | 11.2 TB | 5.2 TB |
 | GPU memory | 4.66 TB | 48 GB |
 | Ceph usable (3× replica) | ~51 TB | ~51 TB |
 | Bulk HDD storage | 1.44 PB raw, ~1.12 PB usable | Same |
@@ -83,7 +83,7 @@ This rewrites `docs/plan/` and `docs/img/`. The guide in `docs/guide/` is writte
 
 - **UPS layout:** two UPS, one per phase (the current plan), or one.
 - **Switch redundancy:** switch A carries all storage; pairing A and B with VLT removes that single point of failure.
-- **Cooling:** the system for the glass-walled room, chosen before the room is built.
+- **Cooling:** where the ducted units, grilles, racks and doors go in the glass-walled room ([Room page](docs/plan/server-room.md)), settled before the room is built.
 - **GPU purchase:** about three quarters of the whole cost. Get quotes; you can start with one server.
 - **Grid connection:** ΔΕΔΔΗΕ No 5 (85 kVA) before the GPU servers.
 - **Floor:** a structural engineer for rack 2.

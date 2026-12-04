@@ -13,13 +13,14 @@ The front photos used by the **Photos** view on the Rack page. Each one is cropp
 | `cisco-2811-2u.jpg` | retailer photo |
 | `cisco-7206vxr-rear.jpg` | retailer photo |
 | `cisco-c3560-24ps.jpg` | NetBox device-type library (CC0) |
-| `deciso-dec4280.jpg` | deciso.com |
+| `deciso-dec4280.jpg` | product photo supplied by the owner |
 | `dell-r630.jpg` | NetBox device-type library (CC0) |
 | `dell-r730.jpg` | the photo you supplied |
+| `dell-r7515-bezel.jpg` | the photo you supplied |
 | `dell-r730xd.jpg` | NetBox device-type library (CC0) |
 | `dell-r7515.jpg` | NetBox device-type library (CC0) |
 | `dell-r7615.jpg` | NetBox device-type library (CC0) |
-| `dell-s4048-on-rear.jpg` | retailer photo |
+| `dell-s4048-on.jpg` | product photo supplied by the owner |
 | `eaton-9px-3u.jpg` | bestprice.gr, the photo you linked |
 | `huawei-ma5616.jpg` | isp.it-dialog.com.ua |
 | `juniper-srx240.jpg` | NetBox device-type library (CC0) |
@@ -28,7 +29,7 @@ The front photos used by the **Photos** view on the Rack page. Each one is cropp
 | `mikrotik-crs312.jpg` | mediaexpert.pl |
 | `mikrotik-crs326.jpg` | NetBox device-type library (CC0) |
 | `ms-r1-dual-2u.jpg` | servethehome.com |
-| `patch-panel-24.jpg` | NetBox device-type library (CC0) |
+| `patch-panel-48.jpg` | Lanberg product photo supplied by the owner |
 | `pbx-shelf.jpg` | proftelecom.by |
 | `phone-patch-panel.jpg` | NetBox device-type library (CC0) |
 | `pidp-shelf.jpg` | instructables.com, obsolescence.dev and usr.com |

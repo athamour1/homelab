@@ -4,240 +4,240 @@
 
 | Total | Amount |
 | --- | --- |
-| One-time | € 1,275,444 |
-| Recurring | € 3,278 per month |
+| One-time | € 1,466,034 |
+| Recurring | € 5,181 per month |
 
 ## Compute: 5× Proxmox nodes
 
-Subtotal € 7,900
+Subtotal € 29,500
 
-| Ref | Item | Spec | Qty | Unit € | Line € | Status | Where |
-| --- | --- | --- | ---: | ---: | ---: | --- | --- |
-| C1 | **Dell PowerEdge R730 chassis (2U, 8× 2.5" bays)** | 2× Xeon E5-2680 v4 (assumed), 2× PSU, rails, iDRAC Enterprise | 5 | 450 | 2,250 | estimate | Rack 1 |
-| C2 | **DDR4 64 GB LRDIMM (4Rx4), ECC** | 24 per node = 1.5 TB per node (120 total). The R730 reaches 1.5 TB only with 64 GB LRDIMMs; do not mix with RDIMMs. Three per channel lowers the memory clock | 120 | 40 | 4,800 | estimate | Rack 1 |
-| C3 | **Intel X710-DA2, dual-port 10GbE SFP+ NIC** | 2 per node, 4 ports: Ceph public and migration to switch A, trunk to switch B, one spare | 10 | 60 | 600 | estimate | Rack 1 |
-| C4 | **480 GB SATA SSD (boot)** | 2 per node, mirrored. Boot only | 10 | 25 | 250 | estimate | Rack 1 |
+| Ref | Item | Spec | Qty | Unit € | Line € | Status | Buy | Where |
+| --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
+| C1 | **Dell PowerEdge R7515 (2U, one AMD EPYC 7003), refurbished** | AMD EPYC 7713: 64 cores, 128 threads. 2× PSU, rails, iDRAC9 Enterprise. About $2,600 for a base refurbished unit plus $750–900 for a used EPYC 7713 | 5 | 3,300 | 16,500 | checked | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=Dell+PowerEdge+R7515) | Rack 1 |
+| C2 | **DDR4-3200 64 GB RDIMM, ECC** | 8 per node, one per memory channel: 512 GB per node at the full 3200 MT/s (40 total). 8 slots stay free to grow. Used 64 GB DDR4 RDIMMs sold for about $250–370 in 2026 | 40 | 300 | 12,000 | checked | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=64GB+DDR4+3200+RDIMM) | Rack 1 |
+| C3 | **Intel X710-DA2, dual-port 10GbE SFP+ NIC** | 2 per node, 4 ports: Ceph public and migration to switch A, trunk to switch B, one spare<br>*Price check: Used X710-DA2 cards sell for about $35–55* | 10 | 50 | 500 | checked | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=Intel+X710-DA2) | Rack 1 |
+| C4 | **480 GB SATA SSD (boot)** | 2 per node, mirrored. Boot only<br>*Price check: A used Intel S4510 480 GB sold for about $49–56 in 2026, up about half in a year* | 10 | 50 | 500 | checked | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=Intel+S4510+480GB) | Rack 1 |
 
 ## Ceph storage: 5 hosts, 80 drives
 
-Subtotal € 10,350
+Subtotal € 19,450
 
-| Ref | Item | Spec | Qty | Unit € | Line € | Status | Where |
-| --- | --- | --- | ---: | ---: | ---: | --- | --- |
-| S1 | **Dell PowerEdge R730xd chassis (2U, 24× 2.5" bays)** | 2× Xeon E5-2620 v4 (assumed), 2× PSU, rails | 5 | 650 | 3,250 | estimate | Rack 1 |
-| S2 | **RAM kit, 64 GB per host** | 8× 8 GB ECC RDIMM (assumed layout) | 5 | 60 | 300 | estimate | Rack 1 |
-| S3 | **Dell HBA330 Mini (12Gb SAS, IT mode)** | No RAID. Ceph sees each drive directly | 5 | 40 | 200 | estimate | Rack 1 |
-| S4 | **Enterprise SAS SSD 1.92 TB, 2.5", 12Gb** | 16 per host, 80 total. Check SMART wear and power-loss protection | 80 | 75 | 6,000 | estimate | Rack 1 |
-| S5 | **Intel X710-DA2, dual-port 10GbE SFP+ NIC** | 2 per host, 4 ports: Ceph public and Ceph cluster to switch A, updates to switch B, one spare | 10 | 60 | 600 | estimate | Rack 1 |
+| Ref | Item | Spec | Qty | Unit € | Line € | Status | Buy | Where |
+| --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
+| S1 | **Dell PowerEdge R730xd chassis (2U, 24× 2.5" bays)** | 2× Xeon E5-2620 v4 (assumed), 2× PSU, rails<br>*Price check: R730xd 24-bay barebones €179–350 on eBay.de; a pair of E5-2620 v4 adds little* | 5 | 350 | 1,750 | checked | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=R730xd+24SFF) | Rack 1 |
+| S2 | **RAM kit, 64 GB per host** | 8× 8 GB ECC RDIMM (assumed layout)<br>*Price check: Used 8 GB DDR4 RDIMMs sold for about $22–28 each in 2026, up about 180% in a year* | 5 | 200 | 1,000 | checked | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=8GB+DDR4+RDIMM+2400) | Rack 1 |
+| S3 | **Dell HBA330 Mini (12Gb SAS, IT mode)** | No RAID. Ceph sees each drive directly | 5 | 40 | 200 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=Dell+HBA330+Mini) | Rack 1 |
+| S4 | **Enterprise SAS SSD 1.92 TB, 2.5", 12Gb** | 16 per host, 80 total. Check SMART wear and power-loss protection<br>*Price check: Used 1.92 TB SAS SSDs (Samsung PM1633/PM1633a) sold for about $170–250 in 2026, up 65–70% in a year* | 80 | 200 | 16,000 | checked | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=1.92TB+SAS+SSD+12G) | Rack 1 |
+| S5 | **Intel X710-DA2, dual-port 10GbE SFP+ NIC** | 2 per host, 4 ports: Ceph public and Ceph cluster to switch A, updates to switch B, one spare<br>*Price check: Used X710-DA2 cards sell for about $35–55* | 10 | 50 | 500 | checked | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=Intel+X710-DA2) | Rack 1 |
 
 ## Management
 
-Subtotal € 450
+Subtotal € 640
 
-| Ref | Item | Spec | Qty | Unit € | Line € | Status | Where |
-| --- | --- | --- | ---: | ---: | ---: | --- | --- |
-| M1 | **Dell PowerEdge R330 (1U)** | Runs Proxmox Datacenter Manager (PDM) and the management tasks. 2× 480 GB SSD mirror, 32 GB RAM | 1 | 250 | 250 | estimate | Rack 1 |
-| M2 | **MikroTik CRS326-24G-2S+RM (1GbE, 2× SFP+)** | iDRAC, PDU and UPS cards, OPNsense admin, corosync link 0. 23 of 24 ports used | 1 | 200 | 200 | estimate | Rack 1 |
+| Ref | Item | Spec | Qty | Unit € | Line € | Status | Buy | Where |
+| --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
+| M1 | **Dell PowerEdge R330 (1U)** | Runs Proxmox Datacenter Manager (PDM) and the management tasks. 2× 480 GB SSD mirror, 32 GB RAM<br>*Price check: Refurbished R330 from about €376 with VAT; the 32 GB and the two SSDs come on top* | 1 | 450 | 450 | checked | [Servermall](https://servermall.com/sets/used-dell-poweredge-r330-servers/) | Rack 1 |
+| M2 | **MikroTik CRS326-24G-2S+RM (1GbE, 2× SFP+)** | iDRAC, PDU and UPS cards, OPNsense admin, corosync link 0. 23 of 24 ports used<br>*Price check: EU shops €172–200* | 1 | 190 | 190 | checked | [Skroutz search](https://www.skroutz.gr/search?keyphrase=CRS326-24G-2S%252BRM) | Rack 1 |
 
 ## Network core
 
-Subtotal € 3,070
+Subtotal € 2,990
 
-| Ref | Item | Spec | Qty | Unit € | Line € | Status | Where |
-| --- | --- | --- | ---: | ---: | ---: | --- | --- |
-| N1 | **Dell Networking S4048-ON (48× 10GbE SFP+, 6× 40GbE), used** | Switch A = storage and migration, switch B = uplink, WAN VLANs, corosync link 1. Supports VLT pairing. Verify NOS licence | 2 | 1,000 | 2,000 | estimate | Rack 1 |
-| N2 | **SFP+ DAC cable 10GbE, passive (1–3 m)** | 40 needed in the plan, plus spares | 44 | 15 | 660 | estimate | Rack 1 |
-| N3 | **Cat6 patch panel, 24 port, 1U** | Panel A (copper runs to the management switch), panel B (WAN), panel C in rack 2 and panel D in rack 3 (copper between racks) | 4 | 40 | 160 | estimate | Rack 1 |
-| N4 | **Cat6 patch cables, cable management, labels** | Kit | 1 | 150 | 150 | estimate |  |
-| N5 | **10GBASE-T SFP+ module** | For the two OTE boxes on switch B. Check it supports the OTE port speed | 2 | 50 | 100 | estimate | Rack 1 |
+| Ref | Item | Spec | Qty | Unit € | Line € | Status | Buy | Where |
+| --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
+| N1 | **Dell Networking S4048-ON (48× 10GbE SFP+, 6× 40GbE), used** | Switch A = storage and migration, switch B = uplink, WAN VLANs, corosync link 1. Supports VLT pairing. Verify NOS licence<br>*Price check: Refurbished $550–1,250 (NetworkTigers $646, Newegg $1,249). Check the airflow direction* | 2 | 800 | 1,600 | checked | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=Dell+S4048-ON) | Rack 1 |
+| N2 | **SFP+ DAC cable 10GbE, passive (1–3 m)** | 40 needed in the plan, plus spares | 44 | 15 | 660 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=SFP%252B+DAC+10G+passive) | Rack 1 |
+| N3 | **Cat6 patch panel, 48 port, 1U** | Rack 1: panel A (copper to the management switch), B (WAN), E (house runs: cameras and access points) and F (copper from rack 3). Panel C in rack 2 and D in rack 3 (copper between racks) | 6 | 80 | 480 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=Lanberg+patch+panel+48+cat6) | Rack 1 |
+| N4 | **Cat6 patch cables, cable management, labels** | Kit | 1 | 150 | 150 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=patch+cord+cat6) |  |
+| N5 | **10GBASE-T SFP+ module** | For the two OTE boxes on switch B. Check it supports the OTE port speed | 2 | 50 | 100 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=10GBASE-T+SFP%252B) | Rack 1 |
 
 ## Edge and ingress (home)
 
-Subtotal € 14,396
+Subtotal € 14,596
 
-| Ref | Item | Spec | Qty | Unit € | Line € | Status | Where |
-| --- | --- | --- | ---: | ---: | ---: | --- | --- |
-| E1 | **OPNsense firewall: Deciso DEC4280, 1U, 16 cores, 64 GB, dual power supplies** | HA pair with CARP and pfsync. Routes every VLAN, NATs both OTE lines and ends the two WireGuard tunnels to Hetzner. Rated 60 Gbps firewall throughput. 2× 10G LACP to switch B, one 10G link between the nodes for pfsync. Intrusion detection stays on the SIEM sensor | 2 | 6,948 | 13,896 | list price | Rack 1 |
-| E3 | **HAProxy host, 1U bare metal, 16 GB RAM** | Exposes services. No VMs | 2 | 250 | 500 | estimate | Rack 1 |
+| Ref | Item | Spec | Qty | Unit € | Line € | Status | Buy | Where |
+| --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
+| E1 | **OPNsense firewall: Deciso DEC4280, 1U, 16 cores, 64 GB, dual power supplies** | HA pair with CARP and pfsync. Routes every VLAN, NATs both OTE lines and ends the two WireGuard tunnels to Hetzner. Rated 60 Gbps firewall throughput. 2× 10G LACP to switch B, one 10G link between the nodes for pfsync. Intrusion detection stays on the SIEM sensor<br>*Price check: List price €6,948 in the official shop* | 2 | 6,948 | 13,896 | list price | [OPNsense shop](https://shop.opnsense.com/product/dec4280-opnsense-rack-security-appliance/) | Rack 1 |
+| E3 | **HAProxy host, 1U bare metal, 16 GB RAM** | Exposes services. No VMs<br>*Price check: Same class of 1U box as M1, with 16 GB* | 2 | 350 | 700 | checked | [Servermall](https://servermall.com/sets/used-dell-poweredge-r330-servers/) | Rack 1 |
 
 ## House: Wi-Fi mesh and CCTV
 
-Subtotal € 3,910
+Subtotal € 4,510
 
-| Ref | Item | Spec | Qty | Unit € | Line € | Status | Where |
-| --- | --- | --- | ---: | ---: | ---: | --- | --- |
-| W1 | **PoE+ switch for Wi-Fi, 8–16 ports, SFP+ uplink** | Trunks VLAN 70, 71, 72 and 79 to the access points. Check the PoE budget: Wi-Fi 7 access points can need 25–30 W each | 1 | 350 | 350 | estimate | Rack 1 |
-| W2 | **Wi-Fi 7 mesh access point, ceiling, PoE** | Set qty for your house. Wired backhaul where you can run cable; wireless mesh hop elsewhere. Multi-SSID with VLAN tags | 4 | 200 | 800 | estimate |  |
-| V1 | **PoE+ switch for CCTV, 16 ports, SFP+ uplink** | VLAN 60 only. Cameras and the NVR | 1 | 300 | 300 | estimate | Rack 1 |
-| V2 | **IP camera, 4 MP, PoE, H.265, ONVIF** | Set qty for your house. No internet access; the NVR records them | 8 | 120 | 960 | estimate |  |
-| V3 | **NVR host, 2U, with 4× 8 TB HDD** | Frigate or similar. 8 cameras at about 4 Mbit/s fill about 10 TB in 30 days, so 24 TB usable keeps roughly 70 days. Kept off Ceph | 1 | 1,200 | 1,200 | estimate | Rack 1 |
-| V4 | **Cat6 house runs: cable, keystones, outdoor-rated cable for cameras** | Kit | 1 | 300 | 300 | estimate |  |
+| Ref | Item | Spec | Qty | Unit € | Line € | Status | Buy | Where |
+| --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
+| W1 | **PoE+ switch for Wi-Fi, 8–16 ports, SFP+ uplink** | Trunks VLAN 70, 71, 72 and 79 to the access points. Check the PoE budget: Wi-Fi 7 access points can need 25–30 W each | 1 | 350 | 350 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=PoE+switch+16+port+SFP%252B) | Rack 1 |
+| W2 | **Wi-Fi 7 mesh access point, ceiling, PoE** | Set qty for your house. Wired backhaul where you can run cable; wireless mesh hop elsewhere. Multi-SSID with VLAN tags | 4 | 200 | 800 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=WiFi+7+access+point+PoE) |  |
+| V1 | **PoE+ switch for CCTV, 16 ports, SFP+ uplink** | VLAN 60 only. Cameras and the NVR | 1 | 300 | 300 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=PoE+switch+16+port+SFP%252B) | Rack 1 |
+| V2 | **IP camera, 4 MP, PoE, H.265, ONVIF** | Set qty for your house. No internet access; the NVR records them | 8 | 120 | 960 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=IP+camera+4MP+PoE) |  |
+| V3 | **NVR host, 2U, with 4× 8 TB HDD** | Frigate or similar. 8 cameras at about 4 Mbit/s fill about 10 TB in 30 days, so 24 TB usable keeps roughly 70 days. Kept off Ceph<br>*Price check: 8 TB NAS drives cost €215–420 in EU shops in late 2026, so the four drives are most of this line* | 1 | 1,800 | 1,800 | checked | [MaxMyBuild](https://www.maxmybuild.com/de/storage/hard-drives/seagate-ironwolf-pro/8tb) | Rack 1 |
+| V4 | **Cat6 house runs: cable, keystones, outdoor-rated cable for cameras** | Kit | 1 | 300 | 300 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=cat6+cable+305m) |  |
 
 ## Rack 2: GPU servers, bulk storage, test cluster
 
-Subtotal € 1,064,760
+Subtotal € 1,234,500
 
-| Ref | Item | Spec | Qty | Unit € | Line € | Status | Where |
-| --- | --- | --- | ---: | ---: | ---: | --- | --- |
-| G1 | **NVIDIA HGX B300 8-GPU server, 8U air-cooled, dual AMD EPYC 9005, 3 TB DDR5** | Supermicro AS-8126GS-NB3RT class. Eight B300 SXM GPUs with 288 GB HBM3e each (2.3 TB per server), NVLink 5 through NVSwitch, eight ConnectX-8 SuperNICs with 800G OSFP ports, 6× 6.6 kW PSUs (3+3), 950 mm deep, 119 kg. Reported street prices in 2026: $400,000–550,000 per configured server. Get quotes | 2 | 450,000 | 900,000 | get quotes | Rack 2 |
-| G2 | **Media node, 2U, AMD EPYC 4005 class, 128 GB DDR5, 2× NVMe** | Bare-metal Talos worker for Jellyfin, Tdarr and Immich machine learning. The B300 has no video encoder, so encoding needs its own cards. 2× 10 GbE | 1 | 4,500 | 4,500 | estimate | Rack 2 |
-| G5 | **NVIDIA RTX PRO 4000 Blackwell SFF, 24 GB, 70 W** | Two in the media node: four 9th-gen NVENC engines with AV1 and HEVC. Low profile, powered by the slot | 2 | 2,500 | 5,000 | estimate | Rack 2 |
-| G3 | **800G OSFP cables between the two GPU servers** | One per GPU rail: eight back-to-back links, RoCE, no switch. For serving or training across all 16 GPUs | 8 | 1,000 | 8,000 | estimate |  |
-| G4 | **E1.S NVMe 7.68 TB for the model cache** | Eight per GPU server: about 61 TB each | 16 | 1,500 | 24,000 | estimate | Rack 2 |
-| B1 | **Bulk storage head, 2U 12-bay LFF (R730xd LFF class), used** | Proxmox Backup Server on ZFS: PBS datastore and NFS media share. 256 GB RAM for the ZFS cache, external SAS HBA to the JBOD, 2× 10 GbE | 1 | 900 | 900 | estimate | Rack 2 |
-| B3 | **60-bay 4U SAS JBOD, used** | Supermicro or WD Data60 class, dual expanders, staggered spin-up | 1 | 3,000 | 3,000 | estimate | Rack 2 |
-| B4 | **External SAS HBA (9300-8e class) and SAS cables** | Head to JBOD | 1 | 200 | 200 | estimate |  |
-| B2 | **20 TB enterprise HDD** | 72 drives: seven RAIDZ2 groups of ten plus two hot spares. About 1.12 PB after parity, roughly 1 PiB. 2026 prices are around €50 per TB | 72 | 1,000 | 72,000 | verify price | Rack 2 |
-| Y1 | **SIEM heavy node, 2U, one AMD EPYC (64 cores), 512 GB DDR5** | Security Onion sensor and search node. Dual 100G ConnectX-6 Dx for the two 40G mirror ports, dual 25G for data, 2× boot SSD | 1 | 22,000 | 22,000 | verify price | Rack 2 |
-| Y2 | **NVMe 7.68 TB for Elasticsearch and packet capture** | Eight in the heavy node: about 30 TB usable in RAID 10 | 8 | 1,200 | 9,600 | estimate | Rack 2 |
-| Y3 | **Cables for the heavy node, 5 m** | 2× QSFP+ from the mirror ports on switch B, 2× SFP+ data to switch B | 4 | 45 | 180 | estimate |  |
-| T1 | **Test cluster: Dell PowerEdge R730 chassis (2U)** | Identical to C1. Five nodes for a second Proxmox cluster to test Kubernetes changes | 5 | 450 | 2,250 | estimate | Rack 2 |
-| T2 | **Test cluster: DDR4 64 GB LRDIMM (4Rx4), ECC** | Identical to C2: 24 per node = 1.5 TB per node | 120 | 40 | 4,800 | estimate | Rack 2 |
-| T3 | **Test cluster: Intel X710-DA2, dual-port 10GbE SFP+** | Identical to C3: Ceph public and migration to switch A, trunk to switch B | 10 | 60 | 600 | estimate | Rack 2 |
-| T4 | **Test cluster: 480 GB SATA SSD (boot)** | 2 per node, mirrored | 10 | 25 | 250 | estimate | Rack 2 |
-| T5 | **Management switch 2, MikroTik CRS326-24G-2S+RM** | Rack 2: iDRAC and IPMI on VLAN 30, test corosync link 0 on VLAN 140. One SFP+ link to management switch 1 | 1 | 200 | 200 | estimate | Rack 2 |
-| T6 | **SFP+ DAC 10GbE, 5 m, between racks** | 15 for the test nodes, 1 for management switch 2 | 16 | 25 | 400 | estimate |  |
-| K1 | **Second rack, 42U, 800 × 1200 mm** | The B300 servers are 950 mm deep; 1200 mm leaves room behind them for the power cords. Holds the GPU servers, media node, bulk storage, SIEM and the test cluster | 1 | 900 | 900 | estimate |  |
-| K2 | **PDU C and PDU D, metered, 32 A single-phase** | Rack 2 on phase L3 from the inverter backup output, without a UPS. PSU 1 on C, PSU 2 on D | 2 | 150 | 300 | estimate |  |
-| K3 | **QSFP+ DAC 40 GbE and SFP+ DAC, 5 m** | 4× QSFP+ for the two GPU servers, 2× SFP+ for bulk storage, 2× SFP+ for the media node | 8 | 35 | 280 | estimate |  |
-| K4 | **PDU E and PDU F, three-phase 63 A 400 V, metered** | One per feed, straight from the grid. Each can carry both GPU servers if the other feed fails, about 42 A per phase. Outlets must match the 6.6 kW PSU inlets: ask the server vendor | 2 | 1,500 | 3,000 | verify outlets | Rack 2 |
-| K5 | **Three-phase 63 A circuit from the main board to rack 2** | Two circuits, one per GPU PDU, on separate breakers. Electrician job, likely with a new sub-board | 2 | 1,200 | 2,400 | estimate |  |
+| Ref | Item | Spec | Qty | Unit € | Line € | Status | Buy | Where |
+| --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
+| G1 | **NVIDIA HGX B300 8-GPU server, 8U air-cooled, dual AMD EPYC 9005, 3 TB DDR5** | Supermicro AS-8126GS-NB3RT class. Eight B300 SXM GPUs with 288 GB HBM3e each (2.3 TB per server), NVLink 5 through NVSwitch, eight ConnectX-8 SuperNICs with 800G OSFP ports, 6× 6.6 kW PSUs (3+3), 950 mm deep, 119 kg. Reported prices in 2026: $400,000–600,000 per configured server. Get quotes<br>*Price check: Gold Series AS-8126GS-NB3RT-01-G2 (2× EPYC 9575F, 3 TB DDR5, 8× B300) configured at about $551,000; another reseller lists $599,995* | 2 | 550,000 | 1,100,000 | checked | [AVADirect configurator](https://www.avadirect.com/Supermicro-GPU-A-Server-AS-8126GS-NB3RT-1-Custom-8U-Rackmount-Server-Computer/Configure/19698967) | Rack 2 |
+| G2 | **Media node, 2U, AMD EPYC 4005 class, 128 GB DDR5, 2× NVMe** | Bare-metal Talos worker for Jellyfin, Tdarr and Immich machine learning. The B300 has no video encoder, so encoding needs its own cards. 2× 10 GbE<br>*Price check: 128 GB of DDR5 ECC is most of it: DDR5 ECC UDIMMs listed at about $37 per GB in October 2026. 64 GB would save about €2,000* | 1 | 6,500 | 6,500 | checked | [Skroutz search](https://www.skroutz.gr/search?keyphrase=AMD+EPYC+4565P) | Rack 2 |
+| G5 | **NVIDIA RTX PRO 4000 Blackwell SFF, 24 GB, 70 W** | Two in the media node: four 9th-gen NVENC engines with AV1 and HEVC. Low profile, powered by the slot<br>*Price check: €3,399 at Caseking, MSRP about €3,033 at SHI Europe; about $2,370 in the US* | 2 | 3,000 | 6,000 | checked | [Caseking](https://www.caseking.de/en/nvidia-rtx-pro-4000-blackwell-sff-edition-graphics-card-24gb-gddr7-retail/GCNV-024.html) | Rack 2 |
+| G3 | **800G OSFP cables between the two GPU servers** | One per GPU rail: eight back-to-back links, RoCE, no switch. For serving or training across all 16 GPUs | 8 | 1,000 | 8,000 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=800G+OSFP+cable) |  |
+| G4 | **E1.S NVMe 7.68 TB for the model cache** | Eight per GPU server: about 61 TB each<br>*Price check: The Gold Series configuration priced in G1 already includes the E1.S drives (60.8 TB per server). Bought separately they are about $1,660–3,000 each* | 16 | 0 | 0 | included in G1 | [Supermicro store](https://store.supermicro.com/nl_en/as-8126gs-nb3rt-01-g2-pre-config.html) | Rack 2 |
+| B1 | **Bulk storage head, 2U 12-bay LFF (R730xd LFF class), used** | Proxmox Backup Server on ZFS: PBS datastore and NFS media share. 256 GB RAM for the ZFS cache, external SAS HBA to the JBOD, 2× 10 GbE<br>*Price check: R730xd 12-bay with 2× E5-2680 v4 from about €162 used; 256 GB as 8× 32 GB LRDIMM at $50–79 each is most of it* | 1 | 1,100 | 1,100 | checked | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=R730xd+12+LFF+E5-2680+v4) | Rack 2 |
+| B3 | **60-bay 4U SAS JBOD, used** | Supermicro or WD Data60 class, dual expanders, staggered spin-up<br>*Price check: EMC DS60 and NetApp DS460C 60-bay SAS3 shelves €340–540 on eBay.de, plus freight for about 100 kg* | 1 | 900 | 900 | checked | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=60+bay+JBOD+SAS3) | Rack 2 |
+| B4 | **External SAS HBA (9300-8e class) and SAS cables** | Head to JBOD | 1 | 200 | 200 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=LSI+9300-8e) |  |
+| B2 | **20 TB enterprise HDD** | 72 drives: seven RAIDZ2 groups of ten plus two hot spares. About 1.12 PB after parity, roughly 1 PiB. 2026 prices are around €50 per TB<br>*Price check: New in the EU: Exos X20 20 TB about €1,099 (Oct 2026, Germany). Recertified 20 TB drives sell for about $330–470, which would cut this line by roughly two thirds* | 72 | 1,000 | 72,000 | checked | [Skroutz search](https://www.skroutz.gr/search?keyphrase=Exos+X20+20TB) | Rack 2 |
+| Y1 | **SIEM heavy node, 2U, one AMD EPYC (64 cores), 512 GB DDR5** | Security Onion sensor and search node. Dual 100G ConnectX-6 Dx for the two 40G mirror ports, dual 25G for data, 2× boot SSD<br>*Price check: A refurbished Dell R7615 with an 84-core EPYC 9634 and 512 GB DDR5 was listed at $12,979; add about $1,500 for the 100G and 25G cards. DDR5 alone is $890–1,200 per 64 GB stick now* | 1 | 15,000 | 15,000 | checked | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=PowerEdge+R7615+512GB) | Rack 2 |
+| Y2 | **NVMe 7.68 TB for Elasticsearch and packet capture** | Eight in the heavy node: about 30 TB usable in RAID 10<br>*Price check: Samsung PM9A3 7.68 TB U.2 was $1,250 new in July 2026 but swings up to $3,000–4,000 at some sellers; QLC drives like the Solidigm D5-P5336 are about $960. Buy when cheap* | 8 | 1,500 | 12,000 | checked, volatile | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=PM9A3+7.68TB+U.2) | Rack 2 |
+| Y3 | **Cables for the heavy node, 5 m** | 2× QSFP+ from the mirror ports on switch B, 2× SFP+ data to switch B | 4 | 45 | 180 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=QSFP%252B+DAC+5m) |  |
+| T1 | **Test cluster: Dell PowerEdge R730 chassis (2U)** | The older design, kept for testing: 2× Xeon E5-2680 v4 (assumed), 2× PSU, rails, iDRAC Enterprise. Five nodes for a second Proxmox cluster to test Kubernetes changes<br>*Price check: R730 with 2× E5-2680 v4 €115–170 used; Bargain Hardware sells it from €170 with a 3-year warranty* | 5 | 250 | 1,250 | checked | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=Dell+R730+E5-2680+v4) | Rack 2 |
+| T2 | **Test cluster: DDR4 32 GB LRDIMM, ECC** | 8 per node, one per channel: 256 GB per node (40 total). Used 32 GB DDR4 LRDIMMs sold for about $50–80 in 2026 | 40 | 60 | 2,400 | checked | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=32GB+DDR4+LRDIMM) | Rack 2 |
+| T3 | **Test cluster: Intel X710-DA2, dual-port 10GbE SFP+** | Identical to C3: Ceph public and migration to switch A, trunk to switch B<br>*Price check: Used X710-DA2 cards sell for about $35–55* | 10 | 50 | 500 | checked | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=Intel+X710-DA2) | Rack 2 |
+| T4 | **Test cluster: 480 GB SATA SSD (boot)** | 2 per node, mirrored<br>*Price check: A used Intel S4510 480 GB sold for about $49–56 in 2026* | 10 | 50 | 500 | checked | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=Intel+S4510+480GB) | Rack 2 |
+| T5 | **Management switch 2, MikroTik CRS326-24G-2S+RM** | Rack 2: iDRAC and IPMI on VLAN 30, test corosync link 0 on VLAN 140. One SFP+ link to management switch 1<br>*Price check: EU shops €172–200* | 1 | 190 | 190 | checked | [Skroutz search](https://www.skroutz.gr/search?keyphrase=CRS326-24G-2S%252BRM) | Rack 2 |
+| T6 | **SFP+ DAC 10GbE, 5 m, between racks** | 15 for the test nodes, 1 for management switch 2 | 16 | 25 | 400 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=SFP%252B+DAC+5m) |  |
+| K1 | **Second rack, 42U, 800 × 1200 mm** | The B300 servers are 950 mm deep; 1200 mm leaves room behind them for the power cords. Holds the GPU servers, media node, bulk storage, SIEM and the test cluster<br>*Price check: New 42U 800 × 1200 racks cost €1,355–1,518 with VAT (Bechtle Basic, Rittal VX). Used ones are cheaper* | 1 | 1,400 | 1,400 | checked | [Bechtle](https://bechtle.com/de-en/shop/bechtle-it-rack-basic-42u-800x1200--4821150--p) |  |
+| K2 | **PDU C and PDU D, metered, 32 A single-phase** | Rack 2 on phase L3 from the inverter backup output, without a UPS. PSU 1 on C, PSU 2 on D | 2 | 150 | 300 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=metered+PDU+32A) |  |
+| K3 | **QSFP+ DAC 40 GbE and SFP+ DAC, 5 m** | 4× QSFP+ for the two GPU servers, 2× SFP+ for bulk storage, 2× SFP+ for the media node | 8 | 35 | 280 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=QSFP%252B+DAC+5m) |  |
+| K4 | **PDU E and PDU F, three-phase 63 A 400 V, metered** | One per feed, straight from the grid. Each can carry both GPU servers if the other feed fails, about 42 A per phase. Outlets must match the 6.6 kW PSU inlets: ask the server vendor | 2 | 1,500 | 3,000 | verify outlets | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=PDU+3+phase+63A+metered) | Rack 2 |
+| K5 | **Three-phase 63 A circuit from the main board to rack 2** | Two circuits, one per GPU PDU, on separate breakers. Electrician job, likely with a new sub-board | 2 | 1,200 | 2,400 | estimate |  |  |
 
 ## Rack 3: retro telco lab and house phone lines
 
-Subtotal € 19,598
+Subtotal € 20,768
 
-| Ref | Item | Spec | Qty | Unit € | Line € | Status | Where |
-| --- | --- | --- | ---: | ---: | ---: | --- | --- |
-| Q1 | **Third rack, 42U, 800 × 1000 mm, used** | Retro telco lab | 1 | 400 | 400 | estimate |  |
-| Q2 | **PDU G, metered, 16 A, on its own grid circuit** | No battery: rack 3 goes off with the grid | 1 | 100 | 100 | estimate | Rack 3 |
-| Q3 | **Hybrid PBX, Panasonic KX-TDA200 class, used** | 16+ analog extensions (check pulse dialling for rotary phones), door phone port, E1/PRI card to the exchange | 1 | 450 | 450 | estimate | Rack 3 |
-| Q4 | **DSLAM: Huawei SmartAX MA5616 with a 32-port VDSL2 board (built-in splitters)** | Phone in on the PSTN side, phone plus VDSL2 out on one pair. 2U, GE uplink | 1 | 400 | 400 | estimate | Rack 3 |
-| Q5 | **VDSL2 modems, used (FRITZ!Box 7490 class)** | One per room. PPPoE to the lab ISP | 8 | 40 | 320 | estimate |  |
-| Q6 | **VDSL splitters for the rooms** | Phone and modem on one wall jack | 8 | 6 | 48 | estimate |  |
-| Q7 | **Cisco 7206VXR with NPE-G2** | The lab ISP’s BRAS: PPPoE server for the VDSL modems | 1 | 350 | 350 | estimate | Rack 3 |
-| Q8 | **Cisco 2811 with FXS/FXO voice cards and serial WICs** | Routing and WAN labs, analog voice gateway experiments | 2 | 150 | 300 | estimate | Rack 3 |
-| Q9 | **Cisco 2511 access server and octal cable** | Serial consoles for every router, the Sun and the DSLAM | 1 | 150 | 150 | estimate | Rack 3 |
-| Q10 | **Cisco Catalyst 3560-24PS** | Lab switch, uplink to switch B on VLAN 200, 201 and 202 | 1 | 80 | 80 | estimate | Rack 3 |
-| Q11 | **Juniper SRX240** | Junos next to IOS for the routing labs | 1 | 120 | 120 | estimate | Rack 3 |
-| Q12 | **Asterisk exchange: 1U server with an E1 card and an analog card** | Plays the phone company: numbers, dial tone towards the PBX, speaking clock, echo test | 1 | 450 | 450 | estimate | Rack 3 |
-| Q13 | **U.S. Robotics Courier 56K modem** | Dial-up to the BBS over the PBX | 2 | 120 | 240 | estimate |  |
-| Q14 | **Minisforum MS-R1, 64 GB, no SSD** | CIX P1: 12 Arm cores (8× Cortex-A720, 4× A520), 64 GB LPDDR5 with ECC, 2× 10GbE, UEFI. The Arm lab Kubernetes cluster. Late-2026 price; it launched at about $600 | 4 | 950 | 3,800 | estimate | Rack 3 |
-| Q15 | **M.2 2280 NVMe SSD, 2 TB** | One per MS-R1: the OS, local volumes and the image cache | 4 | 160 | 640 | estimate | Rack 3 |
-| Q16 | **MikroTik CRS312-4C+8XG-RM, the lab 10G switch** | 8× 10GBASE-T for the MS-R1s and the uplink, 4 SFP+ combo ports for the RISC-V boards. VLAN 202 | 1 | 650 | 650 | estimate | Rack 3 |
-| Q17 | **Sun Fire V240 (SPARC), used** | Solaris 10 or OpenBSD, LOM console on the 2511 | 1 | 200 | 200 | estimate | Rack 3 |
-| Q18 | **Retro PC in a 4U case: Pentium III, ISA slots, Sound Blaster** | DOS and Windows 98, dials the BBS with a Courier | 1 | 350 | 350 | estimate | Rack 3 |
-| Q19 | **PiDP-11 and PiDP-10 replica kits, with Raspberry Pis** | Blinkenlights front panels for PDP-11 and PDP-10 emulation | 1 | 650 | 650 | estimate | Rack 3 |
-| Q20 | **1U rack console: LCD, keyboard, 8-port KVM** | Local screen for the Sun, the PC and the exchange | 1 | 300 | 300 | estimate | Rack 3 |
-| Q21 | **DEC VT220 terminal** | On the desk next to rack 3, wired to the 2511 | 1 | 250 | 250 | estimate |  |
-| Q22 | **Telephones: rotary, touch-tone, fax, door phone, a payphone** | Used lot | 1 | 400 | 400 | estimate |  |
-| Q23 | **19" LSA-Plus MDF panel, insertion tool, jumper wire** | Where every house pair lands and gets cross-connected | 1 | 150 | 150 | estimate | Rack 3 |
-| Q24 | **House phone wiring: Cat6 to 8 rooms, phone wall jacks** | Two pairs per room used: an analog line, and a phone + VDSL line | 1 | 300 | 300 | estimate |  |
-| Q25 | **Rack shelves, 3U** | Replicas, modems and the BBS Pi | 1 | 60 | 60 | estimate | Rack 3 |
-| Q26 | **Arm server, 1U: ASRock Rack 1U10E-ALTRA/1L2T with an Ampere Altra Max M128-30** | 128 Arm Neoverse N1 cores at 3.0 GHz, 10 NVMe bays, 2× 10GBASE-T, BMC. Talos arm64 worker in the test cluster | 1 | 4,200 | 4,200 | estimate | Rack 3 |
-| Q27 | **DDR4-3200 32 GB ECC RDIMM** | 8 for the Arm server, one per channel = 256 GB | 8 | 120 | 960 | estimate | Rack 3 |
-| Q28 | **1.92 TB U.2 NVMe SSD** | 2 for the Arm server: Talos system disk and local scratch for builds | 2 | 200 | 400 | estimate | Rack 3 |
-| Q29 | **Milk-V Jupiter 2, 32 GB, with case and USB-C power supply** | SpacemiT K3: 8 RVA23 RISC-V cores, 10G SFP+ and 1 GbE. Ubuntu 26.04 and k0s: the RISC-V lab cluster. Sold out often; buy when listed | 4 | 300 | 1,200 | estimate | Rack 3 |
-| Q30 | **10GBASE-T SFP+ module** | 4 on switch B through patch panel D: 2 for the Arm server, 2 for the lab 10G switch uplink | 4 | 50 | 200 | estimate | Rack 3 |
-| Q31 | **Rack shelf, 2U, vented** | One for the four RISC-V boards, one for the lab subscriber modems and routers | 2 | 50 | 100 | estimate | Rack 3 |
-| Q33 | **Grandstream HT813 FXS/FXO gateway** | One per OTE line: the FXO port goes into the OTE router’s phone port and registers to the exchange as a SIP trunk. Lifeline relay for 112 on power loss | 2 | 75 | 150 | estimate |  |
-| Q32 | **M.2 2280 NVMe SSD, 1 TB** | One per RISC-V board: local volumes and the image cache for the k0s cluster | 4 | 80 | 320 | estimate | Rack 3 |
-| Q34 | **Dual rack mount, 2U, for two MS-01 / MS-R1** | Holds two MS-R1s side by side (same 196 × 189 × 48 mm chassis as the MS-01), with a rear bracket for the power bricks. Injection-moulded or 3D-printed | 2 | 90 | 180 | estimate | Rack 3 |
-| Q35 | **SFP+ DAC cable, 1 m** | The RISC-V boards’ 10G SFP+ ports to the lab switch | 4 | 20 | 80 | estimate | Rack 3 |
-| Q36 | **DrayTek Vigor 167 VDSL2 modem** | Two lab subscriber lines from the DSLAM. Bridge mode: the router behind it dials PPPoE to the 7206. The UK model comes set for VLAN 101; change the tag to match the DSLAM | 2 | 130 | 260 | estimate | Rack 3 |
-| Q37 | **NanoPi R76S, 4 GB, metal case** | RK3576, 2× 2.5GbE, OpenWrt. Two are the subscriber routers behind the modems, one is the lab ISP’s speed-test and looking-glass server on VLAN 201 | 3 | 130 | 390 | estimate | Rack 3 |
+| Ref | Item | Spec | Qty | Unit € | Line € | Status | Buy | Where |
+| --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
+| Q1 | **Third rack, 42U, 800 × 1000 mm, used** | Retro telco lab | 1 | 400 | 400 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=42U+Serverschrank+800x1000) |  |
+| Q2 | **PDU G, metered, 16 A, on its own grid circuit** | No battery: rack 3 goes off with the grid | 1 | 100 | 100 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=metered+PDU+16A) | Rack 3 |
+| Q3 | **Hybrid PBX, Panasonic KX-TDA200 class, used** | 16+ analog extensions (check pulse dialling for rotary phones), door phone port, E1/PRI card to the exchange | 1 | 450 | 450 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=Panasonic+KX-TDA200) | Rack 3 |
+| Q4 | **DSLAM: Huawei SmartAX MA5616 with a 32-port VDSL2 board (built-in splitters)** | Phone in on the PSTN side, phone plus VDSL2 out on one pair. 2U, GE uplink | 1 | 400 | 400 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=Huawei+MA5616) | Rack 3 |
+| Q5 | **VDSL2 modems, used (FRITZ!Box 7490 class)** | One per room. PPPoE to the lab ISP | 8 | 40 | 320 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=FRITZ!Box+7490) |  |
+| Q6 | **VDSL splitters for the rooms** | Phone and modem on one wall jack | 8 | 6 | 48 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=VDSL+splitter) |  |
+| Q7 | **Cisco 7206VXR with NPE-G2** | The lab ISP’s BRAS: PPPoE server for the VDSL modems | 1 | 350 | 350 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=Cisco+7206VXR+NPE-G2) | Rack 3 |
+| Q8 | **Cisco 2811 with FXS/FXO voice cards and serial WICs** | Routing and WAN labs, analog voice gateway experiments | 2 | 150 | 300 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=Cisco+2811) | Rack 3 |
+| Q9 | **Cisco 2511 access server and octal cable** | Serial consoles for every router, the Sun and the DSLAM | 1 | 150 | 150 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=Cisco+2511) | Rack 3 |
+| Q10 | **Cisco Catalyst 3560-24PS** | Lab switch, uplink to switch B on VLAN 200, 201 and 202 | 1 | 80 | 80 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=Catalyst+3560-24PS) | Rack 3 |
+| Q11 | **Juniper SRX240** | Junos next to IOS for the routing labs | 1 | 120 | 120 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=Juniper+SRX240) | Rack 3 |
+| Q12 | **Asterisk exchange: 1U server with an E1 card and an analog card** | Plays the phone company: numbers, dial tone towards the PBX, speaking clock, echo test | 1 | 450 | 450 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=E1+PRI+card+Asterisk) | Rack 3 |
+| Q13 | **U.S. Robotics Courier 56K modem** | Dial-up to the BBS over the PBX | 2 | 120 | 240 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=USRobotics+Courier+56K) |  |
+| Q14 | **Minisforum MS-R1, 64 GB, no SSD** | CIX P1: 12 Arm cores (8× Cortex-A720, 4× A520), 64 GB LPDDR5 with ECC, 2× 10GbE, UEFI. The Arm lab Kubernetes cluster. Launched in November 2025 from $504 with 32 GB<br>*Price check: 64 GB without SSD was $556 at Newegg; Minisforum lists $504 for 32 GB. Add import VAT* | 4 | 700 | 2,800 | checked | [Minisforum](https://store.minisforum.com/products/minisforum-ms-r1-workstation) | Rack 3 |
+| Q15 | **M.2 2280 NVMe SSD, 2 TB** | One per MS-R1: the OS, local volumes and the image cache<br>*Price check: 2 TB NVMe drives cost €280–360 in EU shops in 2026 (Samsung 990 EVO Plus)* | 4 | 300 | 1,200 | checked | [Caseking](https://www.caseking.de/en/samsung-990-evo-plus-nvme-2.0-ssd-pcie-4.0-x4-5.0-x2-typ-2280-2-tb/SSSS-205.html) | Rack 3 |
+| Q16 | **MikroTik CRS312-4C+8XG-RM, the lab 10G switch** | 8× 10GBASE-T for the MS-R1s and the uplink, 4 SFP+ combo ports for the RISC-V boards. VLAN 202<br>*Price check: EU shops €525–665* | 1 | 600 | 600 | checked | [Skroutz search](https://www.skroutz.gr/search?keyphrase=CRS312-4C%252B8XG-RM) | Rack 3 |
+| Q17 | **Sun Fire V240 (SPARC), used** | Solaris 10 or OpenBSD, LOM console on the 2511 | 1 | 200 | 200 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=Sun+Fire+V240) | Rack 3 |
+| Q18 | **Retro PC in a 4U case: Pentium III, ISA slots, Sound Blaster** | DOS and Windows 98, dials the BBS with a Courier | 1 | 350 | 350 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=Pentium+III+ISA+PC) | Rack 3 |
+| Q19 | **PiDP-11 and PiDP-10 replica kits, with Raspberry Pis** | Blinkenlights front panels for PDP-11 and PDP-10 emulation | 1 | 650 | 650 | estimate | [Obsolescence Guaranteed](https://www.tindie.com/stores/obso/) | Rack 3 |
+| Q20 | **1U rack console: LCD, keyboard, 8-port KVM** | Local screen for the Sun, the PC and the exchange | 1 | 300 | 300 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=1U+rack+console+KVM) | Rack 3 |
+| Q21 | **DEC VT220 terminal** | On the desk next to rack 3, wired to the 2511 | 1 | 250 | 250 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=DEC+VT220) |  |
+| Q22 | **Telephones: rotary, touch-tone, fax, door phone, a payphone** | Used lot | 1 | 400 | 400 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=W%C3%A4hlscheibentelefon) |  |
+| Q23 | **19" LSA-Plus MDF panel, insertion tool, jumper wire** | Where every house pair lands and gets cross-connected | 1 | 150 | 150 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=LSA-Plus+19+Zoll) | Rack 3 |
+| Q24 | **House phone wiring: Cat6 to 8 rooms, phone wall jacks** | Two pairs per room used: an analog line, and a phone + VDSL line | 1 | 300 | 300 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=cat6+cable+305m) |  |
+| Q25 | **Rack shelves, 3U** | Replicas, modems and the BBS Pi | 1 | 60 | 60 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=rack+shelf+19) | Rack 3 |
+| Q26 | **Arm server, 1U: ASRock Rack 1U10E-ALTRA/1L2T with an Ampere Altra Max M128-30** | 128 Arm Neoverse N1 cores at 3.0 GHz, 10 NVMe bays, 2× 10GBASE-T, BMC. Talos arm64 worker in the test cluster<br>*Price check: The barebone is $2,069–3,199 in shops; the Altra Max CPU comes on top* | 1 | 4,200 | 4,200 | checked | [Saitech](https://esaitech.com/products/asrock-1u10e-altra-1l2t-1u-128-core-barebone-server) | Rack 3 |
+| Q27 | **DDR4-3200 32 GB ECC RDIMM** | 8 for the Arm server, one per channel = 256 GB<br>*Price check: Used 32 GB DDR4 RDIMMs sold for about $100–150 in 2026* | 8 | 120 | 960 | checked | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=32GB+DDR4+3200+RDIMM) | Rack 3 |
+| Q28 | **1.92 TB U.2 NVMe SSD** | 2 for the Arm server: Talos system disk and local scratch for builds<br>*Price check: Enterprise SSDs rose with NAND prices in 2026* | 2 | 250 | 500 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=1.92TB+U.2+NVMe) | Rack 3 |
+| Q29 | **Milk-V Jupiter 2, 32 GB, with case and USB-C power supply** | SpacemiT K3: 8 RVA23 RISC-V cores, 10G SFP+ and 1 GbE. Ubuntu 26.04 and k0s: the RISC-V lab cluster. Sold out often; buy when listed<br>*Price check: The 32 GB board is $575 at Arace; the case and the USB-C supply come on top* | 4 | 620 | 2,480 | checked | [Milk-V](https://milkv.io/jupiter2) | Rack 3 |
+| Q30 | **10GBASE-T SFP+ module** | 4 on switch B through patch panel D: 2 for the Arm server, 2 for the lab 10G switch uplink | 4 | 50 | 200 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=10GBASE-T+SFP%252B) | Rack 3 |
+| Q31 | **Rack shelf, 2U, vented** | One for the four RISC-V boards, one for the lab subscriber modems and routers | 2 | 50 | 100 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=rack+shelf+2U) | Rack 3 |
+| Q33 | **Grandstream HT813 FXS/FXO gateway** | One per OTE line: the FXO port goes into the OTE router’s phone port and registers to the exchange as a SIP trunk. Lifeline relay for 112 on power loss | 2 | 75 | 150 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=Grandstream+HT813) |  |
+| Q32 | **M.2 2280 NVMe SSD, 1 TB** | One per RISC-V board: local volumes and the image cache for the k0s cluster<br>*Price check: 1 TB NVMe prices moved between about €85 and €200 during 2026* | 4 | 150 | 600 | checked | [Bechtle](https://bechtle.com/de-en/finder/product-family/samsung-990-evo-plus-ssd--5960--f) | Rack 3 |
+| Q34 | **Dual rack mount, 2U, for two MS-01 / MS-R1** | Holds two MS-R1s side by side (same 196 × 189 × 48 mm chassis as the MS-01), with a rear bracket for the power bricks. Injection-moulded or 3D-printed | 2 | 90 | 180 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=MS-01+rack+mount) | Rack 3 |
+| Q35 | **SFP+ DAC cable, 1 m** | The RISC-V boards’ 10G SFP+ ports to the lab switch | 4 | 20 | 80 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=SFP%252B+DAC+1m) | Rack 3 |
+| Q36 | **DrayTek Vigor 167 VDSL2 modem** | Two lab subscriber lines from the DSLAM. Bridge mode: the router behind it dials PPPoE to the 7206. The UK model comes set for VLAN 101; change the tag to match the DSLAM | 2 | 130 | 260 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=DrayTek+Vigor+167) | Rack 3 |
+| Q37 | **NanoPi R76S, 4 GB, metal case** | RK3576, 2× 2.5GbE, OpenWrt. Two are the subscriber routers behind the modems, one is the lab ISP’s speed-test and looking-glass server on VLAN 201 | 3 | 130 | 390 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=NanoPi+R76S) | Rack 3 |
 
 ## Power
 
-Subtotal € 83,810
+Subtotal € 70,460
 
-| Ref | Item | Spec | Qty | Unit € | Line € | Status | Where |
-| --- | --- | --- | ---: | ---: | ---: | --- | --- |
-| P1 | **Eaton 9PX rack UPS, 6 kVA class (online, 3U)** | Two units: UPS A on L1, UPS B on L2 (option B). Each carries the 4.8 kW peak alone. Internal battery only; it bridges the inverter switchover | 2 | 1,800 | 3,600 | estimate |  |
-| P2 | **Metered rack PDU, 32 A single-phase, C13/C19** | PDU A on UPS A, PDU B on UPS B. 32 A because one feed carries the whole load when the other fails | 2 | 150 | 300 | estimate | Rack 1 |
-| P3 | **42U server rack, 600 × 1000 mm** | Example class, used | 1 | 400 | 400 | estimate |  |
-| P4 | **Blanking panels, brush strips, cable management** | Kit | 1 | 60 | 60 | estimate |  |
-| P5 | **Manual bypass switch, 4-pole, 32 A** | Feeds both UPS units from the grid while the inverter is serviced. Replaces the ATS: the inverter has a generator port | 1 | 250 | 250 | estimate |  |
-| P6 | **Diesel generator 10 kVA, standby, electric start, auto-start controller** | Last resort. Wired to the inverter generator port; the inverter starts it by relay. About 3.3 kVA per phase | 1 | 2,500 | 2,500 | estimate |  |
-| P7 | **LiFePO4 battery 48 V, 10 kWh (2× 5.12 kWh modules)** | Connects to the hybrid inverter battery port. Not the UPS battery: the Eaton 9PX uses 240 V DC modules | 1 | 2,200 | 2,200 | estimate |  |
-| P8 | **Hybrid inverter 12 kW, 3-phase, 48 V battery** | Deye SUN-12K-SG04LP3 class: up to 50% of rating on one phase, generator port, 2 MPPT. No export to the grid | 1 | 2,300 | 2,300 | estimate |  |
-| P9 | **PV panels 450 W** | 30 panels = 13.5 kWp. About 65 m² of roof; check against the 200 m² terrace | 30 | 70 | 2,100 | estimate |  |
-| P10 | **PV mounting, DC cabling, combiner, surge protection** | Kit | 1 | 1,500 | 1,500 | estimate |  |
-| P11 | **3-phase main distribution board with breakers and surge protection** | Feeds the hybrid inverter and the bypass switch | 1 | 600 | 600 | estimate |  |
-| P12 | **Air conditioner, 10 kW cooling (split or ducted)** | Room cooling for rack 1, rack 3 and the house gear: about 7 kW of peak heat. One unit carries it; the second is the spare. Rack 2 has its own in-row coolers (P13) | 2 | 2,500 | 5,000 | estimate |  |
-| P13 | **In-row cooler, about 25 kW, DX with outdoor condenser** | Rack 2 makes up to about 34 kW of heat with both B300 servers flat out, 41 kW with a 20% margin. Two coolers carry it; the third is the spare. Get a quote for the exact model | 3 | 20,000 | 60,000 | get quotes |  |
-| P14 | **Hot-aisle containment for rack 2 and the coolers** | Doors and roof panels so the 34 kW of hot air goes back to the coolers, not into the room | 1 | 3,000 | 3,000 | estimate |  |
+| Ref | Item | Spec | Qty | Unit € | Line € | Status | Buy | Where |
+| --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
+| P1 | **Eaton 9PX rack UPS, 6 kVA class (online, 3U)** | Two units: UPS A on L1, UPS B on L2 (option B). Each carries the 4.8 kW peak alone. Internal battery only; it bridges the inverter switchover<br>*Price check: Eaton 9PX 6000i RT3U Netpack (9PX6KIRTN, 6 kVA / 5.4 kW, network card): about €6,535 in an EU shop, $4,830–6,520 in the US. Used units with new batteries cost much less* | 2 | 5,000 | 10,000 | checked | [Arvutitark (EU shop)](https://arvutitark.ee/en/accessories/ups/ups-9px-6000i-rt3u-netpack-9px6kirtn-1033254) |  |
+| P2 | **Metered rack PDU, 32 A single-phase, C13/C19** | PDU A on UPS A, PDU B on UPS B. 32 A because one feed carries the whole load when the other fails | 2 | 150 | 300 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=metered+PDU+32A+C13+C19) | Rack 1 |
+| P3 | **42U server rack, 600 × 1000 mm** | Example class, used | 1 | 400 | 400 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=42U+Serverschrank+600x1000) |  |
+| P4 | **Blanking panels, brush strips, cable management** | Kit | 1 | 60 | 60 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=blanking+panel+19) |  |
+| P5 | **Manual bypass switch, 4-pole, 32 A** | Feeds both UPS units from the grid while the inverter is serviced. Replaces the ATS: the inverter has a generator port | 1 | 250 | 250 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=Umschalter+4-polig+32A+manuell) |  |
+| P6 | **Diesel generator 10 kVA, standby, electric start, auto-start controller** | Last resort. Wired to the inverter generator port; the inverter starts it by relay. About 3.3 kVA per phase<br>*Price check: A three-phase, super-silent 10 kVA diesel for stationary use with electric start is about €7,800 (K&W MP-10); single-phase 10 kVA sets are €6,500+ before VAT. Open-frame units are cheaper but loud* | 1 | 7,500 | 7,500 | checked | [SEV Stromerzeuger](https://sev-stromerzeuger.com/en/products/emergency-generator-k-w-mp-10) |  |
+| P7 | **LiFePO4 battery 48 V, 10 kWh (2× 5.12 kWh modules)** | Connects to the hybrid inverter battery port. Not the UPS battery: the Eaton 9PX uses 240 V DC modules<br>*Price check: Two Pylontech US5000 (9.6 kWh) with the inverter cables: about €1,733 with VAT. 5.12 kWh modules cost about the same per kWh* | 1 | 1,800 | 1,800 | checked | [Offgridtec](https://www.offgridtec.com/en/pylontech-2x-us5000-lifepo4-battery-9.6kwh-with-inverter-connection-cable-set.html) |  |
+| P8 | **Hybrid inverter 12 kW, 3-phase, 48 V battery** | Deye SUN-12K-SG04LP3 class: up to 50% of rating on one phase, generator port, 2 MPPT. No export to the grid<br>*Price check: Deye SUN-12K-SG04LP3-EU: €2,163–2,249 with VAT at EU shops* | 1 | 2,250 | 2,250 | checked | [Panpower](https://panpower.eu/en/inverters/6815-deye-sun-12k-sg04lp3-eu-12kw.html) |  |
+| P9 | **PV panels 450 W** | 30 panels = 13.5 kWp. About 65 m² of roof; check against the 200 m² terrace<br>*Price check: Wholesale 450–460 W panels are €85–110 each before VAT; TOPCon averaged €0.114/Wp in Europe in September 2026* | 30 | 90 | 2,700 | checked | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CF%86%CF%89%CF%84%CE%BF%CE%B2%CE%BF%CE%BB%CF%84%CE%B1%CF%8A%CE%BA%CF%8C+%CF%80%CE%AC%CE%BD%CE%B5%CE%BB+450W) |  |
+| P10 | **PV mounting, DC cabling, combiner, surge protection** | Kit | 1 | 1,500 | 1,500 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CE%B2%CE%AC%CF%83%CE%B7+%CF%86%CF%89%CF%84%CE%BF%CE%B2%CE%BF%CE%BB%CF%84%CE%B1%CF%8A%CE%BA%CF%8E%CE%BD) |  |
+| P11 | **3-phase main distribution board with breakers and surge protection** | Feeds the hybrid inverter and the bypass switch | 1 | 600 | 600 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CF%80%CE%AF%CE%BD%CE%B1%CE%BA%CE%B1%CF%82+%CE%B4%CE%B9%CE%B1%CE%BD%CE%BF%CE%BC%CE%AE%CF%82+%CF%84%CF%81%CE%B9%CF%86%CE%B1%CF%83%CE%B9%CE%BA%CF%8C%CF%82) |  |
+| P15 | **Ducted air conditioner set, 14 kW class, three-phase: Daikin FBA140A + RZASG140MY1 (Sky Air Advance)** | Cools the server room through the drywall partition (Room page): about 44 kW of peak heat, most of it rack 2. Five carry it on a 40 °C day; the sixth is the spare. Indoor 245 × 1,400 × 800 mm above the hot-side false ceiling, outdoor 990 × 940 × 320 mm. Duty rotation and back-up come with the standard remote. French web price<br>*Price check: FBA140A + RZASG140MY1 with the wired remote: €4,908 with VAT* | 6 | 4,900 | 29,400 | checked | [Climaled](https://climaled.fr/climatiseur-gainable-mono-split-daikin-advance-fba140a-rzasg140my1-r32) |  |
+| P16 | **Air conditioner installation by an F-gas certified installer** | Per set: hanging the indoor unit, refrigerant pipes to the outdoor unit, condensate drain or pump, power and control wiring, vacuum, charge and commissioning. The law requires a certified installer for the refrigerant work<br>*Price check: A French installer lists ducted installs above 10 kW at €3,500; Greek labour is usually lower. Get three quotes* | 6 | 1,200 | 7,200 | get quotes | [Clim Planète](https://www.clim-planete.com/3366-climatiseur-gainable-fba140a-rzasg140my1-daikin.html) |  |
+| P17 | **Server room air side: drywall partition, false ceiling, ducts and grilles** | Fire-rated drywall from the floor and the rack tops up to the slab with a 90 cm door to the hot side; false ceiling with a service hatch under each unit; per unit a supply plenum with 4 × 200 mm spigots, flexible ducts, a ceiling diffuser and a return grille with filter; leak and temperature sensors. Sizes on the Room page | 1 | 6,500 | 6,500 | estimate |  |  |
 
 ## Remote sites (parents, friend)
 
-Subtotal € 1,900
+Subtotal € 3,700
 
-| Ref | Item | Spec | Qty | Unit € | Line € | Status | Where |
-| --- | --- | --- | ---: | ---: | ---: | --- | --- |
-| R1 | **NetBird router, x86 mini with 2 NICs** | One at the parents’ site, one at the friend’s. Runs NetBird as a routing peer for the NAS, so backups go peer to peer between the houses, not through Hetzner | 2 | 150 | 300 | estimate |  |
-| R2 | **Backup NAS, 4-bay x86, with 4× 8 TB HDD** | Runs Proxmox Backup Server. Parents receive the backups, friend pulls a sync copy. Not a Ceph member | 2 | 800 | 1,600 | estimate |  |
+| Ref | Item | Spec | Qty | Unit € | Line € | Status | Buy | Where |
+| --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
+| R1 | **NetBird router, x86 mini with 2 NICs** | One at the parents’ site, one at the friend’s. Runs NetBird as a routing peer for the NAS, so backups go peer to peer between the houses, not through Hetzner | 2 | 150 | 300 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=mini+PC+2+LAN) |  |
+| R2 | **Backup NAS, 4-bay x86, with 4× 8 TB HDD** | Runs Proxmox Backup Server. Parents receive the backups, friend pulls a sync copy. Not a Ceph member<br>*Price check: Four 8 TB NAS drives cost €860–1,680 at late-2026 prices; the 4-bay box adds €400–600* | 2 | 1,700 | 3,400 | checked | [MaxMyBuild](https://www.maxmybuild.com/de/storage/hard-drives/seagate-ironwolf-pro/8tb) |  |
 
 ## Side quests: roof, radio and sky
 
-Subtotal € 65,300
+Subtotal € 64,920
 
-| Ref | Item | Spec | Qty | Unit € | Line € | Status | Where |
-| --- | --- | --- | ---: | ---: | ---: | --- | --- |
-| Z1 | **Davis Vantage Pro2 Plus with 24-hour fan-aspirated radiation shield (6263EU)** | Wind, rain, temperature, humidity, pressure, UV and solar radiation, updated every 2.5 seconds. The fan keeps the temperature honest on still, sunny days | 1 | 2,000 | 2,000 | estimate | Side quests |
-| Z2 | **Davis WeatherLink Live** | Local HTTP and UDP API, so WeeWX and Home Assistant read the station with no cloud | 1 | 350 | 350 | estimate | Side quests |
-| Z3 | **Lunatico AAG CloudWatcher** | Cloud, rain and light sensor. The observatory’s safety monitor, with an INDI driver | 1 | 500 | 500 | estimate | Side quests |
-| Z4 | **Unihedron SQM-LE sky quality meter** | Sky darkness over Ethernet, every night, so you can see the light pollution trend | 1 | 300 | 300 | estimate | Side quests |
-| Z5 | **Blitzortung System Blue lightning detector with antennas and GPS** | Joins the community lightning network. Kit, amplifiers, GPS antenna and PoE | 1 | 350 | 350 | estimate | Side quests |
-| Z6 | **Air-quality and radiation sensors** | A Sensor.Community particulate kit and a networked Geiger counter | 1 | 300 | 300 | estimate | Side quests |
-| Z7 | **Weather mast and radio mast, guyed, earthed, with lightning protection** | Weather sensors at least 2 m above the roof; the radio mast as high as the permit allows. An electrician bonds both to the building earth | 1 | 2,500 | 2,500 | estimate | Side quests |
-| Z8 | **Roof cabinet: IP66, PoE switch, fibre, surge arresters, small UPS** | Single-mode fibre down to switch B, so lightning on the masts has no copper path to the racks | 1 | 1,500 | 1,500 | estimate | Side quests |
-| Z9 | **Raspberry Shake RS4D seismograph** | Vertical geophone plus three-axis accelerometer. On the ground-floor slab, away from the servers, ACs and heat pumps | 1 | 800 | 800 | estimate | Side quests |
-| Z10 | **Apache Labs ANAN-G2 HF and 6 m SDR transceiver, 100 W** | OpenHPSDR, runs from open-source software over the network, so the shack works from anywhere through NetBird | 1 | 3,700 | 3,700 | estimate | Side quests |
-| Z11 | **Icom IC-9700 VHF, UHF and 23 cm transceiver** | All-mode for satellites and local repeaters. The one closed box; Hamlib drives it | 1 | 2,000 | 2,000 | estimate | Side quests |
-| Z12 | **HF hexbeam (20–6 m) with rotator** | Light enough for a house roof. Rotator under Hamlib control | 1 | 1,600 | 1,600 | estimate | Side quests |
-| Z13 | **Satellite antennas: crossed Yagis for 2 m and 70 cm on a Yaesu G-5500DC az/el rotator, with preamps** | Shared by the IC-9700 and the SatNOGS station | 1 | 1,800 | 1,800 | estimate | Side quests |
-| Z14 | **Receive antennas: ADS-B 1090 MHz, AIS 162 MHz, QFH 137 MHz, hydrogen-line horn** | Planes, ships, weather satellites and the Milky Way at 1420 MHz | 1 | 900 | 900 | estimate | Side quests |
-| Z15 | **SDR receivers and Raspberry Pi 5 boards with PoE, in the roof cabinet** | Short coax, then network: SatNOGS, ADS-B, AIS, weather satellites, APRS iGate and OpenWebRX+ | 1 | 1,000 | 1,000 | estimate | Side quests |
-| Z16 | **Shack: coax, surge arresters, 13.8 V 50 A supply, 8-port PoE switch, desk** | Low-loss coax from the radio mast to the shack at your desk, outside the server room | 1 | 1,500 | 1,500 | estimate | Side quests |
-| Z17 | **Meshtastic exit node: RAK WisMesh Ethernet MQTT gateway with an outdoor 868 MHz antenna** | Bridges the local mesh to your own MQTT broker. Within EU limits: 27 dBm ERP, 10% airtime | 1 | 200 | 200 | estimate | Side quests |
-| Z18 | **Meshtastic gateways for the parents’ and friend’s houses, plus 4 handheld nodes** | Three local meshes joined over MQTT through NetBird | 1 | 500 | 500 | estimate | Side quests |
-| Z19 | **Outdoor LoRaWAN gateway** | ChirpStack on Kubernetes: long-range sensors for the garden, water tank and mailbox | 1 | 500 | 500 | estimate | Side quests |
-| Z20 | **GNSS base station: u-blox ZED-F9P with a survey antenna** | RTK corrections for the drone and a PPS clock: the house’s stratum 1 time server | 1 | 600 | 600 | estimate | Side quests |
-| Z21 | **NexDome 2.2 m complete observatory** | Dome, ring, walls and door on the flat roof. A structural engineer checks the slab first | 1 | 7,400 | 7,400 | estimate | Side quests |
-| Z22 | **Dome automation: rotation kit, shutter motor kit, Beaver controller** | INDI and ASCOM drivers. Closes on rain, cloud, wind or power loss | 1 | 4,000 | 4,000 | estimate | Side quests |
-| Z23 | **Steel pier, isolated from the dome floor** | Bolted to the roof slab so footsteps do not shake the telescope | 1 | 2,000 | 2,000 | estimate | Side quests |
-| Z24 | **10Micron GM1000 HPS EP mount** | Absolute encoders on both axes: it never loses its position after a power cut, so it never needs homing. 30 kg payload | 1 | 13,000 | 13,000 | estimate | Side quests |
-| Z25 | **130 mm apochromatic refractor with field flattener** | Wide fields under suburban skies, with narrowband filters | 1 | 5,000 | 5,000 | estimate | Side quests |
-| Z26 | **Imaging train: ZWO ASI2600MM Pro, filter wheel, LRGB and narrowband filters, off-axis guider, guide camera, focuser** | Cooled mono camera; Ha, OIII and SII cut through the light pollution | 1 | 5,500 | 5,500 | estimate | Side quests |
-| Z27 | **Observatory electronics: power box, dew heaters, flat panel cover, fanless Linux PC, UPS** | The PC runs the INDI server; the UPS parks the mount and closes the dome on a power cut | 1 | 2,000 | 2,000 | estimate | Side quests |
-| Z28 | **All-sky camera and Global Meteor Network camera** | indi-allsky for the whole sky every night, and an RMS meteor station | 1 | 1,000 | 1,000 | estimate | Side quests |
-| Z29 | **Open-source drone: X500-class frame, Pixhawk 6X with ArduPilot, RTK GNSS, Raspberry Pi 5 companion, gimbal camera** | Every flight-critical part open source. Precision landing from the RTK base | 1 | 2,500 | 2,500 | estimate | Side quests |
-| Z30 | **Drone dock with automatic charging, open API** | Heisha-class dock that takes open-source drones. Price on request. Buy only after HCAA approval | 1 | 0 | 0 | quote | Side quests |
+| Ref | Item | Spec | Qty | Unit € | Line € | Status | Buy | Where |
+| --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
+| Z1 | **Davis Vantage Pro2 Plus with 24-hour fan-aspirated radiation shield (6263EU)** | Wind, rain, temperature, humidity, pressure, UV and solar radiation, updated every 2.5 seconds. The fan keeps the temperature honest on still, sunny days<br>*Price check: Davis 6263 lists at $2,030; the EU 6263EU is sold by Galaxus and others* | 1 | 2,000 | 2,000 | checked | [Galaxus](https://www.galaxus.at/en/s2/product/davis-vantage-pro-2-6263-eu-wireless-weather-station-wind-rain-uv-solar-24h-ventilation-weather-stat-32904411) | Side quests |
+| Z2 | **Davis WeatherLink Live** | Local HTTP and UDP API, so WeeWX and Home Assistant read the station with no cloud | 1 | 350 | 350 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=Davis+WeatherLink+Live) | Side quests |
+| Z3 | **Lunatico AAG CloudWatcher** | Cloud, rain and light sensor. The observatory’s safety monitor, with an INDI driver<br>*Price check: CloudWatcher €389.50–510 depending on cable and options* | 1 | 510 | 510 | checked | [Lunatico EU shop](https://eu.lunaticoastro.com/?p=645) | Side quests |
+| Z4 | **Unihedron SQM-LE sky quality meter** | Sky darkness over Ethernet, every night, so you can see the light pollution trend<br>*Price check: SQM-LE €318 with VAT, plus the $46 weatherproof housing* | 1 | 360 | 360 | checked | [Robtics](https://www.robtics.nl/en/measurement-tools/unihedron-sky-quality-meter-model-le-sqm-le) | Side quests |
+| Z5 | **Blitzortung System Blue lightning detector with antennas and GPS** | Joins the community lightning network. Kit, amplifiers, GPS antenna and PoE | 1 | 350 | 350 | estimate | [Blitzortung](https://www.blitzortung.org/) | Side quests |
+| Z6 | **Air-quality and radiation sensors** | A Sensor.Community particulate kit and a networked Geiger counter | 1 | 300 | 300 | estimate | [Sensor.Community](https://sensor.community/) | Side quests |
+| Z7 | **Weather mast and radio mast, guyed, earthed, with lightning protection** | Weather sensors at least 2 m above the roof; the radio mast as high as the permit allows. An electrician bonds both to the building earth | 1 | 2,500 | 2,500 | estimate |  | Side quests |
+| Z8 | **Roof cabinet: IP66, PoE switch, fibre, surge arresters, small UPS** | Single-mode fibre down to switch B, so lightning on the masts has no copper path to the racks | 1 | 1,500 | 1,500 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CE%B5%CF%81%CE%BC%CE%AC%CF%81%CE%B9%CE%BF+IP66) | Side quests |
+| Z9 | **Raspberry Shake RS4D seismograph** | Vertical geophone plus three-axis accelerometer. On the ground-floor slab, away from the servers, ACs and heat pumps<br>*Price check: RS4D plug-and-play $784.99 with free shipping; hobbyists who share data get $125 off* | 1 | 800 | 800 | checked | [Raspberry Shake shop](https://shop.raspberryshake.org/all-products/) | Side quests |
+| Z10 | **Apache Labs ANAN-G2 HF and 6 m SDR transceiver, 100 W** | OpenHPSDR, runs from open-source software over the network, so the shack works from anywhere through NetBird<br>*Price check: ANAN-G2 100 W without display: $3,645 on sale, $3,995 list; add shipping and import VAT* | 1 | 3,700 | 3,700 | checked | [Apache Labs](https://apache-labs.com/product-detail/anan-g2-hf-6m-100w-ultra-high-performance-sdr-without-lcd-display) | Side quests |
+| Z11 | **Icom IC-9700 VHF, UHF and 23 cm transceiver** | All-mode for satellites and local repeaters. The one closed box; Hamlib drives it<br>*Price check: Icom IC-9700: €1,799–1,979 with VAT at EU dealers* | 1 | 1,850 | 1,850 | checked | [WiMo](https://www.wimo.com/en/ic-9700) | Side quests |
+| Z12 | **HF hexbeam (20–6 m) with rotator** | Light enough for a house roof. Rotator under Hamlib control<br>*Price check: EAntenna HEX6B about $780; a mid-size rotator and controller makes up the rest* | 1 | 1,600 | 1,600 | checked | [WiMo](https://www.wimo.com/de/hexbeam) | Side quests |
+| Z13 | **Satellite antennas: crossed Yagis for 2 m and 70 cm on a Yaesu G-5500DC az/el rotator, with preamps** | Shared by the IC-9700 and the SatNOGS station<br>*Price check: Yaesu G-5500DC €875–990 in EU shops; crossed Yagis and cable make up the rest* | 1 | 1,800 | 1,800 | checked | [Deltron](https://www.deltron.nl/en/products/yaesu-g-5500dc-azimuth-en-elevatie) | Side quests |
+| Z14 | **Receive antennas: ADS-B 1090 MHz, AIS 162 MHz, QFH 137 MHz, hydrogen-line horn** | Planes, ships, weather satellites and the Milky Way at 1420 MHz | 1 | 900 | 900 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=QFH+antenna+137+MHz) | Side quests |
+| Z15 | **SDR receivers and Raspberry Pi 5 boards with PoE, in the roof cabinet** | Short coax, then network: SatNOGS, ADS-B, AIS, weather satellites, APRS iGate and OpenWebRX+ | 1 | 1,000 | 1,000 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=Raspberry+Pi+5) | Side quests |
+| Z16 | **Shack: coax, surge arresters, 13.8 V 50 A supply, 8-port PoE switch, desk** | Low-loss coax from the radio mast to the shack at your desk, outside the server room | 1 | 1,500 | 1,500 | estimate | [WiMo](https://www.wimo.com/en/) | Side quests |
+| Z17 | **Meshtastic exit node: RAK WisMesh Ethernet MQTT gateway with an outdoor 868 MHz antenna** | Bridges the local mesh to your own MQTT broker. Within EU limits: 27 dBm ERP, 10% airtime<br>*Price check: Gateway $43–114 depending on enclosure and PoE; an outdoor antenna and mast clamp make up the rest* | 1 | 200 | 200 | checked | [RAKwireless](https://store.rakwireless.com/products/wismesh-ethernet-gateway) | Side quests |
+| Z18 | **Meshtastic gateways for the parents’ and friend’s houses, plus 4 handheld nodes** | Three local meshes joined over MQTT through NetBird | 1 | 500 | 500 | estimate | [RAKwireless](https://store.rakwireless.com/) | Side quests |
+| Z19 | **Outdoor LoRaWAN gateway** | ChirpStack on Kubernetes: long-range sensors for the garden, water tank and mailbox | 1 | 500 | 500 | estimate | [RAKwireless](https://store.rakwireless.com/) | Side quests |
+| Z20 | **GNSS base station: u-blox ZED-F9P with a survey antenna** | RTK corrections for the drone and a PPS clock: the house’s stratum 1 time server | 1 | 600 | 600 | estimate | [ArduSimple](https://www.ardusimple.com/) | Side quests |
+| Z21 | **NexDome 2.2 m complete observatory** | Dome, ring, walls and door on the flat roof. A structural engineer checks the slab first<br>*Price check: NexDome Complete Observatory 2.2 m: 7,300–8,000 at Astroshop with VAT* | 1 | 7,800 | 7,800 | checked | [Astroshop](https://www.astroshop.eu/instruments/nexdome-complete-observatory-2-2m/p,50355) | Side quests |
+| Z22 | **Dome automation: rotation kit, shutter motor kit, Beaver controller** | INDI and ASCOM drivers. Closes on rain, cloud, wind or power loss<br>*Price check: NexDome rotation kit about 980 and shutter motor kit about 1,710; add the controller* | 1 | 3,500 | 3,500 | checked | [Astroshop](https://www.astroshop.eu/m,EOC/m,NexDome) | Side quests |
+| Z23 | **Steel pier, isolated from the dome floor** | Bolted to the roof slab so footsteps do not shake the telescope | 1 | 2,000 | 2,000 | estimate |  | Side quests |
+| Z24 | **10Micron GM1000 HPS EP mount** | Absolute encoders on both axes: it never loses its position after a power cut, so it never needs homing. 30 kg payload<br>*Price check: GM 1000 HPS EP GoTo: about 13,200–13,500 at Astroshop* | 1 | 13,300 | 13,300 | checked | [Astroshop](https://www.astroshop.eu/mounts-accessories/mounts/equatorial-with-goto/15_55_10_40/m,10-Micron) | Side quests |
+| Z25 | **130 mm apochromatic refractor with field flattener** | Wide fields under suburban skies, with narrowband filters<br>*Price check: Askar 130PHQ, flattener built in: about $4,400–4,650 with VAT* | 1 | 4,500 | 4,500 | checked | [Astroshop](https://www.astroshop.eu/telescopes/askar-apochromatic-refractor-ap-130-1000-130phq-ota/p,77528) | Side quests |
+| Z26 | **Imaging train: ZWO ASI2600MM Pro, filter wheel, LRGB and narrowband filters, off-axis guider, guide camera, focuser** | Cooled mono camera; Ha, OIII and SII cut through the light pollution<br>*Price check: ZWO ASI2600MM Pro alone is €2,579–3,072 in EU shops; the filter wheel and a full LRGB and narrowband set make up the rest* | 1 | 5,500 | 5,500 | checked | [Astroshop](https://www.astroshop.eu/astronomical-cameras/zwo-camera-asi-2600-mm-pro-mono/p,87289) | Side quests |
+| Z27 | **Observatory electronics: power box, dew heaters, flat panel cover, fanless Linux PC, UPS** | The PC runs the INDI server; the UPS parks the mount and closes the dome on a power cut | 1 | 2,000 | 2,000 | estimate | [Astroshop](https://www.astroshop.eu/) | Side quests |
+| Z28 | **All-sky camera and Global Meteor Network camera** | indi-allsky for the whole sky every night, and an RMS meteor station | 1 | 1,000 | 1,000 | estimate | [Global Meteor Network](https://globalmeteornetwork.org/) | Side quests |
+| Z29 | **Open-source drone: X500-class frame, Pixhawk 6X with ArduPilot, RTK GNSS, Raspberry Pi 5 companion, gimbal camera** | Every flight-critical part open source. Precision landing from the RTK base | 1 | 2,500 | 2,500 | estimate | [Holybro](https://holybro.com/) | Side quests |
+| Z30 | **Drone dock with automatic charging, open API** | Heisha-class dock that takes open-source drones. Price on request. Buy only after HCAA approval | 1 | 0 | 0 | quote | [Heisha](https://www.heishatech.com/) | Side quests |
 
 ## Recurring (per month)
 
-Subtotal € 3,278
+Subtotal € 5,181
 
-| Ref | Item | Spec | Qty | Unit € | Line € | Status | Where |
-| --- | --- | --- | ---: | ---: | ---: | --- | --- |
-| Z31 | **Side-quest electricity (estimate)** | Qty = kWh per month: about 0.4 kW on average for the roof cabinet, the observatory, the shack and the sensors × 730 h. Unit = €/kWh | 292 | 0.14 | 41 / mo | estimate | Side quests |
-| H2 | **Hetzner AX41-NVME, HAProxy public ingress and WireGuard endpoint** | Two, sharing the public /29 by keepalived. Each ends one WireGuard tunnel from home, one per OTE line; the vSwitch lets the active one use both. The 10G uplink is line H3 | 2 | 37.3 | 75 / mo | verify 10G |  |
-| NB | **Hetzner AX41-NVME, NetBird self-hosted (family and friends)** | Third Hetzner box. Needs a public name and TLS certificate. Also runs acme-dns for the internal certificates | 1 | 37.3 | 37 / mo | verify 10G |  |
-| H3 | **Hetzner 10G uplink add-on, all three servers** | €43.00 per server per month, excl. VAT. Replaces the 1G uplink. Confirm AX41-NVME can take it. No Robot firewall. 20 TB outgoing included per month, then about €1 per TB | 3 | 43 | 129 / mo | verify eligible |  |
-| FO | **Public /29 subnet on the vSwitch, for the HAProxy VIP** | keepalived moves the VIP by VRRP in seconds. €22.00 excl. VAT per month plus €34.90 setup (Hetzner vSwitch IP prices). A failover IP is €4.20 but moves by API in up to about a minute | 1 | 22 | 22 / mo | estimate |  |
-| L1 | **OTE business lines (3 Gbps down / 1.5 Gbps up)** | 2 lines. Enter your contract price per line | 2 | 0 | 0 / mo | your price |  |
-| X2 | **Cooling electricity (estimate)** | Qty = kWh per month: about 23 kW of average heat ÷ COP 3 × 730 h. Unit = €/kWh | 5624 | 0.14 | 787 / mo | estimate |  |
-| X4 | **GPU servers electricity (estimate)** | Qty = kWh per month with both B300 servers at about half load (14.5 kW). Full load doubles it. A connection above 55 kVA may move you to a business tariff | 10585 | 0.14 | 1,482 / mo | estimate |  |
-| X1 | **Grid electricity without the GPU servers (estimate, before solar)** | Qty = kWh per month: 6.9 kW (rack 1 2.7, house 0.3, rack 2 without GPUs 3.4, rack 3 on about 6 hours a day 0.3, Arm and RISC-V always on 0.2) × 730 h. Unit = €/kWh, set to 0.14 | 5037 | 0.14 | 705 / mo | estimate |  |
+| Ref | Item | Spec | Qty | Unit € | Line € | Status | Buy | Where |
+| --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
+| Z31 | **Side-quest electricity (estimate)** | Qty = kWh per month: about 0.4 kW on average for the roof cabinet, the observatory, the shack and the sensors × 730 h. Unit = €/kWh<br>*Price check: Same tariff as X1* | 292 | 0.22 | 64 / mo | estimate | [GlobalPetrolPrices](https://www.globalpetrolprices.com/Greece/electricity_prices/) | Side quests |
+| H2 | **Hetzner AX42, HAProxy public ingress and WireGuard endpoint** | Two, sharing the public /29 by keepalived. Each ends one WireGuard tunnel from home, one per OTE line; the vSwitch lets the active one use both. The 10G uplink is line H3<br>*Price check: The AX41-NVMe is no longer listed. After the June 2026 price change the AX42 is €97.30 a month excl. VAT and the IPv4 address* | 2 | 97.3 | 195 / mo | verify 10G | [Hetzner](https://www.hetzner.com/dedicated-rootserver/ax42) |  |
+| NB | **Hetzner AX42, NetBird self-hosted (family and friends)** | Third Hetzner box. Needs a public name and TLS certificate. Also runs acme-dns for the internal certificates<br>*Price check: The AX41-NVMe is no longer listed. After the June 2026 price change the AX42 is €97.30 a month excl. VAT and the IPv4 address* | 1 | 97.3 | 97 / mo | verify 10G | [Hetzner](https://www.hetzner.com/dedicated-rootserver/ax42) |  |
+| H3 | **Hetzner 10G uplink add-on, all three servers** | €43.00 per server per month, excl. VAT. Replaces the 1G uplink. Confirm the AX42 can take it. No Robot firewall. 20 TB outgoing included per month, then about €1 per TB<br>*Price check: The add-on is not priced on the AX42 page; confirm the price and that the AX42 can take it in Robot* | 3 | 43 | 129 / mo | verify eligible | [Hetzner](https://www.hetzner.com/dedicated-rootserver/ax42) |  |
+| FO | **Public /29 subnet on the vSwitch, for the HAProxy VIP** | keepalived moves the VIP by VRRP in seconds. €22.00 excl. VAT per month plus €34.90 setup (Hetzner vSwitch IP prices). A failover IP is €4.20 but moves by API in up to about a minute<br>*Price check: Failover /29 subnet: €22.00 a month plus €34.90 setup, excl. VAT* | 1 | 22 | 22 / mo | checked | [Hetzner](https://www.hetzner.com/dedicated-rootserver/ax42) |  |
+| L1 | **OTE business lines (3 Gbps down / 1.5 Gbps up)** | 2 lines. Enter your contract price per line | 2 | 0 | 0 / mo | your price | [Cosmote](https://www.cosmote.gr/) |  |
+| X2 | **Cooling electricity (estimate)** | Qty = kWh per month: about 23 kW of average heat ÷ COP 3 × 730 h. Unit = €/kWh<br>*Price check: Same tariff as X1* | 5624 | 0.22 | 1,237 / mo | estimate | [GlobalPetrolPrices](https://www.globalpetrolprices.com/Greece/electricity_prices/) |  |
+| X4 | **GPU servers electricity (estimate)** | Qty = kWh per month with both B300 servers at about half load (14.5 kW). Full load doubles it. A connection above 55 kVA may move you to a business tariff<br>*Price check: Same tariff as X1* | 10585 | 0.22 | 2,329 / mo | estimate | [GlobalPetrolPrices](https://www.globalpetrolprices.com/Greece/electricity_prices/) |  |
+| X1 | **Grid electricity without the GPU servers (estimate, before solar)** | Qty = kWh per month: 6.9 kW (rack 1 2.7, house 0.3, rack 2 without GPUs 3.4, rack 3 on about 6 hours a day 0.3, Arm and RISC-V always on 0.2) × 730 h. Unit = €/kWh, set to 0.22<br>*Price check: Greek business power averaged about €0.195/kWh all-in at the last update, and November 2026 tariffs rose with wholesale prices (Heron Basic Business S: €0.274/kWh for energy alone). Put your own bill price here* | 5037 | 0.22 | 1,108 / mo | estimate | [GlobalPetrolPrices](https://www.globalpetrolprices.com/Greece/electricity_prices/) |  |
 
 ## Optional (set qty to include)
 
 Subtotal € 0
 
-| Ref | Item | Spec | Qty | Unit € | Line € | Status | Where |
-| --- | --- | --- | ---: | ---: | ---: | --- | --- |
-| O1 | **LTO-9 tape drive (optional tape tier)** | Set qty 1 to include | 0 | 2,500 | 0 | optional |  |
-| O2 | **Raspberry Pi 4 as a third-site vote** | Not needed for one 5-node cluster on one site | 0 | 80 | 0 | optional |  |
-| O3 | **VyOS vRouter inside Hetzner (only if you need segmentation)** | Runs as a VM on existing boxes. If you add it, use two units with VRRP | 0 | 0 | 0 | optional |  |
+| Ref | Item | Spec | Qty | Unit € | Line € | Status | Buy | Where |
+| --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
+| O1 | **LTO-9 tape drive (optional tape tier)** | Set qty 1 to include | 0 | 2,500 | 0 | optional | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=LTO-9+drive) |  |
+| O2 | **Raspberry Pi 4 as a third-site vote** | Not needed for one 5-node cluster on one site | 0 | 80 | 0 | optional | [Skroutz search](https://www.skroutz.gr/search?keyphrase=Raspberry+Pi+4) |  |
+| O3 | **VyOS vRouter inside Hetzner (only if you need segmentation)** | Runs as a VM on existing boxes. If you add it, use two units with VRRP | 0 | 0 | 0 | optional | [VyOS](https://vyos.io/) |  |
 
 Electricity is priced before solar. Enter your tariff in the unit cell. Hetzner and OTE lines are estimates or your contract price. The LiFePO4 pack (P7) is the inverter battery; each UPS keeps its own internal battery. Copy as CSV puts the table on your clipboard for a spreadsheet.

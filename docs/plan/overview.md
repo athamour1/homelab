@@ -4,28 +4,24 @@
 
 | Figure | Value | Detail |
 | --- | --- | --- |
-| One-time (estimate) | € 1,275,444 |  |
-| Recurring per month (estimate) | € 3,278 / mo |  |
-| RAM, racks 1 and 2 | 22.4 TB | Production 7.5 TB (6 TB with one node down), test cluster 7.5 TB, GPU servers 6 TB, everything else 1.4 TB |
+| One-time (estimate) | € 1,466,034 |  |
+| Recurring per month (estimate) | € 5,181 / mo |  |
+| RAM, racks 1 and 2 | 11.2 TB | Production 2.5 TB (2 TB with one node down), test cluster 1.25 TB, GPU servers 6 TB, everything else 1.4 TB |
 | GPU memory (VRAM) | 4.66 TB | 16 × B300 with 288 GB HBM3e (4.6 TB), plus 2 × RTX PRO 4000 with 24 GB in the media node |
 | Ceph usable (3× replica) | ~51 TB | 153.6 TB raw SSD. Fill to about 35 TB so Ceph can heal after losing a host |
 | Bulk HDD storage | 1.44 PB raw | 72 × 20 TB in seven RAIDZ2 groups of ten plus two spares: about 1.12 PB usable for media and backups |
 
-## What is on each page
+## What is in each section
 
-- **Bill of materials**: quantities and prices you can edit. Totals update, and the table copies as CSV for a spreadsheet.
-- **Rack**: rack 1 (production), rack 2 (test cluster, two HGX B300 GPU servers, a media node, 1 PB storage) and rack 3 (retro telco lab), each with its facts. Click a device for its specs, or switch to Photos for a to-scale view with real front photos.
-- **Logical network**: the connections you drew (ISP, OPNsense, HAProxy, Proxmox, Ceph and PDM) and the tunnels from Hetzner, plus the family, guest, IoT and CCTV networks with their SSIDs and firewall rules.
-- **Physical network**: seven planes including the house Wi-Fi mesh and CCTV, the switches, a VLAN and address plan, and a cable schedule.
-- **Remote sites**: Hetzner ingress with the WireGuard tunnels home, NetBird to the parents and the friend, and the backups.
-- **Power**: three-phase supply, hybrid inverter with LiFePO4 and solar, two UPS, the diesel generator as the last resort, and calculators for runtime, solar, cooling and phase load.
-- **Specs**: the software stack. Ceph host OS and pools, Proxmox on Ceph, Talos Kubernetes, platform services, the Samba AD directory and how every server and home computer signs in, every app with where it runs (Matrix, mail, the game cache and the other open-source replacements for big-tech services included), the two B300 GPU servers and how to use them, and the 1 PB bulk storage.
-- **Kubernetes**: both Talos clusters and the RISC-V and Arm k0s lab clusters node by node, grouped by the machine each node runs on, with the node pools, the special nodes (GPU, media and Arm) and what happens when a Proxmox node fails.
-- **Encryption**: publicly trusted certificates on every internal web UI through Let’s Encrypt and acme-dns, who renews what, and how every link is encrypted, with the two exceptions.
-- **SIEM**: Security Onion watching the traffic through OPNsense, every log source in the plan and the home computers, with the mirror ports, detections and sizing.
-- **Retro lab**: rack 3 as your own phone company and ISP, analog and VDSL lines to every room, two lab subscriber lines, the dial plan, the toys, and the Arm and RISC-V corner.
-- **Side quests**: the weather station, seismograph, ham shack, satellite and mesh radio, GNSS time, the automated observatory and the drone, with how each reaches the racks and the rules that apply.
-- **Projects**: every setup in the plan as its own project in build order, plus extreme, stupid and «για μαλάκες» ideas that reuse the hardware, with effort, stupidity and extra cost.
+The top row has seven sections; the row under it holds the pages of the open section.
+
+- **Overview**: this page, and **Projects**: every setup in the plan as its own project in build order, plus extreme, stupid and «για μαλάκες» ideas that reuse the hardware, with effort, stupidity and extra cost.
+- **Hardware**: the **Racks**, rack 1 (production), rack 2 (test cluster, two HGX B300 GPU servers, a media node, 1 PB storage) and rack 3 (retro telco lab). Click a device for its specs, switch to Photos for real front photos to scale, or press Side by side to see all three racks in a row as they stand in the room. The **Bill of materials** has every part with a price check and a shop link; quantities and prices are editable, totals update, and it copies as CSV.
+- **Network**: **Logical**, the connections and tunnels plus the family, guest, IoT and CCTV networks with their SSIDs and rules. **Physical**, the planes, switches and the cable schedule. **IPs and ports**, every VLAN, every machine’s IP addresses and which switch port each cable lands on, searchable. **Remote sites**, Hetzner ingress, NetBird to family and friends, and the backups.
+- **Power and room**: **Power**, three-phase supply, inverter, batteries and solar, two UPS, the generator and calculators for runtime, solar, cooling and phase load. **Room**, the glass server room to scale with the ducted air conditioning; drag the units, racks and doors and the checks follow.
+- **Software**: **Services**, the software stack from Ceph and Proxmox to Talos, the platform services, sign-in, every app with where it runs, the GPU servers and the bulk storage. **Kubernetes**, all clusters node by node. **Encryption**, certificates and how every link is encrypted. **SIEM**, Security Onion with its log sources, mirror ports and sizing.
+- **Labs**: the **Retro lab**, rack 3 as your own phone company and ISP with the Arm and RISC-V corner, and the **Side quests**: weather, seismograph, ham shack, satellites and mesh radio, GNSS time, the observatory and the drone.
+- **Pitch**: the whole plan as slides to present it, with speaker notes, spending in phases and the open decisions, then an appendix with one slide per cluster or machine group, from Proxmox and Ceph to the network and its failover, sign-in, backups, power and cooling, the labs and the side quests, and at the end every side quest on its own slide, easiest first, climbing to the extreme, stupid and «για μαλάκες» ideas. The numbers come from the other pages, so they follow the AI switch and the BoM. Press Present, or F, for full screen.
 
 In every diagram the lines route around the boxes. Drag a box and they re-route; hover a box to highlight its lines. Each diagram page ends with a concept check listing what changed and what to confirm.
 
@@ -44,10 +40,10 @@ In every diagram the lines route around the boxes. Drag a box and they re-route;
 - **UPS layout.** The plan now uses two UPS, one per phase (option B). Option A saves one UPS but puts the whole rack on one UPS and one phase. See the power page.
 - **Switch redundancy.** Switch A carries all storage. Pairing both switches with VLT removes that single point of failure. See the physical page.
 - **NetBird.** Self-hosted on a third Hetzner box. Open: which HAProxy frontend family and friends can reach.
-- **10G uplink on Hetzner.** The add-on costs €43 per server per month, excl. VAT. Confirm AX41-NVME can take it in Robot before ordering.
-- **GPU purchase.** Two HGX B300 servers at about €450,000 each are roughly three quarters of the whole plan; 2026 reports put a configured server at $400,000 to 550,000. Get quotes. The BoM quantity is editable, so you can start with one.
+- **10G uplink on Hetzner.** The add-on costs €43 per server per month, excl. VAT. Confirm the AX42 can take it in Robot before ordering.
+- **GPU purchase.** Two HGX B300 servers at about €550,000 each are roughly three quarters of the whole plan; 2026 configurator and reseller prices put a configured server at $551,000 to 600,000. Get quotes. The BoM quantity is editable, so you can start with one.
 - **Grid connection.** At full load the site draws about 56 kW. Ask ΔΕΔΔΗΕ for a No 5 (85 kVA) connection before buying the GPU servers; No 4 is 55 kVA, too small.
-- **Floor and cooling for rack 2.** About 800 kg and up to 34 kW of heat in one rack. Ask a structural engineer about the floor, and get quotes for the in-row coolers.
+- **Floor and cooling for rack 2.** About 800 kg and up to 34 kW of heat in one rack. Ask a structural engineer about the floor, and get installer quotes for the six ducted units on the Room page.
 - **Camera and access point count.** The BoM assumes 8 cameras and 4 access points. Set your numbers on the BoM page.
 - **Solar sizing.** The 13.5 kWp figure and the yield per kWp are estimates. Check them before buying.
 

@@ -45,7 +45,7 @@ The plan's [calculators](../plan/power.md) size the battery runtime, solar, cool
 
 - **Grid connection:** about 56 kW at full load. Apply to ΔΕΔΔΗΕ for a **No 5** (85 kVA) connection; No 4 (55 kVA) is too small.
 - **Circuits:** PDUs E and F for the B300 servers are three-phase 63 A, each on its own grid circuit.
-- **Cooling** for up to about 34 kW in rack 2 alone, and a **structural engineer** for the floor.
+- **Cooling** for up to about 34 kW in rack 2 alone (six ducted units, [Room page](../plan/server-room.md)), and a **structural engineer** for the floor.
 
 ## Drills
 
