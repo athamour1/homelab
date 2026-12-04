@@ -7,7 +7,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { drawSiem, drawK8s, drawCctv, CCTV_FEEDS } from './room3d-dash.js';
+import { drawSiem, drawK8s, drawCctv, drawColdAisle, drawHotAisle, CCTV_FEEDS } from './room3d-dash.js';
 import { makeRoomSound } from './room3d-sound.js';
 
 const U = 0.04445, MOUNT = 0.4826, TOP = 0.08, BASE = 0.053, RH = TOP + 42 * U + BASE; // a 42U cabinet, 2.0 m tall
@@ -518,6 +518,16 @@ export async function mount(host, ui) {
       // the cable trunking down to the floor
       box(0.08, 0.85, 0.12, encl, RW - 0.04, 0.425, zc);
       keep.extraSolids.push({ box: true, x0: RW - 0.17, x1: RW, z0: zc - 0.3, z1: zc + 0.3, y0: 0, y1: 1.85, exits: ['x0'] });
+    }
+
+    // ---------- a 32" monitor in each aisle: on the cold aisle's left wall, and on the hot side's back wall ----------
+    // the cold one shows the inlet temperatures and every rack's units in their LED colours; the hot one the exhaust and the power
+    {
+      const bez = mat(0x0b0b0c, 0.3, 0.4), arm = mat(0x2a2b2e, 0.5, 0.5), SWm = 0.708, SHm = 0.398;
+      const screenOf = () => { const c = document.createElement('canvas'); c.width = 1280; c.height = 720; return { c, t: tex(c) }; };
+      const face = (b, x, y, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(SWm, SHm), new THREE.MeshBasicMaterial({ map: b.t, toneMapped: false, color: 0xe2e6ea })); m.position.set(x, y, z); m.rotation.y = ry; sc.add(m); };
+      keep.coldMon = screenOf(); { const z = PZ / 2, y = 1.72; box(0.03, SHm + 0.018, SWm + 0.018, bez, 0.05, y, z); box(0.035, 0.12, 0.12, arm, 0.018, y, z); face(keep.coldMon, 0.0655, y, z, Math.PI / 2); }
+      keep.hotMon = screenOf(); { const x = RX0 + 1.2, y = 1.7; box(SWm + 0.018, SHm + 0.018, 0.03, bez, x, y, BZ + 0.05); box(0.12, 0.12, 0.035, arm, x, y, BZ + 0.018); face(keep.hotMon, x, y, BZ + 0.0655, 0); }
     }
 
     // ---------- the TV wall outside the glass, left of the glass door: four 55" TVs in a 2 × 2 grid ----------
@@ -1310,6 +1320,10 @@ export async function mount(host, ui) {
     const s = snapshot();
     drawSiem(built.siem.c, s); built.siem.t.needsUpdate = true;
     drawK8s(built.k8s.c, s, typeof AI_ON !== 'undefined' && !!AI_ON); built.k8s.t.needsUpdate = true;
+    const racks = plan ? plan.racks.map(r => ({ id: r.id, name: r.label.split(' · ')[0], units: typeof RACK_U !== 'undefined' ? RACK_U : 42,
+      devices: r.devices.filter(d => d.kind !== 'blank').map(d => ({ id: d.id, u: d.u, h: d.h || 1, kind: d.kind, name: d.name || '' })) })) : [];
+    if (built.coldMon) { drawColdAisle(built.coldMon.c, s, racks, doorState.glass.o > 0.05 || doorState.hot.o > 0.05); built.coldMon.t.needsUpdate = true; }
+    if (built.hotMon) { drawHotAisle(built.hotMon.c, s, racks, typeof AI_ON !== 'undefined' && !!AI_ON); built.hotMon.t.needsUpdate = true; }
   }
   // the CCTV: each camera renders the scene into its feed, leaving out the feeds themselves and the floor's reflection
   function cctvTick() {

@@ -227,3 +227,87 @@ export function drawCctv(c, now = Date.now()) {
     g.fillStyle = rec ? K.red : K.mute; g.fillText('REC', x + w - 12 - tw - 12, y + 24); g.textAlign = 'left';
   });
 }
+
+// ---------- the aisle monitors: one on the cold aisle's side wall, one on the hot side's back wall ----------
+const RK = { ok: '#3d8eff', warn: '#ff8833', fault: '#f2495c' };
+const aisle = { hot: [], kw: [], last: 0 };
+// a rough share of the room's power for each device: GPU servers far above the rest, then servers, then the network
+const weight = d => (d.kind === 'patch' ? 0 : /HGX|B300|B200|H200|H100|GPU/i.test(d.name) ? 12 * d.h : d.kind === 'server' ? 1.2 * d.h : /switch|router|firewall|net/i.test(d.kind) ? 0.35 * d.h : 0.5 * d.h);
+const rackState = (r, s) => { const is = s.issues.filter(i => i.rack === r.id); return { is, worst: is.some(i => i.level === 'fault') ? 'fault' : is.length ? 'warn' : 'ok' }; };
+// cold aisle: inlet temperatures, cooling, and every rack's units in their LED colours
+export function drawColdAisle(c, s, racks, doorOpen) {
+  const g = c.getContext('2d'), W = c.width, H = c.height, t = Date.now() / 1000;
+  head(g, W, H, 'Cold aisle  /  inlet and racks', `refresh 2s   ·   ${clock()}`);
+  const sw = (W - 32 - 4 * 12) / 5, rh = 45 + 2 * Math.sin(t / 53);
+  [['Inlet (average)', s.cold.toFixed(1) + ' °C', s.cold > 27 ? K.red : s.cold > 25 ? K.orange : K.blue],
+   ['Humidity', Math.round(rh) + ' % RH', K.blue], ['Cooling', '2 / 2 running', K.green, true],
+   ['Containment', doorOpen ? 'Door open' : 'Closed', doorOpen ? K.orange : K.green, true],
+   ['Racks', s.worst === 'ok' ? 'All OK' : s.worst === 'warn' ? 'Warning' : 'Fault', RK[s.worst], true]]
+    .forEach(([ti, v, col, fill], i) => stat(g, 16 + i * (sw + 12), 56, sw, 94, ti, v, col, fill));
+  const n = Math.max(1, racks.length), pw = (W - 32 - (n - 1) * 12) / n, py = 162, ph = H - py - 16;
+  racks.forEach((r, k) => {
+    const x = 16 + k * (pw + 12), { is, worst } = rackState(r, s);
+    panel(g, x, py, pw, ph, r.name);
+    g.fillStyle = RK[worst]; g.beginPath(); g.arc(x + pw - 20, py + 19, 7, 0, 7); g.fill();
+    // the units, bottom to top, coloured like the LED strip on the rack's left rail
+    const sx = x + 16, sy0 = py + 40, sh = ph - 56, cell = sh / r.units, lv = new Map(is.map(i => [i.id, i.level]));
+    g.fillStyle = '#0d0f12'; g.fillRect(sx - 3, sy0 - 3, 30, sh + 6);
+    r.devices.forEach(d => { const col = d.kind === 'patch' ? '#3a3f47' : RK[lv.get(d.id) || 'ok']; g.fillStyle = col; g.fillRect(sx, sy0 + sh - (d.u - 1 + d.h) * cell + 1, 24, d.h * cell - 2); });
+    g.fillStyle = K.mute; g.font = F(11); g.fillText(`U${r.units}`, sx + 32, sy0 + 8); g.fillText('U1', sx + 32, sy0 + sh);
+    // inlet sensors: top, middle and bottom of the door
+    const tx = sx + 76; g.font = F(13); g.fillStyle = K.mute; g.fillText('Inlet', tx, py + 52);
+    [['Top', 0.7], ['Middle', 0.3], ['Bottom', -0.2]].forEach(([l, off], j) => {
+      const v = s.cold + off + 0.15 * Math.sin(t / 17 + k + j), y = py + 80 + j * 32, col = v > 27 ? K.red : v > 25 ? K.orange : K.green;
+      g.fillStyle = K.txt; g.font = F(15); g.fillText(l, tx, y); g.fillStyle = col; g.font = F(17, 500); g.textAlign = 'right'; g.fillText(v.toFixed(1) + ' °C', x + pw - 14, y); g.textAlign = 'left';
+    });
+    const used = r.devices.filter(d => d.kind !== 'patch').length; g.fillStyle = K.mute; g.font = F(13); g.fillText(`${used} devices · ${is.length ? is.length + ' need a look' : 'all OK'}`, tx, py + 196);
+    is.slice(0, 7).forEach((i, j) => {
+      const y = py + 228 + j * 40; g.fillStyle = '#20242a'; g.fillRect(tx - 6, y - 18, x + pw - tx - 8, 34);
+      g.fillStyle = RK[i.level]; g.fillRect(tx - 6, y - 18, 4, 34);
+      g.fillStyle = K.txt; g.font = F(13, 500); const nm = `U${i.u} ${i.name}`; g.fillText(nm.length > 30 ? nm.slice(0, 29) + '…' : nm, tx + 4, y - 3);
+      g.fillStyle = K.mute; g.font = F(12); g.fillText(i.issue.length > 34 ? i.issue.slice(0, 33) + '…' : i.issue, tx + 4, y + 12);
+    });
+  });
+}
+// hot aisle: exhaust temperatures, power by rack and by phase, and the last few minutes
+export function drawHotAisle(c, s, racks, ai) {
+  const g = c.getContext('2d'), W = c.width, H = c.height, now = Date.now(), t = now / 1000;
+  if (now - aisle.last > 1500) { aisle.last = now; push(aisle.hot, s.hot); push(aisle.kw, s.kw); }
+  head(g, W, H, 'Hot aisle  /  exhaust and power', `refresh 2s   ·   ${clock()}`);
+  const sw = (W - 32 - 4 * 12) / 5, dT = s.hot - s.cold;
+  [['Exhaust (average)', s.hot.toFixed(1) + ' °C', s.hot > 45 ? K.red : s.hot > 40 ? K.orange : K.orange],
+   ['IT power', s.kw.toFixed(1) + ' kW', K.blue], ['ΔT across racks', dT.toFixed(1) + ' K', K.blue],
+   ['UPS A + B', 'Online', K.green, true], ['Heat to remove', (s.kw * 1.04).toFixed(1) + ' kW', K.purple]]
+    .forEach(([ti, v, col, fill], i) => stat(g, 16 + i * (sw + 12), 56, sw, 94, ti, v, col, fill));
+  // power by rack, split over the two feeds, from each rack's share of the load
+  const ws = racks.map(r => r.devices.reduce((a, d) => a + weight(d), 0)), wt = ws.reduce((a, b) => a + b, 0) || 1;
+  const kws = ws.map(w => s.kw * w / wt), py = 162, bw = 420, bh = 300; panel(g, 16, py, bw, bh, 'Power by rack (kW)');
+  const mx = Math.max(1, ...kws) * 1.15;
+  racks.forEach((r, k) => {
+    const y = py + 52 + k * Math.min(80, (bh - 70) / Math.max(1, racks.length)), v = kws[k], { worst } = rackState(r, s), len = (bw - 150) * v / mx;
+    g.fillStyle = K.txt; g.font = F(14); g.fillText(r.name, 30, y + 15);
+    g.fillStyle = K.grid; g.fillRect(110, y, bw - 150, 22); g.fillStyle = K.blue; g.fillRect(110, y, len * 0.52, 22); g.fillStyle = K.purple; g.fillRect(110 + len * 0.52, y, len * 0.48, 22);
+    g.fillStyle = RK[worst]; g.fillRect(110 + len + 2, y, 3, 22);
+    g.textAlign = 'right'; g.fillStyle = K.txt; g.fillText(v.toFixed(1), bw + 2, y + 16); g.textAlign = 'left';
+  });
+  g.font = F(12); [[K.blue, 'Feed A (UPS A)'], [K.purple, 'Feed B (UPS B)']].forEach(([col, l], k) => { const x = 30 + k * 160; g.fillStyle = col; g.fillRect(x, py + bh - 22, 14, 4); g.fillStyle = K.txt; g.fillText(l, x + 20, py + bh - 17); });
+  // the three phases, in amps at 230 V; the GPU servers sit on L3
+  const share = ai ? [0.27, 0.27, 0.46] : [0.4, 0.4, 0.2], amps = share.map(p => s.kw * 1000 * p / 230 + 2 * Math.sin(t / 7));
+  const ph0 = py + bh + 12, phH = H - ph0 - 16; panel(g, 16, ph0, bw, phH, 'Phases (A, of 63 A)');
+  amps.forEach((a, k) => {
+    const y = ph0 + 48 + k * 50, f = Math.max(0, Math.min(1, a / 63)), col = f > 0.85 ? K.red : f > 0.7 ? K.orange : K.green;
+    g.fillStyle = K.txt; g.font = F(14); g.fillText('L' + (k + 1), 30, y + 15); g.fillStyle = K.grid; g.fillRect(70, y, bw - 150, 22); g.fillStyle = col; g.fillRect(70, y, (bw - 150) * f, 22);
+    g.textAlign = 'right'; g.fillStyle = col; g.fillText(a.toFixed(0) + ' A', bw + 2, y + 16); g.textAlign = 'left';
+  });
+  // exhaust by rack, and the last minutes of exhaust and power
+  const rx = 16 + bw + 12, rw = W - rx - 16; panel(g, rx, py, rw, 150, 'Exhaust by rack');
+  const cw = (rw - 24) / Math.max(1, racks.length);
+  racks.forEach((r, k) => {
+    const v = s.hot + (kws[k] / Math.max(0.1, s.kw / Math.max(1, racks.length)) - 1) * 2.5 + 0.2 * Math.sin(t / 11 + k), x = rx + 12 + k * cw, col = v > 45 ? K.red : v > 40 ? K.orange : K.yellow;
+    g.fillStyle = K.mute; g.font = F(14); g.textAlign = 'center'; g.fillText(r.name, x + cw / 2, py + 62);
+    g.fillStyle = col; g.font = F(34, 500); g.fillText(v.toFixed(1) + ' °C', x + cw / 2, py + 112); g.textAlign = 'left';
+  });
+  const cy = py + 162, chH = H - cy - 16, hw = (rw - 12) / 2;
+  chart(g, rx, cy, hw, chH, 'Exhaust (°C)', [{ name: 'Hot aisle', c: K.orange, v: aisle.hot }], '');
+  chart(g, rx + hw + 12, cy, hw, chH, 'IT power (kW)', [{ name: 'kW', c: K.blue, v: aisle.kw }], '');
+}
