@@ -7,6 +7,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { drawSiem, drawK8s, drawCctv, CCTV_FEEDS } from './room3d-dash.js';
 import { makeRoomSound } from './room3d-sound.js';
 
 const U = 0.04445, MOUNT = 0.4826, TOP = 0.08, BASE = 0.053, RH = TOP + 42 * U + BASE; // a 42U cabinet, 2.0 m tall
@@ -199,7 +200,7 @@ export async function mount(host, ui) {
 
     // floors: the cold side with a soft reflection, the hot side plain, the house outside in oak
     const refl = new Reflector(new THREE.PlaneGeometry(RW, COLD), { textureWidth: 1024, textureHeight: 1024, color: 0x5d5e5b });
-    refl.rotation.x = -Math.PI / 2; refl.position.set(RW / 2, 0, PZ / 2); sc.add(refl);
+    refl.rotation.x = -Math.PI / 2; refl.position.set(RW / 2, 0, PZ / 2); sc.add(refl); keep.refl = refl;
     {
       const c = document.createElement('canvas'); c.width = 2048; c.height = 600; const g = c.getContext('2d');
       g.fillStyle = '#7d7e7a'; g.fillRect(0, 0, 2048, 600); noise(g, 2048, 600, .06, 50000);
@@ -234,7 +235,7 @@ export async function mount(host, ui) {
         const lever = mat(0xb8bcc2, 0.25, 1);
         [-1, 1].forEach(sd => { od.add(box(0.03, 0.07, 0.012, lever, 0.78, 1.0, sd * 0.026)); od.add(box(0.12, 0.018, 0.018, lever, 0.73, 1.03, sd * 0.042)); });
         keep.doors.office = { obj: od, apply: o => { od.rotation.y = o * Math.PI / 2; }, hinge: [dL + 0.02, 4.985], len: 0.86, top: DH }; }
-      // a light panel on the wall right of the door (as you face it from the office): it opens the office lights menu
+      // a light panel on the wall left of the door, by its handle (as you face it from the office): it opens the office lights menu
       { const c = document.createElement('canvas'); c.width = 180; c.height = 252; const g = c.getContext('2d');
         g.fillStyle = '#121418'; g.fillRect(0, 0, 180, 252);
         g.fillStyle = '#8d939a'; g.font = '500 17px Ubuntu, sans-serif'; g.textAlign = 'center'; g.fillText('OFFICE', 90, 34);
@@ -245,7 +246,7 @@ export async function mount(host, ui) {
         g.fillStyle = rb; g.fillRect(26, 172, 128, 12);
         g.fillStyle = '#c9ccd1'; g.font = '15px Ubuntu, sans-serif'; g.fillText('Lights · LED', 90, 222);
         const scrT = tex(c), scrM = mat(0xffffff, 0.25, 0.05, { map: scrT, emissive: 0xffffff, emissiveMap: scrT, emissiveIntensity: 0.6 });
-        const px = dL - 0.33, py = 1.25;
+        const px = dR + 0.33, py = 1.25;
         const frame = box(0.112, 0.152, 0.012, mat(0xf3f1ec, 0.5), px, py, 4.994);
         const scr = plane(0.09, 0.126, scrM, px, py, 4.9875, 0, Math.PI);
         frame.userData.lightPanel = scr.userData.lightPanel = true; keep.lightPanel = [scr, frame]; }
@@ -426,6 +427,14 @@ export async function mount(host, ui) {
     // small things: extinguisher, dome camera, sensor panel
     { const ex = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.62, 24), mat(0xb3181c, 0.35, 0.2)); ex.position.set(0.22, 0.33, PZ + 0.25); sc.add(ex); }
     { const d = new THREE.Mesh(new THREE.SphereGeometry(0.06, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x0a0a0a, 0.1, 0.3)); d.rotation.x = Math.PI; d.position.set(RW - 0.25, FC - 0.002, PZ + 0.25); sc.add(d); keep.ceilings.push(d); }
+    // a fault panel on the partition left of the racks (as you face them from the cold aisle): it clears every warning
+    // and fault, like Clear all in the status menu; its screen shows the room's state
+    { const c = document.createElement('canvas'); c.width = 180; c.height = 252;
+      const t = tex(c), scrM = mat(0xffffff, 0.25, 0.05, { map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.75 });
+      const fx = RX0 >= 0.45 ? RX0 - 0.3 : Math.min(HD - 0.3, RX0 + CUT + 0.3), fy = 1.35;
+      const frame = box(0.112, 0.152, 0.012, mat(0x2a2d32, 0.5, 0.3), fx, fy, PZ + 0.006);
+      const scr = plane(0.09, 0.126, scrM, fx, fy, PZ + 0.0125);
+      keep.faultPanel = { list: [scr, frame], c, t }; }
     box(0.12, 0.12, 0.02, mat(0xf5f5f2, 0.5), HD + 1.15, 1.45, PZ + 0.01);
 
     // ---------- the repair desk on the right of the cold aisle, wall to wall: from the partition to the glass ----------
@@ -511,15 +520,41 @@ export async function mount(host, ui) {
       keep.extraSolids.push({ box: true, x0: RW - 0.17, x1: RW, z0: zc - 0.3, z1: zc + 0.3, y0: 0, y1: 1.85, exits: ['x0'] });
     }
 
-    // ---------- a 55" TV outside the glass, on the left, with a dashboard ----------
+    // ---------- the TV wall outside the glass, left of the glass door: four 55" TVs in a 2 × 2 grid ----------
+    // as you face it: the datacenter overview top left, the SIEM top right, the production cluster bottom left and the
+    // CCTV bottom right, its four camera feeds rendered from the scene once a second
     {
-      const c = document.createElement('canvas'); c.width = 1280; c.height = 720;
-      const t = tex(c); const tv = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.675), new THREE.MeshBasicMaterial({ map: t, toneMapped: false, color: 0xe2e6ea }));
-      tv.position.set(-1.45, 1.55, 0.185); sc.add(tv);
-      box(1.232, 0.705, 0.035, mat(0x0b0b0c, 0.3, 0.4), -1.45, 1.55, 0.165);
-      box(0.3, 0.2, 0.03, mat(0x2a2b2e, 0.5, 0.5), -1.45, 1.55, 0.135);
-      keep.dash = { c, t };
-      keep.extraSolids.push({ box: true, x0: -2.08, x1: -0.82, z0: 0.12, z1: 0.2, y0: 1.2, y1: 1.9, exits: ['z1'] });
+      const cx = -1.45, cy = 1.55, dx = 0.625, dy = 0.3625, bezel = mat(0x0b0b0c, 0.3, 0.4), mount = mat(0x2a2b2e, 0.5, 0.5);
+      const board = () => { const c = document.createElement('canvas'); c.width = 1280; c.height = 720; return { c, t: tex(c) }; };
+      const tv = (x, y, b) => {
+        box(1.232, 0.705, 0.035, bezel, x, y, 0.165); box(0.3, 0.2, 0.03, mount, x, y, 0.135);
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.675), new THREE.MeshBasicMaterial({ map: b.t, toneMapped: false, color: 0xe2e6ea }));
+        m.position.set(x, y, 0.185); sc.add(m); return { x, y };
+      };
+      keep.dash = board(); tv(cx - dx, cy + dy, keep.dash);
+      keep.siem = board(); tv(cx + dx, cy + dy, keep.siem);
+      keep.k8s = board(); tv(cx - dx, cy - dy, keep.k8s);
+      keep.cctv = board(); const at = tv(cx + dx, cy - dy, keep.cctv);
+      // the cameras: domes in the ceilings, a bullet camera on the hot side's back wall
+      const domeM = mat(0x0a0a0a, 0.1, 0.3);
+      const dome = (x, y, z) => { const d = new THREE.Mesh(new THREE.SphereGeometry(0.06, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), domeM); d.rotation.x = Math.PI; d.position.set(x, y, z); sc.add(d); return d; };
+      const cams = [
+        [[0.3, FC - 0.075, -0.15], [RX0 + 1.1, 0.85, PZ - 0.1]],                   // the cold aisle, from the corner by the glass door
+        [[RW - 0.25, 2.4, BZ + 0.14], [RX0 + 1.0, 0.85, PZ - 0.35]],               // the hot side, from its back wall
+        [[RW + 2.8, CEIL - 0.075, 0.32], [RW / 2, 0.7, 4.3]],                      // the office and your desk
+        [[-2.8, CEIL - 0.075, 4.72], [GD + 0.45, 1.0, 0]],                         // the glass door, from the far corner
+      ];
+      keep.ceilings.push(dome(0.3, FC - 0.002, -0.15)); keep.slab.push(dome(RW + 2.8, CEIL - 0.002, 0.32), dome(-2.8, CEIL - 0.002, 4.72));
+      { const bc = box(0.07, 0.07, 0.16, domeM, RW - 0.25, 2.42, BZ + 0.1); bc.lookAt(RX0 + 1.0, 0.85, PZ - 0.35); }
+      const FW = 512, FH = Math.round(512 * CCTV_FEEDS[0].h / CCTV_FEEDS[0].w);
+      keep.cctvFeeds = cams.map(([pos, look], i) => {
+        const f = CCTV_FEEDS[i], rt = new THREE.WebGLRenderTarget(FW, FH, { type: THREE.HalfFloatType });
+        const cam = new THREE.PerspectiveCamera(74, FW / FH, 0.05, 30); cam.position.set(...pos); cam.lookAt(...look); cam.updateMatrixWorld();
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(f.w / 1280 * 1.2, f.h / 720 * 0.675), new THREE.MeshBasicMaterial({ map: rt.texture, color: 0xd4dad6 }));
+        m.position.set(at.x + ((f.x + f.w / 2) / 1280 - 0.5) * 1.2, at.y + (0.5 - (f.y + f.h / 2) / 720) * 0.675, 0.1858); sc.add(m);
+        return { rt, cam, mesh: m };
+      });
+      keep.extraSolids.push({ box: true, x0: -2.72, x1: -0.18, z0: 0.12, z1: 0.2, y0: 0.82, y1: 2.28, exits: ['z1'] });
     }
 
     // ---------- your desk against the far wall outside the glass: the server room at your back ----------
@@ -700,9 +735,10 @@ export async function mount(host, ui) {
     if (keep.hall) { const { hx0, hx1, hz1 } = keep.hall; seg(hx0, 4.95, hx0, hz1, 0.03, 0, 3, true); seg(hx1, 4.95, hx1, hz1, 0.03, 0, 3, true); seg(hx0, hz1, hx1, hz1, 0.03, 0, 3, true); }
 
     // swap the scene in, freeing the old one
-    const old = scene;
+    const old = scene, oldBuilt = built;
     scene = sc; built = keep;
-    paintLights(); paintOffice(); paintStatus(); drawDash();
+    if (oldBuilt && oldBuilt.cctvFeeds) oldBuilt.cctvFeeds.forEach(f => f.rt.dispose());
+    paintLights(); paintOffice(); paintStatus(); drawDash(); drawBoards(); cctvTick();
     if (keep.speakerPos) sound.speakers(keep.speakerPos);
     if (old) old.traverse(o => { if (o.userData && o.userData.shared) return; if (o.geometry) o.geometry.dispose(); const ms = [].concat(o.material || []); ms.forEach(m => { Object.values(m).forEach(v => { if (v && v.isTexture) v.dispose(); }); m.dispose(); }); if (o.dispose && o !== old) try { o.dispose(); } catch (e) { /* not disposable */ } });
     render();
@@ -743,12 +779,16 @@ export async function mount(host, ui) {
     const hit = ray.intersectObjects(built.speakers, false)[0];
     return !!hit && (!maxDist || hit.distance <= maxDist);
   }
-  function pickPanel(ndcX, ndcY, maxDist) {
-    if (!built || !built.lightPanel) return false;
+  function pickIn(list, ndcX, ndcY, maxDist) {
+    if (!list) return false;
     camera.updateMatrixWorld(); ptr.set(ndcX, ndcY); ray.setFromCamera(ptr, camera);
-    const hit = ray.intersectObjects(built.lightPanel, false)[0];
+    const hit = ray.intersectObjects(list, false)[0];
     return !!hit && (!maxDist || hit.distance <= maxDist);
   }
+  const pickPanel = (x, y, d) => !!built && pickIn(built.lightPanel, x, y, d);
+  const pickFault = (x, y, d) => !!built && !!built.faultPanel && pickIn(built.faultPanel.list, x, y, d);
+  const faultTip = () => (worst() === 'ok' ? 'All OK · click to clear anyway' : 'Click to clear every warning and fault');
+  function clearFaults() { clearStatus(); centreTipSoon(); }
   function openOffice() { if (document.pointerLockElement === cv) document.exitPointerLock(); if (ui.officeMenu) ui.officeMenu(); }
   const jazzTip = () => (sound.jazzOn() ? 'Playing “Jazz Upbeat” · click to stop' : 'Click to play some jazz');
   function toggleJazz() { sound.gesture(); const on = sound.jazz(!sound.jazzOn()); if (ui.onSound) ui.onSound(sound.on()); return on; }
@@ -760,6 +800,7 @@ export async function mount(host, ui) {
     hoverT = setTimeout(() => {
       if (pickSpeaker(...ndc(ev))) { renderer.domElement.style.cursor = 'pointer'; ui.tip({ x: ev.clientX, y: ev.clientY, text: SPEAKER, sub: jazzTip() }); return; }
       if (pickPanel(...ndc(ev))) { renderer.domElement.style.cursor = 'pointer'; ui.tip({ x: ev.clientX, y: ev.clientY, text: 'Light panel', sub: 'Click for the office lights and LED strips' }); return; }
+      if (pickFault(...ndc(ev))) { renderer.domElement.style.cursor = 'pointer'; ui.tip({ x: ev.clientX, y: ev.clientY, text: 'Fault panel', sub: faultTip() }); return; }
       const dr = pickDoor(...ndc(ev));
       if (dr) { renderer.domElement.style.cursor = 'pointer'; ui.tip({ x: ev.clientX, y: ev.clientY, text: DOOR_NAME[dr], sub: doorState[dr].want ? 'Click to close it' : 'Click to open it' }); return; }
       const h = pick(ev);
@@ -775,6 +816,7 @@ export async function mount(host, ui) {
     if (mode === 'walk') { if (downType === 'touch') return; if (locked) use(); else if (noLock) { const dr = pickDoor(...ndc(ev), 3); if (dr) toggleDoor(dr); } else lock(); return; }
     if (pickSpeaker(...ndc(ev))) { toggleJazz(); ui.tip({ x: ev.clientX, y: ev.clientY, text: SPEAKER, sub: jazzTip() }); return; }
     if (pickPanel(...ndc(ev))) { ui.tip(null); openOffice(); return; }
+    if (pickFault(...ndc(ev))) { clearFaults(); ui.tip({ x: ev.clientX, y: ev.clientY, text: 'Fault panel', sub: 'Cleared: every LED is blue' }); return; }
     const dr = pickDoor(...ndc(ev)); if (dr) { toggleDoor(dr); return; }
     const h = pick(ev); if (h && h.d) showCard(h.rack.id, h.d.id);
   });
@@ -912,6 +954,7 @@ export async function mount(host, ui) {
     const how = touchFirst() ? 'Tap' : 'E or click';
     if (pickSpeaker(0, 0, 4)) { ui.tip({ x, y, text: SPEAKER, sub: touchFirst() ? jazzTip().replace('click', 'tap').replace('Click', 'Tap') : jazzTip().replace('click', 'E or click') }); return; }
     if (pickPanel(0, 0, 3)) { ui.tip({ x, y, text: 'Light panel', sub: `${how}: office lights and LED strips` }); return; }
+    if (pickFault(0, 0, 3)) { ui.tip({ x, y, text: 'Fault panel', sub: worst() === 'ok' ? 'All OK' : `${how}: clear every warning and fault` }); return; }
     const dr = pickDoor(0, 0, 3);
     if (dr) { ui.tip({ x, y, text: DOOR_NAME[dr], sub: `${how}: ${doorState[dr].want ? 'close' : 'open'}` }); return; }
     const h = pick({ clientX: x, clientY: y });
@@ -920,6 +963,7 @@ export async function mount(host, ui) {
   function use() {
     if (pickSpeaker(0, 0, 4)) { toggleJazz(); centreTip(); return; }
     if (pickPanel(0, 0, 3)) { openOffice(); return; }
+    if (pickFault(0, 0, 3)) { clearFaults(); return; }
     const dr = pickDoor(0, 0, 3); if (dr) { toggleDoor(dr); return; }
     const r = renderer.domElement.getBoundingClientRect(), h = pick({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 });
     if (h && h.d) { if (document.pointerLockElement === cv) document.exitPointerLock(); showCard(h.rack.id, h.d.id); }
@@ -1017,6 +1061,7 @@ export async function mount(host, ui) {
     const n = ndc(ev);
     if (pickSpeaker(...n, 4)) { toggleJazz(); centreTip(); return; }
     if (pickPanel(...n, 3)) { openOffice(); return; }
+    if (pickFault(...n, 3)) { clearFaults(); return; }
     const dr = pickDoor(...n, 3); if (dr) { toggleDoor(dr); return; }
     const h = pick(ev); if (h && h.d) { showCard(h.rack.id, h.d.id); return; }
     use();
@@ -1121,7 +1166,23 @@ export async function mount(host, ui) {
     built.statusLight.stripM.color.copy(SCOL[w]).multiplyScalar((lightsOn ? 0.75 : 1) * pulse);
     built.statusLight.wash.forEach(l => { l.color.copy(SCOL[w]); l.intensity = (lightsOn ? 0.5 : 2.4) * pulse; });
   }
-  function paintStatus() { paintLeds(); paintRoomStatus(); drawDash(); render(); tellStatus(); }
+  function paintStatus() { paintLeds(); paintRoomStatus(); paintFaultPanel(); drawDash(); render(); tellStatus(); }
+  // the fault panel's screen: the room's state in its colour, the counts, and the button
+  function paintFaultPanel() {
+    if (!built || !built.faultPanel) return;
+    const { c, t } = built.faultPanel, g = c.getContext('2d'), s = snapshot(), w = s.worst;
+    const col = { ok: '#2a8cff', warn: '#ff7a1a', fault: '#ff2a2a' }[w], nF = s.issues.filter(i => i.level === 'fault').length, nW = s.issues.length - nF;
+    g.fillStyle = '#121418'; g.fillRect(0, 0, 180, 252); g.textAlign = 'center';
+    g.fillStyle = '#8d939a'; g.font = '500 16px Ubuntu, sans-serif'; g.fillText('RACKS', 90, 30);
+    g.strokeStyle = col; g.lineWidth = 9; g.beginPath(); g.arc(90, 92, 40, 0, 7); g.stroke();
+    g.fillStyle = '#eef0f2'; g.font = '500 30px Ubuntu, sans-serif'; g.fillText(w === 'ok' ? 'OK' : String(s.issues.length), 90, 103);
+    g.fillStyle = '#c9ccd1'; g.font = '14px Ubuntu, sans-serif';
+    g.fillText(w === 'ok' ? 'All devices OK' : [nF && `${nF} fault${nF > 1 ? 's' : ''}`, nW && `${nW} warning${nW > 1 ? 's' : ''}`].filter(Boolean).join(' · '), 90, 160);
+    g.fillStyle = w === 'ok' ? '#23262c' : col; g.fillRect(22, 186, 136, 40);
+    g.fillStyle = w === 'ok' ? '#8d939a' : '#fff'; g.font = '500 16px Ubuntu, sans-serif'; g.fillText('CLEAR ALL', 90, 212); g.textAlign = 'left';
+    t.needsUpdate = true;
+  }
+
   function paintLights() {
     if (!built) return;
     built.room.forEach(l => { l.intensity = lightsOn ? l.userData.on : 0; });
@@ -1241,8 +1302,27 @@ export async function mount(host, ui) {
   setInterval(() => {
     if (!host.offsetParent) return;
     const s = snapshot(); ['kw', 'cold', 'hot'].forEach(k => { hist[k].push(s[k]); if (hist[k].length > 90) hist[k].shift(); });
-    drawDash(); render(); tellStatus();
+    drawDash(); drawBoards(); render(); tellStatus();
   }, 2000);
+  // the SIEM and the production cluster boards on the TV wall
+  function drawBoards() {
+    if (!built || !built.siem) return;
+    const s = snapshot();
+    drawSiem(built.siem.c, s); built.siem.t.needsUpdate = true;
+    drawK8s(built.k8s.c, s, typeof AI_ON !== 'undefined' && !!AI_ON); built.k8s.t.needsUpdate = true;
+  }
+  // the CCTV: each camera renders the scene into its feed, leaving out the feeds themselves and the floor's reflection
+  function cctvTick() {
+    if (!built || !built.cctvFeeds || !host.offsetParent || document.hidden) return;
+    const feeds = built.cctvFeeds, rv = built.refl ? built.refl.visible : false, prev = renderer.getRenderTarget();
+    feeds.forEach(f => { f.mesh.visible = false; }); if (built.refl) built.refl.visible = false;
+    feeds.forEach(f => { renderer.setRenderTarget(f.rt); renderer.render(scene, f.cam); });
+    renderer.setRenderTarget(prev); feeds.forEach(f => { f.mesh.visible = true; }); if (built.refl) built.refl.visible = rv;
+    drawCctv(built.cctv.c); built.cctv.t.needsUpdate = true;
+    render();
+  }
+  setInterval(cctvTick, 1000);
+
 
   const ro = new ResizeObserver(() => { const w = W0(), h = H0(); if (!w || !h) return; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); render(); });
   ro.observe(host);
