@@ -484,21 +484,66 @@ function checksHTML(title, items) {
 
 // Views register an init function here. All views render at start, so totals are ready for the overview.
 const VIEW_INITS = [];
-const VIEW_IDS = ['overview', 'bom', 'rack', 'net', 'phys', 'sites', 'power', 'specs', 'k8s', 'tls', 'siem', 'retro', 'side', 'projects'];
+// Seven sections in the top row (the last is the pitch deck); the pages of the open section in the row below. Page links (#rack, #bom, ...) stay as they were.
+const NAV_GROUPS = [
+  { id: 'start', label: 'Overview', views: [['overview', 'Overview'], ['projects', 'Projects']] },
+  { id: 'hw', label: 'Hardware', views: [['rack', 'Racks'], ['bom', 'Bill of materials']] },
+  { id: 'netw', label: 'Network', views: [['net', 'Logical'], ['phys', 'Physical'], ['ipam', 'IPs and ports'], ['sites', 'Remote sites']] },
+  { id: 'fac', label: 'Power and room', views: [['power', 'Power'], ['room', 'Room'], ['room3d', '3D view']] },
+  { id: 'sw', label: 'Software', views: [['specs', 'Services'], ['k8s', 'Kubernetes'], ['tls', 'Encryption'], ['siem', 'SIEM']] },
+  { id: 'labs', label: 'Labs', views: [['retro', 'Retro lab'], ['side', 'Side quests']] },
+  { id: 'pitch', label: 'Pitch', views: [['pitch', 'Slides']] },
+];
+const VIEW_IDS = [].concat(...NAV_GROUPS.map(g => g.views.map(v => v[0])));
+const navLast = {}; // the page last opened in each section, so a section tab brings you back to it
+
+function renderNav(id) {
+  const main = document.getElementById('nav-main');
+  const sub = document.getElementById('nav-sub');
+  if (!main || !sub) return;
+  const group = NAV_GROUPS.find(g => g.views.some(v => v[0] === id)) || NAV_GROUPS[0];
+  navLast[group.id] = id;
+  main.innerHTML = NAV_GROUPS.map(g => `<a href="#${navLast[g.id] || g.views[0][0]}" data-group="${g.id}"${g === group ? ' class="on" aria-current="true"' : ''}>${esc(g.label)}</a>`).join('');
+  // A section with one page needs no second row of links.
+  sub.innerHTML = group.views.length < 2 ? '' : group.views.map(([v, t]) => `<a href="#${v}" data-nav="${v}"${v === id ? ' class="on" aria-current="page"' : ''}>${esc(t)}</a>`).join('');
+}
 
 function route() {
   const raw = (location.hash || '#overview').slice(1);
   const id = VIEW_IDS.includes(raw) ? raw : 'overview';
   document.querySelectorAll('section.view').forEach(s => { s.hidden = s.id !== id; });
-  document.querySelectorAll('.tabs a').forEach(a => a.classList.toggle('on', a.dataset.nav === id));
+  renderNav(id);
+  try { sessionStorage.setItem('homelab-nav', JSON.stringify(navLast)); } catch (e) { /* not kept */ }
   window.scrollTo(0, 0);
 }
 
+// On a phone (720 px wide or less) the AI switch and the section links move into a drawer that opens from the Menu
+// button; the row of pages in the open section stays on the page. Wider, they go back where they were.
+function initNavDrawer() {
+  const btn = document.getElementById('nav-open'), dr = document.getElementById('navdrawer'), body = document.getElementById('navdrawer-body');
+  const sw = document.querySelector('header.top .aiswitch'), main = document.getElementById('nav-main');
+  if (!btn || !dr || !body || !sw || !main || !window.matchMedia) return;
+  const mq = matchMedia('(max-width: 720px)'), homeSw = document.createComment('ai switch'), homeMain = document.createComment('sections');
+  sw.before(homeSw); main.before(homeMain);
+  const open = on => {
+    document.body.classList.toggle('nav-open', on); btn.setAttribute('aria-expanded', on);
+    if (on) { const a = main.querySelector('a.on') || main.querySelector('a'); if (a) a.focus({ preventScroll: true }); } else if (dr.contains(document.activeElement)) btn.focus({ preventScroll: true });
+  };
+  const place = () => { if (mq.matches) body.append(sw, main); else { homeSw.after(sw); homeMain.after(main); open(false); } };
+  if (mq.addEventListener) mq.addEventListener('change', place); else mq.addListener(place);
+  place();
+  btn.addEventListener('click', () => open(!document.body.classList.contains('nav-open')));
+  dr.addEventListener('click', ev => { if (ev.target.closest('[data-navclose], a')) open(false); });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && document.body.classList.contains('nav-open')) open(false); });
+}
+
 function init() {
+  initNavDrawer();
   applyAI();
   const t = document.getElementById('ai-toggle');
   if (t) t.addEventListener('change', () => setAI(t.checked));
   VIEW_INITS.forEach(f => f());
+  try { Object.assign(navLast, JSON.parse(sessionStorage.getItem('homelab-nav') || '{}')); } catch (e) { /* start fresh */ }
   window.addEventListener('hashchange', route);
   route();
 }

@@ -1,0 +1,48 @@
+# Publishes site/ on GitHub Pages behind the password gate in site/gate.js.
+# Needs: Settings > Pages > Source "GitHub Actions", and the repository secret SITE_PASSWORD
+# (Settings > Secrets and variables > Actions). Runs on every push to main, or by hand from the Actions tab.
+name: Publish the plan on GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy the site and write the password gate
+        env:
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
+        run: |
+          if [ -z "$SITE_PASSWORD" ]; then
+            echo "::error::Set the SITE_PASSWORD secret (Settings > Secrets and variables > Actions) first: the plan is never published without its password."
+            exit 1
+          fi
+          cp -r site _site
+          python3 tools/gate_config.py > _site/gate-config.js
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

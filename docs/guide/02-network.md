@@ -2,7 +2,7 @@
 
 *Build order step 2. Plan: [Logical network](../plan/logical-network.md), [Physical network](../plan/physical-network.md).*
 
-The goal: every VLAN in the [address plan](../plan/physical-network.md#vlan-and-address-plan) exists, OPNsense routes and filters them, and the house reaches the internet through both OTE lines. Hetzner and the tunnels come later, in [chapter 7](07-ingress-and-remote-sites.md).
+The goal: every VLAN in the [address plan](../plan/ips-and-ports.md#vlans) exists, OPNsense routes and filters them, and the house reaches the internet through both OTE lines. Hetzner and the tunnels come later, in [chapter 7](07-ingress-and-remote-sites.md).
 
 ## The pieces
 
@@ -55,7 +55,7 @@ interface ethernet 1/1/2
 - **OTE boxes:** each on an access port in its own WAN VLAN (901, 902).
 - **Proxmox port 3 and Ceph port 3:** trunks with VLANs 10 and up, 31 and 41 for Proxmox; VLAN 10 only for Ceph (updates).
 - **Wi-Fi PoE switch:** trunk with VLANs 70, 71, 72 and 79 only. **CCTV switch:** VLAN 60 only.
-- **Rack 3:** VLANs 110, 200, 201 and 202 only.
+- **Rack 3:** the Catalyst uplink carries VLANs 200 and 201, the lab 10G switch uplink (2× 10GBASE-T, LACP) carries VLAN 202, and the Arm server's links carry VLAN 110. VLANs 203 and 204, the lab subscriber LANs, stay on the Catalyst.
 
 ## 3. OPNsense HA pair
 
@@ -87,7 +87,7 @@ interface ethernet 1/1/2
 
 ### Firewall rules
 
-Follow the plan's [gateway column](../plan/physical-network.md#vlan-and-address-plan) VLAN by VLAN:
+Follow the plan's [gateway column](../plan/ips-and-ports.md#vlans) VLAN by VLAN:
 
 | VLAN | Rule of thumb |
 | --- | --- |

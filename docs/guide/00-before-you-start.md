@@ -5,7 +5,7 @@ What to settle before the first server arrives: the room, the power connection, 
 ## The room
 
 - **Enclosure.** The racks sit in a glass-walled room behind the desk, with aluminium frames like house windows. Split it into a **cold side** (front of the racks) and a **hot side** (back). The only way from one to the other should be through the servers: blanking panels in every empty U, brush strips where cables pass, and a sealed top between the racks and the ceiling.
-- **Cooling.** The plan sizes cooling on the [Power page](../plan/power.md#heat-and-cooling): about 23 kW of heat on average and 44 kW at peak with the AI setup on, about 13 kW without it. Choose the system before the room is built, because ducts, drains and outdoor units go through walls. Whatever you pick, have **N+1 units** so one can fail in August.
+- **Cooling.** The plan sizes cooling on the [Power page](../plan/power.md#heat-and-cooling): about 23 kW of heat on average and 44 kW at peak with the AI setup on, about 13 kW without it. The plan uses ducted units above the hot side of a drywall partition, placed on the [Room page](../plan/server-room.md): six Daikin FBA140A + RZASG140MY1 sets with the AI setup on, three FBA125A + RZASG125MY1 without it. Settle the layout before the room is built, because ducts, drains and refrigerant pipes go through walls, and keep **N+1 units** so one can fail in August.
 - **Floor.** Rack 2 is about 800 kg on less than a square metre with the GPU servers (about 560 kg without). Get a structural engineer to look at the floor before you order racks.
 - **Noise.** R730s, the DEC4280s and especially the B300 servers are loud. The glass helps; put the door on the cold side.
 
@@ -28,7 +28,7 @@ Host names are short and boring: `pve1`–`pve5`, `ceph1`–`ceph5`, `tpve1`–`
 
 ## Addresses
 
-The [VLAN and address plan](../plan/physical-network.md#vlan-and-address-plan) is the source of truth. Inside each subnet, use the same last number for the same machine on every VLAN, so `pve3` is `.13` on VLANs 31, 40, 41, 50 and 20. A suggestion:
+The [VLAN and address plan](../plan/ips-and-ports.md#vlans) is the source of truth. Inside each subnet, use the same last number for the same machine on every VLAN, so `pve3` is `.13` on VLANs 31, 40, 41, 50 and 20. A suggestion:
 
 | Machines | Last number |
 | --- | --- |

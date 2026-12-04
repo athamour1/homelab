@@ -9,8 +9,8 @@ Eight hobbies on the roof and at the desk. Every one reports into the homelab: d
 | Figure | Value | Detail |
 | --- | --- | --- |
 | Side quests | 8 | Weather, earthquakes, ham radio, satellites, mesh radio, GNSS time, observatory, drone |
-| Hardware | € 65,300 | One-time, before the drone dock, which is priced on request |
-| Power | About 1.5 kW peak | About 0.4 kW on average, € 41 a month. Its own 16 A circuit, outside the rack budget |
+| Hardware | € 64,920 | One-time, before the drone dock, which is priced on request |
+| Power | About 1.5 kW peak | About 0.4 kW on average, € 64 a month. Its own 16 A circuit, outside the rack budget |
 
 ![Side quests: what sits on the roof, how it reaches the racks and where the data goes](../img/side-quests-1.png)
 

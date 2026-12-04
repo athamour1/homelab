@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Homelab datacenter plan</title>
@@ -8,6 +9,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu:ital,wght@0,400;0,500;0,700;1,400&family=Ubuntu+Mono&display=swap">
 <link rel="stylesheet" href="styles.css">
+<script src="gate-config.js"></script>
+<script src="gate.js"></script>
 <script>new MutationObserver(() => { for (const c of document.querySelectorAll('.stack td:not([data-l])')) { let i = 0, p = c; while ((p = p.previousElementSibling)) i += p.colSpan; c.dataset.l = c.closest('table').rows[0].cells[i]?.textContent || ''; } }).observe(document, { childList: true, subtree: true });</script>
 </head>
 <body>
@@ -22,52 +25,42 @@
       <span class="track" aria-hidden="true"></span>
       <span class="txt">AI setup: <b id="ai-state">on</b></span>
     </label>
+    <button type="button" class="navbtn" id="nav-open" aria-expanded="false" aria-controls="navdrawer"><span class="navburger" aria-hidden="true"></span>Menu</button>
   </div>
-  <nav class="tabs" aria-label="Pages">
-    <a href="#overview" data-nav="overview">Overview</a>
-    <a href="#bom" data-nav="bom">Bill of materials</a>
-    <a href="#rack" data-nav="rack">Rack</a>
-    <a href="#net" data-nav="net">Logical network</a>
-    <a href="#phys" data-nav="phys">Physical network</a>
-    <a href="#sites" data-nav="sites">Remote sites</a>
-    <a href="#power" data-nav="power">Power</a>
-    <a href="#specs" data-nav="specs">Specs</a>
-    <a href="#k8s" data-nav="k8s">Kubernetes</a>
-    <a href="#tls" data-nav="tls">Encryption</a>
-    <a href="#siem" data-nav="siem">SIEM</a>
-    <a href="#retro" data-nav="retro">Retro lab</a>
-    <a href="#side" data-nav="side">Side quests</a>
-    <a href="#projects" data-nav="projects">Projects</a>
-  </nav>
+  <nav class="tabs" id="nav-main" aria-label="Sections"></nav>
+  <nav class="tabs subnav" id="nav-sub" aria-label="Pages in this section"></nav>
+  <!-- on a phone the AI switch and the sections move in here (engine.js), behind the Menu button -->
+  <div class="navdrawer" id="navdrawer">
+    <div class="navscrim" data-navclose></div>
+    <div class="navpanel" role="dialog" aria-modal="true" aria-label="Menu">
+      <div class="navhead"><b>Menu</b><button type="button" class="navx" data-navclose aria-label="Close the menu">×</button></div>
+      <div class="navbody" id="navdrawer-body"></div>
+    </div>
+  </div>
 </header>
 
 <main>
-  <p class="aibanner" data-ai="off">The AI setup is off. The GPU servers and everything that exists only for them (their power circuits, in-row cooling, cables, electricity and local AI apps) are left out of every page and total.</p>
+  <p class="aibanner" data-ai="off">The AI setup is off. The GPU servers and everything that exists only for them (their power circuits, the extra cooling, cables, electricity and local AI apps) are left out of every page and total.</p>
   <section id="overview" class="view" hidden>
     <div class="cards">
       <div class="card"><div class="k">One-time (estimate)</div><div class="v" id="ov-once">–</div></div>
       <div class="card"><div class="k">Recurring per month (estimate)</div><div class="v" id="ov-month">–</div></div>
-      <div class="card"><div class="k">RAM, racks 1 and 2</div><div class="v"><span data-ai="on">22.4 TB</span><span data-ai="off">16.4 TB</span></div><div class="s">Production 7.5 TB (6 TB with one node down), test cluster 7.5 TB<span data-ai="on">, GPU servers 6 TB</span>, everything else 1.4 TB</div></div>
+      <div class="card"><div class="k">RAM, racks 1 and 2</div><div class="v"><span data-ai="on">11.2 TB</span><span data-ai="off">5.2 TB</span></div><div class="s">Production 2.5 TB (2 TB with one node down), test cluster 1.25 TB<span data-ai="on">, GPU servers 6 TB</span>, everything else 1.4 TB</div></div>
       <div class="card"><div class="k">GPU memory (VRAM)</div><div class="v"><span data-ai="on">4.66 TB</span><span data-ai="off">48 GB</span></div><div class="s"><span data-ai="on">16 × B300 with 288 GB HBM3e (4.6 TB), plus 2 × RTX PRO 4000 with 24 GB in the media node</span><span data-ai="off">2 × RTX PRO 4000 with 24 GB in the media node. The GPU servers are off</span></div></div>
       <div class="card"><div class="k">Ceph usable (3× replica)</div><div class="v">~51 TB</div><div class="s">153.6 TB raw SSD. Fill to about 35 TB so Ceph can heal after losing a host</div></div>
       <div class="card"><div class="k">Bulk HDD storage</div><div class="v">1.44 PB raw</div><div class="s">72 × 20 TB in seven RAIDZ2 groups of ten plus two spares: about 1.12 PB usable for media and backups</div></div>
     </div>
     <div class="prose">
-      <h2>What is on each page</h2>
+      <h2>What is in each section</h2>
+      <p class="note">The top row has seven sections; the row under it holds the pages of the open section.</p>
       <ul>
-        <li><b>Bill of materials</b>: quantities and prices you can edit. Totals update, and the table copies as CSV for a spreadsheet.</li>
-        <li><b>Rack</b>: rack 1 (production), rack 2 (test cluster, <span data-ai="on">two HGX B300 GPU servers, </span>a media node, 1 PB storage) and rack 3 (retro telco lab), each with its facts. Click a device for its specs.</li>
-        <li><b>Logical network</b>: the connections you drew (ISP, OPNsense, HAProxy, Proxmox, Ceph and PDM) and the tunnels from Hetzner, plus the family, guest, IoT and CCTV networks with their SSIDs and firewall rules.</li>
-        <li><b>Physical network</b>: seven planes including the house Wi-Fi mesh and CCTV, the switches, a VLAN and address plan, and a cable schedule.</li>
-        <li><b>Remote sites</b>: Hetzner ingress with the WireGuard tunnels home, NetBird to the parents and the friend, and the backups.</li>
-        <li><b>Power</b>: three-phase supply, hybrid inverter with LiFePO4 and solar, two UPS, the diesel generator as the last resort, and calculators for runtime, solar, cooling and phase load.</li>
-        <li><b>Specs</b>: the software stack. Ceph host OS and pools, Proxmox on Ceph, Talos Kubernetes, platform services, the Samba AD directory and how every server and home computer signs in, every app with where it runs (Matrix, mail, the game cache and the other open-source replacements for big-tech services included), <span data-ai="on">the two B300 GPU servers and how to use them, </span><span data-ai="off">the media node, </span>and the 1 PB bulk storage.</li>
-        <li><b>Kubernetes</b>: both Talos clusters and the RISC-V k0s cluster node by node, grouped by the machine each node runs on, with the node pools, the special nodes (<span data-ai="on">GPU, </span>media and Arm) and what happens when a Proxmox node fails.</li>
-        <li><b>Encryption</b>: publicly trusted certificates on every internal web UI through Let’s Encrypt and acme-dns, who renews what, and how every link is encrypted, with the two exceptions.</li>
-        <li><b>SIEM</b>: Security Onion watching the traffic through OPNsense, every log source in the plan and the home computers, with the mirror ports, detections and sizing.</li>
-        <li><b>Retro lab</b>: rack 3 as your own phone company and ISP, analog and VDSL lines to every room, the dial plan, the toys, and the Arm and RISC-V corner.</li>
-        <li><b>Side quests</b>: the weather station, seismograph, ham shack, satellite and mesh radio, GNSS time, the automated observatory and the drone, with how each reaches the racks and the rules that apply.</li>
-        <li><b>Projects</b>: every setup in the plan as its own project in build order, plus extreme, stupid and «για μαλάκες» ideas that reuse the hardware, with effort, stupidity and extra cost.</li>
+        <li><b>Overview</b>: this page, and <b>Projects</b>: every setup in the plan as its own project in build order, plus extreme, stupid and «για μαλάκες» ideas that reuse the hardware, with effort, stupidity and extra cost.</li>
+        <li><b>Hardware</b>: the <b>Racks</b>, rack 1 (production), rack 2 (test cluster, <span data-ai="on">two HGX B300 GPU servers, </span>a media node, 1 PB storage) and rack 3 (retro telco lab). Click a device for its specs, switch to Photos for real front photos to scale, or press Side by side to see all three racks in a row as they stand in the room. The <b>Bill of materials</b> has every part with a price check and a shop link; quantities and prices are editable, totals update, and it copies as CSV.</li>
+        <li><b>Network</b>: <b>Logical</b>, the connections and tunnels plus the family, guest, IoT and CCTV networks with their SSIDs and rules. <b>Physical</b>, the planes, switches and the cable schedule. <b>IPs and ports</b>, every VLAN, every machine’s IP addresses and which switch port each cable lands on, searchable. <b>Remote sites</b>, Hetzner ingress, NetBird to family and friends, and the backups.</li>
+        <li><b>Power and room</b>: <b>Power</b>, three-phase supply, inverter, batteries and solar, two UPS, the generator and calculators for runtime, solar, cooling and phase load. <b>Room</b>, the glass server room to scale with the ducted air conditioning; drag the units, racks and doors and the checks follow.</li>
+        <li><b>Software</b>: <b>Services</b>, the software stack from Ceph and Proxmox to Talos, the platform services, sign-in, every app with where it runs<span data-ai="on">, the GPU servers</span> and the bulk storage. <b>Kubernetes</b>, all clusters node by node. <b>Encryption</b>, certificates and how every link is encrypted. <b>SIEM</b>, Security Onion with its log sources, mirror ports and sizing.</li>
+        <li><b>Labs</b>: the <b>Retro lab</b>, rack 3 as your own phone company and ISP with the Arm and RISC-V corner, and the <b>Side quests</b>: weather, seismograph, ham shack, satellites and mesh radio, GNSS time, the observatory and the drone.</li>
+        <li><b>Pitch</b>: the whole plan as slides to present it, with speaker notes, spending in phases and the open decisions, then an appendix with one slide per cluster or machine group, from Proxmox and Ceph to the network and its failover, sign-in, backups, power and cooling, the labs and the side quests, and at the end every side quest on its own slide, easiest first, climbing to the extreme, stupid and «για μαλάκες» ideas. The numbers come from the other pages, so they follow the AI switch and the BoM. Press Present, or F, for full screen.</li>
       </ul>
       <p>In every diagram the lines route around the boxes. Drag a box and they re-route; hover a box to highlight its lines. Each diagram page ends with a concept check listing what changed and what to confirm.</p>
       <h2>Rules the design follows</h2>
@@ -85,12 +78,12 @@
         <li><b>UPS layout.</b> The plan now uses two UPS, one per phase (option B). Option A saves one UPS but puts the whole rack on one UPS and one phase. See the power page.</li>
         <li><b>Switch redundancy.</b> Switch A carries all storage. Pairing both switches with VLT removes that single point of failure. See the physical page.</li>
         <li><b>NetBird.</b> Self-hosted on a third Hetzner box. Open: which HAProxy frontend family and friends can reach.</li>
-        <li><b>10G uplink on Hetzner.</b> The add-on costs €43 per server per month, excl. VAT. Confirm AX41-NVME can take it in Robot before ordering.</li>
-        <li data-ai="on"><b>GPU purchase.</b> Two HGX B300 servers at about €450,000 each are roughly three quarters of the whole plan; 2026 reports put a configured server at $400,000 to 550,000. Get quotes. The BoM quantity is editable, so you can start with one.</li>
+        <li><b>10G uplink on Hetzner.</b> The add-on costs €43 per server per month, excl. VAT. Confirm the AX42 can take it in Robot before ordering.</li>
+        <li data-ai="on"><b>GPU purchase.</b> Two HGX B300 servers at about €550,000 each are roughly three quarters of the whole plan; 2026 configurator and reseller prices put a configured server at $551,000 to 600,000. Get quotes. The BoM quantity is editable, so you can start with one.</li>
         <li data-ai="off"><b>Grid connection.</b> At full load the site draws about 16 kW, well within a 25 kVA three-phase connection.</li>
         <li data-ai="on"><b>Grid connection.</b> At full load the site draws about 56 kW. Ask ΔΕΔΔΗΕ for a No 5 (85 kVA) connection before buying the GPU servers; No 4 is 55 kVA, too small.</li>
         <li data-ai="off"><b>Floor for rack 2.</b> About 560 kg when full. Check the floor before you fill it.</li>
-        <li data-ai="on"><b>Floor and cooling for rack 2.</b> About 800 kg and up to 34 kW of heat in one rack. Ask a structural engineer about the floor, and get quotes for the in-row coolers.</li>
+        <li data-ai="on"><b>Floor and cooling for rack 2.</b> About 800 kg and up to 34 kW of heat in one rack. Ask a structural engineer about the floor, and get installer quotes for the six ducted units on the Room page.</li>
         <li><b>Camera and access point count.</b> The BoM assumes 8 cameras and 4 access points. Set your numbers on the BoM page.</li>
         <li><b>Solar sizing.</b> The 13.5 kWp figure and the yield per kWp are estimates. Check them before buying.</li>
       </ul>
@@ -102,8 +95,11 @@
   <section id="rack" class="view" hidden></section>
   <section id="net" class="view" hidden></section>
   <section id="phys" class="view" hidden></section>
+  <section id="ipam" class="view" hidden></section>
   <section id="sites" class="view" hidden></section>
   <section id="power" class="view" hidden></section>
+  <section id="room" class="view" hidden></section>
+  <section id="room3d" class="view" hidden></section>
   <section id="specs" class="view" hidden></section>
   <section id="k8s" class="view" hidden></section>
   <section id="tls" class="view" hidden></section>
@@ -111,16 +107,21 @@
   <section id="retro" class="view" hidden></section>
   <section id="side" class="view" hidden></section>
   <section id="projects" class="view" hidden></section>
+  <section id="pitch" class="view" hidden></section>
 </main>
 
-<footer class="foot">Set in Ubuntu (Ubuntu Font Licence), served by Google Fonts. Prices are estimates.</footer>
+<footer class="foot">Set in Ubuntu (Ubuntu Font Licence), served by Google Fonts. Prices were checked against shops in December 2026 where the BoM says checked; the rest are estimates.</footer>
 
 <script src="data.js"></script>
 <script src="engine.js"></script>
 <script src="bom.js"></script>
+<script src="hw.js"></script>
 <script src="rack.js"></script>
 <script src="net.js"></script>
+<script src="ipam.js"></script>
 <script src="power.js"></script>
+<script src="room.js"></script>
+<script src="room3d.js"></script>
 <script src="specs.js"></script>
 <script src="k8s.js"></script>
 <script src="tls.js"></script>
@@ -128,6 +129,7 @@
 <script src="retro.js"></script>
 <script src="sidequests.js"></script>
 <script src="projects.js"></script>
+<script src="pitch.js"></script>
 <script>init();</script>
 </body>
 </html>

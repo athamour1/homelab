@@ -6,7 +6,7 @@ const LOGICAL = {
     { id: 'opn', x: 250, y: 40, w: 170, h: 70, title: 'OPNsense HA pair', sub: 'DEC4280 ×2. Gateway for every VLAN, both OTE lines', color: 'core' },
     { id: 'hz', x: 550, y: 40, w: 170, h: 70, title: 'Hetzner HAProxy ×2', sub: 'Public ingress. One WireGuard tunnel per OTE line', color: 'remote' },
     { id: 'hap', x: 800, y: 40, w: 180, h: 70, title: 'HAProxy ×2', sub: 'Bare metal, keepalived VIP', color: 'compute' },
-    { id: 'pve', x: 430, y: 260, w: 330, h: 90, title: 'Proxmox VE cluster', sub: '5 nodes, 1.5 TB RAM each. Corosync on its own two links', color: 'compute' },
+    { id: 'pve', x: 430, y: 260, w: 330, h: 90, title: 'Proxmox VE cluster', sub: '5 × R7515, 512 GB RAM each. Corosync on its own two links', color: 'compute' },
     { id: 'pdm', x: 850, y: 260, w: 130, h: 90, title: 'PDM', sub: 'Proxmox Datacenter Manager on the R330', color: 'mgmt' },
     { id: 'fam', x: 20, y: 170, w: 200, h: 70, title: 'Family · VLAN 70', sub: 'SSID Home. Internet, home services, IoT control, camera viewing', color: 'wifi' },
     { id: 'gst', x: 20, y: 280, w: 200, h: 70, title: 'Guest · VLAN 71', sub: 'SSID Home-Guest. Internet only, clients isolated', color: 'wifi' },
@@ -176,7 +176,7 @@ function initPhys() {
       ['changed', 'Corosync added.', 'Link 0 on its own VLAN on the 1 GbE switch, link 1 on switch B. Corosync needs low, steady latency, and a busy storage or VM link can drop the cluster out of quorum.'],
       ['changed', 'Ceph cluster network added.', 'VLAN 21 on its own port on switch A. With 3× replication every write crosses the cluster network twice more after arriving on the public network.'],
       ['changed', 'WAN VLANs on switch B.', 'Both OPNsense nodes must see both OTE lines for CARP failover. One cable per line would reach only one firewall.'],
-      ['changed', 'Migration VLAN 50 on switch A.', 'Emptying a node with 1.5 TB of RAM takes about 20 minutes at 10 Gbit/s line rate, and longer in practice.'],
+      ['changed', 'Migration VLAN 50 on switch A.', 'Emptying a node with 512 GB of RAM takes about 7 minutes at 10 Gbit/s line rate, and longer in practice.'],
       ['check', 'Switch A is a single point of failure for storage.', 'If it dies, every VM loses its disks. Pairing both S4048-ON switches with VLT (Dell’s multi-chassis link aggregation) and running every plane as VLANs across both removes this, with one bond leg on each switch.'],
       ['check', 'OTE box port speed.', 'A 1 GbE port caps a 3 Gbps line at 1 Gbps. Use a 10GBASE-T module that supports the box’s port speed.'],
       ['changed', 'OPNsense upgraded to Deciso DEC4280.', 'Without OMR, OPNsense routes every VLAN, NATs both 3 Gbps lines and encrypts the tunnels. The DEC4280 has 16 cores, dual power supplies and is rated for 60 Gbps of firewall throughput. Intrusion detection stays on the SIEM sensor, so OPNsense does not run inline Suricata.'],
@@ -186,39 +186,8 @@ function initPhys() {
       ['check', 'CCTV storage stays off Ceph.', '8 cameras at about 4 Mbit/s write about 10 TB in 30 days. The NVR keeps that on its own disks, so Ceph\u2019s flash is not spent on recordings.'],
       ['ok', 'Cameras have no internet.', 'That stops vendor clouds and remote access through the camera maker. Update camera firmware by hand from the family network.'],
     ])}
-    <h2>VLAN and address plan</h2>
-    <p class="note">Subnets are examples. Planes without a gateway are never routed. The two WireGuard tunnels to Hetzner use small transfer networks (for example 10.92.1.0/30 and 10.92.2.0/30) that are not VLANs.</p>
-    <div class="scroll"><table class="stack">
-      <thead><tr><th>VLAN</th><th>Name</th><th>Switch</th><th>Members</th><th>Subnet</th><th>Gateway</th></tr></thead>
-      <tbody>
-        <tr><td>10</td><td>Services LAN</td><td>B</td><td>HAProxy, Proxmox bridge, Ceph updates</td><td>10.10.10.0/24</td><td>OPNsense CARP address</td></tr>
-        <tr><td>11 and up</td><td>VM networks</td><td>B</td><td>Proxmox guests</td><td>10.11.x.0/24</td><td>OPNsense CARP address</td></tr>
-        <tr><td>20</td><td>Ceph public</td><td>A</td><td>Proxmox (RBD client), Ceph mon and OSD</td><td>10.20.0.0/24</td><td>None</td></tr>
-        <tr><td>21</td><td>Ceph cluster</td><td>A</td><td>Ceph OSD only</td><td>10.21.0.0/24</td><td>None</td></tr>
-        <tr><td>22</td><td>Bulk storage</td><td>A</td><td>Bulk storage server, Proxmox (PBS backups), Kubernetes workers, ${ai('GPU servers and media node', 'media node')} (NFS media)</td><td>10.22.0.0/24</td><td>None</td></tr>
-        <tr><td>30</td><td>Out-of-band</td><td>Mgmt</td><td>iDRAC, PDU, UPS cards, OPNsense admin</td><td>10.30.0.0/24</td><td>OPNsense, admin only</td></tr>
-        <tr><td>31</td><td>Proxmox management</td><td>B, mgmt trunk</td><td>Proxmox API and web, PDM</td><td>10.31.0.0/24</td><td>OPNsense, admin only</td></tr>
-        <tr><td>33</td><td>Security</td><td>B</td><td>Security Onion manager, heavy node data ports, Fleet</td><td>10.33.0.0/24</td><td>OPNsense; agents reach only the Fleet and ingest ports</td></tr>
-        <tr><td>40</td><td>Corosync link 0</td><td>Mgmt</td><td>Proxmox ×5</td><td>10.40.0.0/24</td><td>None</td></tr>
-        <tr><td>41</td><td>Corosync link 1</td><td>B</td><td>Proxmox ×5</td><td>10.41.0.0/24</td><td>None</td></tr>
-        <tr><td>50</td><td>Migration</td><td>A</td><td>Proxmox ×5</td><td>10.50.0.0/24</td><td>None</td></tr>
-        <tr><td>110</td><td>Test services</td><td>B</td><td>Test Talos nodes, including the Arm worker in rack 3, and their LoadBalancer addresses</td><td>10.110.0.0/24</td><td>OPNsense, no route to VLAN 10–19</td></tr>
-        <tr><td>131</td><td>Test Proxmox management</td><td>B</td><td>Test Proxmox API and web, PDM</td><td>10.131.0.0/24</td><td>OPNsense, admin only</td></tr>
-        <tr><td>140</td><td>Test corosync link 0</td><td>Mgmt switch 2</td><td>Test nodes ×5</td><td>10.140.0.0/24</td><td>None</td></tr>
-        <tr><td>141</td><td>Test corosync link 1</td><td>B</td><td>Test nodes ×5</td><td>10.141.0.0/24</td><td>None</td></tr>
-        <tr><td>150</td><td>Test migration</td><td>A</td><td>Test nodes ×5</td><td>10.150.0.0/24</td><td>None</td></tr>
-        <tr><td>200</td><td>Retro lab</td><td>B</td><td>Rack 3 gear: routers, Sun, Pi blades, consoles, exchange</td><td>10.200.0.0/24</td><td>OPNsense, no internet</td></tr>
-        <tr><td>202</td><td>Lab compute</td><td>B</td><td>RISC-V lab cluster (k0s) in rack 3</td><td>10.202.0.0/24</td><td>OPNsense; package mirrors, Harbor and the CI server only</td></tr>
-        <tr><td>201</td><td>Lab ISP</td><td>B</td><td>Cisco 7206 BRAS uplink; the VDSL modems' PPPoE sessions end on it</td><td>10.201.0.0/30</td><td>OPNsense, filtered internet</td></tr>
-        <tr><td>901, 902</td><td>WAN line 1, line 2</td><td>B</td><td>OTE box, both OPNsense nodes</td><td>From OTE</td><td>OTE</td></tr>
-        <tr><td>60</td><td>CCTV</td><td>CCTV PoE, B</td><td>Cameras, NVR</td><td>10.60.0.0/24</td><td>OPNsense, no internet</td></tr>
-        <tr><td>70</td><td>Family (SSID Home)</td><td>Wi-Fi PoE, B</td><td>Phones, laptops, TVs</td><td>10.70.0.0/23</td><td>OPNsense, out through the OTE lines</td></tr>
-        <tr><td>71</td><td>Guest (SSID Home-Guest)</td><td>Wi-Fi PoE, B</td><td>Visitors</td><td>10.71.0.0/24</td><td>OPNsense, internet only</td></tr>
-        <tr><td>72</td><td>IoT (SSID Home-IoT)</td><td>Wi-Fi PoE, B</td><td>Plugs, sensors, appliances</td><td>10.72.0.0/24</td><td>OPNsense, no internet</td></tr>
-        <tr><td>79</td><td>AP management</td><td>Wi-Fi PoE, B</td><td>Access points, controller VM</td><td>10.79.0.0/24</td><td>OPNsense, admin only</td></tr>
-        <tr><td>80</td><td>Roof and sky</td><td>B, roof cabinet, shack switch</td><td>Weather, seismograph, radio receivers, the shack, the dome, the drone dock, Meshtastic and LoRaWAN gateways</td><td>10.80.0.0/24</td><td>OPNsense; MQTT, Prometheus and INDI to the cluster, chosen feeds out</td></tr>
-      </tbody>
-    </table></div>
+    <h2>VLANs and addresses</h2>
+    <p class="note">The VLAN list, every machine’s IP addresses and the switch port at the end of each cable are on the <a href="#ipam">IPs and ports</a> page.</p>
     <h2>Cable schedule</h2>
     <div class="scroll"><table class="stack">
       <thead><tr><th>Plane</th><th>From</th><th>To</th><th>Cable</th><th class="num">Count</th></tr></thead>
@@ -238,17 +207,22 @@ function initPhys() {
         <tr><td>Corosync</td><td>Proxmox onboard 1G (link 0)</td><td>Management switch</td><td>Cat6</td><td class="num">5</td></tr>
         <tr><td>Management</td><td>OPNsense admin ×2, PDM, UPS cards ×2, PDU ×2</td><td>Management switch</td><td>Cat6</td><td class="num">7</td></tr>
         <tr><td>Wi-Fi</td><td>Wi-Fi PoE switch SFP+ uplink</td><td>Switch B</td><td>SFP+ DAC</td><td class="num">1</td></tr>
-        <tr><td>Wi-Fi</td><td>Mesh access points</td><td>Wi-Fi PoE switch</td><td>Cat6 house runs</td><td class="num">4</td></tr>
+        <tr><td>Wi-Fi</td><td>Mesh access points</td><td>Patch panel E, then the Wi-Fi PoE switch</td><td>Cat6 house runs</td><td class="num">4</td></tr>
         <tr><td>CCTV</td><td>CCTV PoE switch SFP+ uplink</td><td>Switch B</td><td>SFP+ DAC</td><td class="num">1</td></tr>
-        <tr><td>CCTV</td><td>Cameras</td><td>CCTV PoE switch</td><td>Cat6, outdoor-rated outside</td><td class="num">8</td></tr>
+        <tr><td>CCTV</td><td>Cameras</td><td>Patch panel E, then the CCTV PoE switch</td><td>Cat6, outdoor-rated outside</td><td class="num">8</td></tr>
         <tr><td>CCTV</td><td>NVR</td><td>CCTV PoE switch</td><td>Cat6</td><td class="num">1</td></tr>
         ${ai('<tr><td>Rack 2</td><td>GPU servers 40 GbE, two each</td><td>Switch A and switch B</td><td>QSFP+ DAC</td><td class="num">4</td></tr><tr><td>Rack 2</td><td>GPU server 1 to GPU server 2, 800G, one per GPU rail</td><td>Each other, no switch</td><td>800G OSFP DAC</td><td class="num">8</td></tr>')}
         <tr><td>Rack 2</td><td>Media node 10 GbE ×2</td><td>Switch A and switch B</td><td>SFP+ DAC, 5 m</td><td class="num">2</td></tr>
         <tr><td>Rack 3</td><td>Catalyst 3560 uplink</td><td>Switch B</td><td>1G SFP, Cat6</td><td class="num">1</td></tr>
-        <tr><td>Rack 3</td><td>Arm server 10 GbE ×2, LACP</td><td>Patch panel D, then switch B</td><td>Cat6 and 10GBASE-T SFP+ modules</td><td class="num">2</td></tr>
+        <tr><td>Rack 3</td><td>Arm server 10 GbE ×2, LACP</td><td>Patch panels D and F, then switch B</td><td>Cat6 and 10GBASE-T SFP+ modules</td><td class="num">2</td></tr>
         <tr><td>Rack 3</td><td>Arm server BMC</td><td>Management switch 2</td><td>Cat6 run to rack 2</td><td class="num">1</td></tr>
-        <tr><td>Rack 3</td><td>RISC-V boards ×4, VLAN 202</td><td>Blades PoE+ switch</td><td>Cat6</td><td class="num">4</td></tr>
-        <tr><td>Rack 1</td><td>HT813 gateways ×2, VLAN 200 (next to the OTE routers)</td><td>Patch panel D, then the Catalyst 3560</td><td>Cat6; the HT813 is 100 Mbit, so it goes to the Catalyst, not to an SFP+ port</td><td class="num">2</td></tr>
+        <tr><td>Rack 3</td><td>RISC-V boards ×4, VLAN 202</td><td>Lab 10G switch</td><td>SFP+ DAC, 1 m</td><td class="num">4</td></tr>
+        <tr><td>Rack 3</td><td>MS-R1 ×4, one 10GbE each, VLAN 202</td><td>Lab 10G switch</td><td>Cat6a</td><td class="num">4</td></tr>
+        <tr><td>Rack 3</td><td>Lab 10G switch uplink ×2, LACP</td><td>Patch panels D and F, then switch B</td><td>Cat6 and 10GBASE-T SFP+ modules</td><td class="num">2</td></tr>
+        <tr><td>Rack 3</td><td>Two DSLAM ports to the two lab modems</td><td>MDF, then the modems</td><td>Jumper wire, RJ11 cord</td><td class="num">2</td></tr>
+        <tr><td>Rack 3</td><td>Modems to the subscriber routers (WAN)</td><td>NanoPi WAN port</td><td>Cat6</td><td class="num">2</td></tr>
+        <tr><td>Rack 3</td><td>Subscriber routers LAN, VLAN 203 and 204; speed-test server, VLAN 201</td><td>Catalyst 3560</td><td>Cat6</td><td class="num">3</td></tr>
+        <tr><td>Rack 1</td><td>HT813 gateways ×2, VLAN 200 (next to the OTE routers)</td><td>Patch panels F and D, then the Catalyst 3560</td><td>Cat6; the HT813 is 100 Mbit, so it goes to the Catalyst, not to an SFP+ port</td><td class="num">2</td></tr>
         <tr><td>Roof</td><td>Roof cabinet uplink, VLAN 80</td><td>Switch B</td><td>Single-mode fibre, 10G LR optics</td><td class="num">1</td></tr>
         <tr><td>House</td><td>Shack switch uplink, VLAN 80 (shack and seismograph)</td><td>Switch B</td><td>Cat6, 10GBASE-T SFP+ module</td><td class="num">1</td></tr>
         <tr><td>SIEM</td><td>Mirror sessions 1 and 2</td><td>Heavy node sniffing ports</td><td>QSFP+ DAC, 5 m</td><td class="num">2</td></tr>
@@ -257,10 +231,12 @@ function initPhys() {
         <tr><td>Rack 2</td><td>Test nodes: Ceph public and migration</td><td>Switch A</td><td>SFP+ DAC, 5 m</td><td class="num">10</td></tr>
         <tr><td>Rack 2</td><td>Test nodes: trunk</td><td>Switch B</td><td>SFP+ DAC, 5 m</td><td class="num">5</td></tr>
         <tr><td>Rack 2</td><td>Management switch 2 uplink</td><td>Management switch 1</td><td>SFP+ DAC, 5 m</td><td class="num">1</td></tr>
-        <tr><td>Rack 2</td><td>iDRAC ×5, test corosync ×5, ${ai('GPU, media and bulk BMCs', 'media and bulk BMCs')}</td><td>Management switch 2</td><td>Cat6</td><td class="num">${ai('13', '11')}</td></tr>
+        <tr><td>Rack 2</td><td>iDRAC ×5, test corosync ×5, bulk, media and SIEM BMCs${ai(', GPU BMCs ×2', '')}</td><td>Management switch 2</td><td>Cat6</td><td class="num">${ai('15', '13')}</td></tr>
+        <tr><td>Rack 2</td><td>${ai('PDU C to F', 'PDU C and D')} network</td><td>Management switch 2</td><td>Cat6</td><td class="num">${ai('4', '2')}</td></tr>
+        <tr><td>Rack 1</td><td>Switch A and B management ports</td><td>Patch panels A and C, then management switch 2</td><td>Cat6</td><td class="num">2</td></tr>
       </tbody>
     </table></div>
-    <p class="note">40 SFP+ DAC cables; the BoM buys 44. ${ai('Rack 2 adds four QSFP+, four SFP+ and sixteen 5 m SFP+ cables, plus eight 800G cables between the GPU servers. Switch A uses 33 of 48 SFP+ ports and two 40 GbE ports, switch B 34 of 48 and four of its six 40 GbE ports (two for the GPU servers, two as mirror outputs to the SIEM). Management switch 2 uses 14 of 24 ports.', 'Rack 2 adds four SFP+ and sixteen 5 m SFP+ cables. Switch A uses 33 of 48 SFP+ ports, switch B 34 of 48 and two of its six 40 GbE ports, as mirror outputs to the SIEM. Management switch 2 uses 12 of 24 ports.')} The 24-port management switch uses 23 ports, so pick the 48-port model if you expect to add anything.</p>`;
+    <p class="note">40 SFP+ DAC cables; the BoM buys 44. ${ai('Rack 2 adds four QSFP+, four SFP+ and sixteen 5 m SFP+ cables, plus eight 800G cables between the GPU servers. Switch A uses 33 of 48 SFP+ ports and two 40 GbE ports, switch B 36 of 48 and four of its six 40 GbE ports (two for the GPU servers, two as mirror outputs to the SIEM). Management switch 2 uses 22 of 24 ports.', 'Rack 2 adds four SFP+ and sixteen 5 m SFP+ cables. Switch A uses 33 of 48 SFP+ ports, switch B 36 of 48 and two of its six 40 GbE ports, as mirror outputs to the SIEM. Management switch 2 uses 18 of 24 ports.')} The 24-port management switch uses 23 ports, so pick the 48-port model if you expect to add anything.</p>`;
   diagPhysical = makeDiagram(document.getElementById('phys-diagram'), aiCfg(PHYSICAL));
   document.getElementById('phys-reset').addEventListener('click', () => diagPhysical.reset());
 }
@@ -294,7 +270,7 @@ function initSites() {
       <thead><tr><th>Site</th><th>Hardware</th><th>Connects through</th></tr></thead>
       <tbody>
         <tr><td>Home</td><td>OPNsense HA pair (DEC4280), two OTE lines (3 / 1.5 Gbps each)</td><td>OTE lines directly; published services through two WireGuard tunnels from Hetzner</td></tr>
-        <tr><td>Hetzner</td><td>Two HAProxy servers for public ingress and the WireGuard tunnels, one NetBird server. All AX41-NVME with the 10G uplink</td><td>Public internet in, WireGuard to home</td></tr>
+        <tr><td>Hetzner</td><td>Two HAProxy servers for public ingress and the WireGuard tunnels, one NetBird server. All AX42 with the 10G uplink</td><td>Public internet in, WireGuard to home</td></tr>
         <tr><td>Hetzner vSwitch</td><td>Private VLAN joining the three boxes, plus a public /29 for the HAProxy VIP. No extra NIC. MTU 1400</td><td>Traffic between the Hetzner boxes</td></tr>
         <tr><td>NetBird</td><td>Client on family and friends' devices. Server self-hosted on Hetzner box 3</td><td>Routing peer on Hetzner HAProxy, private frontend only, through ACL groups</td></tr>
         <tr><td>Parents</td><td>NetBird router (x86 mini, 2 NICs), NAS (4 bays, 4× 8 TB) running PBS</td><td>NetBird, direct to home</td></tr>

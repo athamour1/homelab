@@ -1,0 +1,35 @@
+3D models used by the 3D view
+=============================
+
+office-chair.json (+ office-chair-basecolor.jpg, office-chair-metalrough.jpg, office-chair-normal.png)
+  This work is based on "Office Chair" (https://sketchfab.com/3d-models/office-chair-5cd859cd7b9a430db0195af2ba89949b)
+  by crow (https://sketchfab.com/crow.bite) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Changes: geometry embedded in the glTF JSON, textures scaled down to 1024 px
+  (base colour and metal/roughness as JPEG). The 3D view scales it to 1.2 m tall and turns it to face the desk.
+
+floor-speaker.json
+  This work is based on "Floor Speaker" (https://sketchfab.com/3d-models/floor-speaker-ea609e92874543cabc18a998f8f82b9a)
+  by SaySaen (https://sketchfab.com/SaySaen) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Changes: geometry embedded in the glTF JSON; the textures were left out and each part given a plain colour instead
+  (graphite cabinet, black trim and horn, copper tweeter). The 3D view scales it to 1.09 m tall, the height of a KEF LS60.
+
+pc-case.json
+  This work is based on "Computer Case" (https://sketchfab.com/3d-models/computer-case-8045cef3e518423da39cf07aed6ceab5)
+  by Astrien (https://sketchfab.com/Astrien) licensed under CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)
+  Non-commercial use only. Changes: geometry quantized with gltfpack and embedded in the glTF JSON; its two textures
+  were left out and the front given a plain dark colour. The 3D view scales it to 47 cm tall and turns its front towards the chair.
+
+../audio/jazz-upbeat.mp3
+  "Jazz Upbeat" by StudioKolomna, re-encoded at 160 kbit/s without its tags. Played from the desk speakers.
+
+keyboard.json (+ keyboard-basecolor.jpg, keyboard-metallicroughness.jpg, keyboard-emissive.jpg, keyboard-normal.png)
+  This work is based on "Keyboard" (https://sketchfab.com/3d-models/keyboard-d9b44b0f7de74c0491320487c9bbc762)
+  by Maxime66410 (https://sketchfab.com/Maxime66410) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Changes: merged and quantized with gltfpack, textures scaled down to 1024 px. The 3D view scales it to 44 cm long.
+
+mouse.json (+ mouse-basecolor.jpg)
+  This work is based on "Logitech MX master 2S (@danish_blends)"
+  (https://sketchfab.com/3d-models/logitech-mx-master-2s-danish-blends-e8f3235951934a01aba4e0ee3de72e71)
+  by danish_blends (https://sketchfab.com/danish_blends) licensed under CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)
+  Non-commercial use only. Changes: simplified to about an eighth of its triangles and quantized with gltfpack.
+  The 3D view scales it to 12.9 cm long, the size of an MX Master 4.

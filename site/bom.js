@@ -1,8 +1,9 @@
 // Bill of materials: editable qty and unit price, totals, CSV copy, saved in this browser.
-const BOM_KEY = 'homelab-bom-v2';
-// Lines whose default qty or price changed (power review, B300 GPU servers) or whose ref was shared by two lines
-// (S1-S3, T1): older saved values are ignored.
-const BOM_RESET_REFS = ['P1', 'P5', 'P8', 'FO', 'P12', 'P13', 'P14', 'X1', 'X2', 'X4', 'K1', 'K2', 'K3', 'K4', 'K5', 'N3', 'G1', 'G2', 'G3', 'G4', 'G5', 'B1', 'B2', 'S1', 'S2', 'S3', 'T1', 'E1', 'H3'];
+// Only the cells you edit are saved, each with the default it replaced. When the plan later changes that default,
+// the old edit no longer applies and the plan's new number shows. v2 saved a snapshot of every line, which froze
+// later plan changes, so it is dropped once.
+const BOM_KEY = 'homelab-bom-v3';
+try { ['homelab-bom-v2', 'homelab-bom-v2-noai'].forEach(k => localStorage.removeItem(k)); } catch (e) { /* nothing kept */ }
 
 // Lines shown for the current AI setup state, each state with its own saved edits.
 function bomItems() { return aiFilter(ITEMS); }
@@ -18,14 +19,14 @@ function bomDefaults() {
 function initBom() {
   const host = document.getElementById('bom');
   bomDefaults();
+  bomItems().forEach(i => { i.dq = i.qty; i.du = i.unit; });
   try {
     const saved = JSON.parse(localStorage.getItem(bomKey()) || '{}');
     bomItems().forEach(i => {
       const s = saved[i.ref];
-      if (s && !(AI_ON && BOM_RESET_REFS.includes(i.ref))) {
-        if (typeof s.qty === 'number') i.qty = s.qty;
-        if (typeof s.unit === 'number') i.unit = s.unit;
-      }
+      if (!s) return;
+      if (typeof s.qty === 'number' && s.dq === i.dq) i.qty = s.qty;
+      if (typeof s.unit === 'number' && s.du === i.du) i.unit = s.unit;
     });
   } catch (e) { /* storage unavailable: use defaults */ }
 
@@ -34,15 +35,15 @@ function initBom() {
     <div class="tools">
       <button type="button" id="bom-csv">Copy as CSV</button>
       <button type="button" id="bom-reset">Reset to defaults</button>
-      <span class="hint" id="bom-hint">Edit qty or €. Totals update and save in this browser. Prices are estimates.</span>
+      <span class="hint" id="bom-hint">Edit qty or €. Totals update and save in this browser. Lines marked checked were compared with shops in December 2026; the rest are estimates. Links open a shop page or a search.</span>
     </div>
     <div class="scroll">
     <table>
-      <thead><tr><th>Ref</th><th>Item</th><th class="num">Qty</th><th class="num">Unit €</th><th class="num">Line €</th><th>Status</th><th>Rack</th></tr></thead>
+      <thead><tr><th>Ref</th><th>Item</th><th>Where to buy</th><th class="num">Qty</th><th class="num">Unit €</th><th class="num">Line €</th><th>Status</th><th>Rack</th></tr></thead>
       <tbody id="bom-rows"></tbody>
       <tfoot>
-        <tr><td colspan="4">One-time total</td><td class="num" id="bom-foot-once"></td><td colspan="2"></td></tr>
-        <tr><td colspan="4">Recurring total per month</td><td class="num" id="bom-foot-month"></td><td colspan="2"></td></tr>
+        <tr><td colspan="5">One-time total</td><td class="num" id="bom-foot-once"></td><td colspan="2"></td></tr>
+        <tr><td colspan="5">Recurring total per month</td><td class="num" id="bom-foot-month"></td><td colspan="2"></td></tr>
       </tfoot>
     </table>
     </div>
@@ -53,13 +54,15 @@ function initBom() {
   CAT_ORDER.forEach(ci => {
     const items = bomItems().filter(i => i.cat === ci);
     if (!items.length) return;
-    html += `<tr class="cat"><td colspan="4">${esc(bomCat(ci))}</td><td class="num sub" colspan="3" data-sub="${ci}"></td></tr>`;
+    html += `<tr class="cat"><td colspan="5">${esc(bomCat(ci))}</td><td class="num sub" colspan="3" data-sub="${ci}"></td></tr>`;
     items.forEach(i => {
       const pill = i.status === 'optional' ? 'opt' : (i.status === 'estimate' ? '' : 'ok');
+      const buy = i.url ? `<a class="buy" href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.src || 'Link')} ↗</a>` : '<span class="spec">No single product</span>';
       const rackLink = DEVICES.some(d => d.id === i.rack) ? `<a class="lnk" href="#rack">Rack 1</a>` : (DEVICES2.some(d => d.id === i.rack) ? `<a class="lnk" href="#rack">Rack 2</a>` : (DEVICES3.some(d => d.id === i.rack) ? `<a class="lnk" href="#rack">Rack 3</a>` : (i.rack === 'side' ? `<a class="lnk" href="#side">Side quests</a>` : '')));
       html += `<tr id="${esc(i.ref)}">
         <td>${esc(i.ref)}</td>
-        <td><b>${esc(i.item)}</b><div class="spec">${esc(i.spec)}</div></td>
+        <td><b>${esc(i.item)}</b><div class="spec">${esc(i.spec)}</div>${i.pnote ? `<div class="spec pnote">Price check: ${esc(i.pnote)}</div>` : ''}</td>
+        <td>${buy}</td>
         <td class="num"><input type="number" min="0" step="1" value="${i.qty}" data-ref="${esc(i.ref)}" data-field="qty" aria-label="Quantity ${esc(i.ref)}"></td>
         <td class="num"><input type="number" min="0" step="0.01" value="${i.unit}" data-ref="${esc(i.ref)}" data-field="unit" aria-label="Unit price ${esc(i.ref)}"></td>
         <td class="num" data-line="${esc(i.ref)}"></td>
@@ -77,7 +80,14 @@ function initBom() {
     item[t.dataset.field] = isNaN(v) ? 0 : Math.max(0, v);
     bomTotals();
     try {
-      localStorage.setItem(bomKey(), JSON.stringify(Object.fromEntries(bomItems().map(i => [i.ref, { qty: i.qty, unit: i.unit }]))));
+      const edits = {};
+      bomItems().forEach(i => {
+        const e = {};
+        if (i.qty !== i.dq) { e.qty = i.qty; e.dq = i.dq; }
+        if (i.unit !== i.du) { e.unit = i.unit; e.du = i.du; }
+        if (Object.keys(e).length) edits[i.ref] = e;
+      });
+      localStorage.setItem(bomKey(), JSON.stringify(edits));
     } catch (err) { /* not saved */ }
   });
 
@@ -87,8 +97,8 @@ function initBom() {
   });
 
   document.getElementById('bom-csv').addEventListener('click', () => {
-    const head = ['Ref', 'Category', 'Item', 'Spec', 'Qty', 'Unit EUR', 'Line EUR', 'Period', 'Status'];
-    const body = bomItems().map(i => [i.ref, bomCat(i.cat), i.item, i.spec, i.qty, i.unit, (i.qty * i.unit).toFixed(2), i.per, i.status]);
+    const head = ['Ref', 'Category', 'Item', 'Spec', 'Qty', 'Unit EUR', 'Line EUR', 'Period', 'Status', 'Price check', 'Link'];
+    const body = bomItems().map(i => [i.ref, bomCat(i.cat), i.item, i.spec, i.qty, i.unit, (i.qty * i.unit).toFixed(2), i.per, i.status, i.pnote || '', i.url || '']);
     const csv = [head, ...body].map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
     const hint = document.getElementById('bom-hint');
     const say = t => { hint.textContent = t; };

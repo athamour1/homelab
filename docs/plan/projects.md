@@ -47,9 +47,9 @@ More: [Logical network page](logical-network.md)
 
 *In the plan · step 3* · The core of rack 1
 
-Five Ceph hosts with 80 SAS SSDs and five Proxmox nodes with 1.5 TB RAM each. Ceph never leaves the building.
+Five Ceph hosts with 80 SAS SSDs and five Proxmox nodes with 512 GB RAM each. Ceph never leaves the building.
 
-- **Uses:** Rack 1: R730xd ×5, R730 ×5
+- **Uses:** Rack 1: R730xd ×5, R7515 ×5
 - **Effort:** 4 of 5
 - **Stupidity:** 1 of 5
 - **Extra cost:** In the BoM
@@ -86,7 +86,7 @@ More: [Kubernetes page](kubernetes.md)
 
 *In the plan · step 6* · Every change lands here first
 
-Five R730s with their own Proxmox and Talos clusters, the same shape as production, plus the Arm worker.
+Five R730s with 256 GB each and their own Proxmox and Talos clusters, the same shape as production, plus the Arm worker.
 
 - **Uses:** Rack 2: R730 ×5; rack 3: Ampere server
 - **Effort:** 3 of 5
@@ -114,7 +114,7 @@ More: [Encryption page](encryption.md)
 
 Two HAProxy servers at Hetzner, one WireGuard tunnel per OTE line to OPNsense. The house never exposes a port.
 
-- **Uses:** Hetzner AX41 ×2, HAProxy pair at home
+- **Uses:** Hetzner AX42 ×2, HAProxy pair at home
 - **Effort:** 3 of 5
 - **Stupidity:** 1 of 5
 - **Extra cost:** In the BoM
@@ -268,9 +268,9 @@ More: [Retro lab page](retro-lab.md)
 
 *In the plan · step 20* · Three CPU architectures
 
-An Ampere Altra Max as the Arm worker in the test cluster, and four RISC-V boards as their own k0s cluster.
+An Ampere Altra Max as the Arm worker in the test cluster, four MS-R1s as the Arm lab k0s cluster with 256 GB, and four RISC-V boards as their own k0s cluster.
 
-- **Uses:** Rack 3: Ampere server, Jupiter 2 ×4
+- **Uses:** Rack 3: Ampere server, MS-R1 ×4, Jupiter 2 ×4
 - **Effort:** 3 of 5
 - **Stupidity:** 2 of 5
 - **Extra cost:** In the BoM
@@ -443,7 +443,7 @@ Kiwix with all of Wikipedia (Greek included), Stack Exchange, Project Gutenberg,
 
 ### Your own world map
 
-*Extreme* · Planet import on 1.5 TB of RAM
+*Extreme* · Planet import on 512 GB of RAM
 
 Import the full OpenStreetMap planet into PostGIS on a big-RAM node, render your own tiles and run OSRM or Valhalla routing for Greece.
 
@@ -467,9 +467,9 @@ Security Onion keeps full PCAP; day-old captures move to a dataset on the bulk p
 
 *Extreme* · Up to 34 kW of free heat
 
-Take the in-row coolers’ heat into a water tank for hot water and underfloor heating. Summer heat goes outside as before.
+Put an air-to-water heat pump in the hot side and send the heat into a water tank for hot water and underfloor heating. Summer heat goes outside as before.
 
-- **Uses:** In-row coolers, a plumber
+- **Uses:** The hot side, an air-to-water heat pump, a plumber
 - **Effort:** 5 of 5
 - **Stupidity:** 3 of 5
 - **Extra cost:** Get a quote
@@ -511,7 +511,7 @@ An agent with read-only kubectl, Proxmox and Prometheus access answers every ale
 
 *Extreme* · Every CPU in the house
 
-Blender with Flamenco across every idle CPU and GPU: the R730s, the Pi blades, the Ampere server and, for laughs, the RISC-V boards.
+Blender with Flamenco across every idle CPU and GPU: the R730s, the MS-R1s, the Ampere server and, for laughs, the RISC-V boards.
 
 - **Uses:** All three racks
 - **Effort:** 2 of 5
@@ -601,9 +601,9 @@ Hold music generated live from the cluster: IOPS sets the tempo, temperature the
 
 *Stupid* · 56K to Kubernetes
 
-Dial the lab ISP with the Courier, get PPP from the 7206, reach the cluster API and time how long kubectl get pods -A takes.
+Dial the lab ISP with the Courier, get PPP from the AS5300, reach the cluster API and time how long kubectl get pods -A takes.
 
-- **Uses:** Courier modem, Cisco 7206, a laptop
+- **Uses:** Courier modem, Cisco AS5300, a laptop
 - **Effort:** 2 of 5
 - **Stupidity:** 5 of 5
 - **Extra cost:** Nothing extra
@@ -637,7 +637,7 @@ Take a full BGP table from your Hetzner sessions and feed it to the 7206VXR. Wat
 
 A batch job on MVS 3.8j under Hercules publishes to MQTT; Home Assistant switches on the coffee machine. Submit it from the VT220.
 
-- **Uses:** Hercules on the blades, VT220, a smart plug
+- **Uses:** Hercules on the Arm lab, VT220, a smart plug
 - **Effort:** 3 of 5
 - **Stupidity:** 5 of 5
 - **Extra cost:** about € 20
@@ -716,7 +716,7 @@ Gopher and Finger servers, the BBS by telnet through Hetzner, and this plan serv
 
 Twelve USB floppy drives in an mdadm RAID 6, formatted and added to the Proxmox cluster as a storage. Store this plan on it. Pull a floppy during a rebuild for the full experience.
 
-- **Uses:** USB hub, 12 floppy drives, a Pi blade
+- **Uses:** USB hub, 12 floppy drives, an Arm lab node
 - **Effort:** 2 of 5
 - **Stupidity:** off the scale, off the scale
 - **Extra cost:** about € 220
@@ -748,9 +748,9 @@ Proxmox in a VM in Proxmox in a VM, nested level after level, running the same b
 
 *Για μαλάκες* · Quorum at modem speed
 
-Put one controller of the RISC-V cluster on the far side of the Courier modem, over PPP through the 7206. Count the leader elections per hour.
+Put one controller of the RISC-V cluster on the far side of the Courier modem, over PPP through the AS5300. Count the leader elections per hour.
 
-- **Uses:** RISC-V cluster, Courier, Cisco 7206
+- **Uses:** RISC-V cluster, Courier, Cisco AS5300
 - **Effort:** 3 of 5
 - **Stupidity:** off the scale, off the scale
 - **Extra cost:** Nothing extra
@@ -772,7 +772,7 @@ Route a single ping from a room’s VDSL modem through PPPoE, the 7206, OPNsense
 
 pingfs keeps a file only as ICMP packets bouncing between home and Hetzner. No disk at all. A reboot of either end deletes it.
 
-- **Uses:** A Pi blade, a Hetzner box
+- **Uses:** An Arm lab node, a Hetzner box
 - **Effort:** 2 of 5
 - **Stupidity:** off the scale, off the scale
 - **Extra cost:** Nothing extra
@@ -790,7 +790,7 @@ Say a domain name into any house phone; Whisper hears it, Unbound resolves it an
 
 ### The most expensive Minesweeper in Greece
 
-*Για μαλάκες* · €450,000 of GPUs
+*Για μαλάκες* · €550,000 of GPUs
 
 A Windows 98 VM in KubeVirt on a B300 server, playing Minesweeper. Windows 98 cannot use a single one of its eight GPUs.
 
@@ -893,7 +893,7 @@ Every Kubernetes manifest is typed by hand on the 1983 terminal into ed. Argo CD
 
 The retro PC’s screen shows QR codes and a webcam on a Pi reads them. A one-way network link you can watch.
 
-- **Uses:** Retro PC, a webcam, a Pi blade
+- **Uses:** Retro PC, a webcam, an Arm lab node
 - **Effort:** 2 of 5
 - **Stupidity:** off the scale, off the scale
 - **Extra cost:** about € 30
@@ -902,7 +902,7 @@ The retro PC’s screen shows QR codes and a webcam on a Pi reads them. A one-wa
 
 *Για μαλάκες* · topology.kubernetes.io/zone=fridge
 
-A Raspberry Pi in a sealed box in the kitchen fridge joins the Pi blade cluster as its coldest node. Ice-cream-critical pods get a node affinity for it.
+A Raspberry Pi in a sealed box in the kitchen fridge joins the Arm lab cluster as its coldest node. Ice-cream-critical pods get a node affinity for it.
 
 - **Uses:** A spare Pi, the fridge
 - **Effort:** 1 of 5
@@ -913,7 +913,7 @@ A Raspberry Pi in a sealed box in the kitchen fridge joins the Pi blade cluster 
 
 *Για μαλάκες* · Fill the petabyte with π
 
-y-cruncher on a 1.5 TB RAM node with the bulk pool as swap space. It takes months and the world record is far higher. Print the last digit.
+y-cruncher on a 512 GB RAM node with the bulk pool as swap space. It takes months and the world record is far higher. Print the last digit.
 
 - **Uses:** A production node, bulk storage
 - **Effort:** 3 of 5

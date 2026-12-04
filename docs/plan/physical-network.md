@@ -15,7 +15,7 @@ Line colours: WAN, Uplink, Storage, Management, Corosync, Wi-Fi, CCTV, Retro lab
 - *Changed* · **Corosync added.** Link 0 on its own VLAN on the 1 GbE switch, link 1 on switch B. Corosync needs low, steady latency, and a busy storage or VM link can drop the cluster out of quorum.
 - *Changed* · **Ceph cluster network added.** VLAN 21 on its own port on switch A. With 3× replication every write crosses the cluster network twice more after arriving on the public network.
 - *Changed* · **WAN VLANs on switch B.** Both OPNsense nodes must see both OTE lines for CARP failover. One cable per line would reach only one firewall.
-- *Changed* · **Migration VLAN 50 on switch A.** Emptying a node with 1.5 TB of RAM takes about 20 minutes at 10 Gbit/s line rate, and longer in practice.
+- *Changed* · **Migration VLAN 50 on switch A.** Emptying a node with 512 GB of RAM takes about 7 minutes at 10 Gbit/s line rate, and longer in practice.
 - *Check* · **Switch A is a single point of failure for storage.** If it dies, every VM loses its disks. Pairing both S4048-ON switches with VLT (Dell’s multi-chassis link aggregation) and running every plane as VLANs across both removes this, with one bond leg on each switch.
 - *Check* · **OTE box port speed.** A 1 GbE port caps a 3 Gbps line at 1 Gbps. Use a 10GBASE-T module that supports the box’s port speed.
 - *Changed* · **OPNsense upgraded to Deciso DEC4280.** Without OMR, OPNsense routes every VLAN, NATs both 3 Gbps lines and encrypts the tunnels. The DEC4280 has 16 cores, dual power supplies and is rated for 60 Gbps of firewall throughput. Intrusion detection stays on the SIEM sensor, so OPNsense does not run inline Suricata.
@@ -25,38 +25,9 @@ Line colours: WAN, Uplink, Storage, Management, Corosync, Wi-Fi, CCTV, Retro lab
 - *Check* · **CCTV storage stays off Ceph.** 8 cameras at about 4 Mbit/s write about 10 TB in 30 days. The NVR keeps that on its own disks, so Ceph’s flash is not spent on recordings.
 - *Correct* · **Cameras have no internet.** That stops vendor clouds and remote access through the camera maker. Update camera firmware by hand from the family network.
 
-## VLAN and address plan
+## VLANs and addresses
 
-Subnets are examples. Planes without a gateway are never routed. The two WireGuard tunnels to Hetzner use small transfer networks (for example 10.92.1.0/30 and 10.92.2.0/30) that are not VLANs.
-
-| VLAN | Name | Switch | Members | Subnet | Gateway |
-| --- | --- | --- | --- | --- | --- |
-| 10 | Services LAN | B | HAProxy, Proxmox bridge, Ceph updates | 10.10.10.0/24 | OPNsense CARP address |
-| 11 and up | VM networks | B | Proxmox guests | 10.11.x.0/24 | OPNsense CARP address |
-| 20 | Ceph public | A | Proxmox (RBD client), Ceph mon and OSD | 10.20.0.0/24 | None |
-| 21 | Ceph cluster | A | Ceph OSD only | 10.21.0.0/24 | None |
-| 22 | Bulk storage | A | Bulk storage server, Proxmox (PBS backups), Kubernetes workers, GPU servers and media node (NFS media) | 10.22.0.0/24 | None |
-| 30 | Out-of-band | Mgmt | iDRAC, PDU, UPS cards, OPNsense admin | 10.30.0.0/24 | OPNsense, admin only |
-| 31 | Proxmox management | B, mgmt trunk | Proxmox API and web, PDM | 10.31.0.0/24 | OPNsense, admin only |
-| 33 | Security | B | Security Onion manager, heavy node data ports, Fleet | 10.33.0.0/24 | OPNsense; agents reach only the Fleet and ingest ports |
-| 40 | Corosync link 0 | Mgmt | Proxmox ×5 | 10.40.0.0/24 | None |
-| 41 | Corosync link 1 | B | Proxmox ×5 | 10.41.0.0/24 | None |
-| 50 | Migration | A | Proxmox ×5 | 10.50.0.0/24 | None |
-| 110 | Test services | B | Test Talos nodes, including the Arm worker in rack 3, and their LoadBalancer addresses | 10.110.0.0/24 | OPNsense, no route to VLAN 10–19 |
-| 131 | Test Proxmox management | B | Test Proxmox API and web, PDM | 10.131.0.0/24 | OPNsense, admin only |
-| 140 | Test corosync link 0 | Mgmt switch 2 | Test nodes ×5 | 10.140.0.0/24 | None |
-| 141 | Test corosync link 1 | B | Test nodes ×5 | 10.141.0.0/24 | None |
-| 150 | Test migration | A | Test nodes ×5 | 10.150.0.0/24 | None |
-| 200 | Retro lab | B | Rack 3 gear: routers, Sun, Pi blades, consoles, exchange | 10.200.0.0/24 | OPNsense, no internet |
-| 202 | Lab compute | B | RISC-V lab cluster (k0s) in rack 3 | 10.202.0.0/24 | OPNsense; package mirrors, Harbor and the CI server only |
-| 201 | Lab ISP | B | Cisco 7206 BRAS uplink; the VDSL modems' PPPoE sessions end on it | 10.201.0.0/30 | OPNsense, filtered internet |
-| 901, 902 | WAN line 1, line 2 | B | OTE box, both OPNsense nodes | From OTE | OTE |
-| 60 | CCTV | CCTV PoE, B | Cameras, NVR | 10.60.0.0/24 | OPNsense, no internet |
-| 70 | Family (SSID Home) | Wi-Fi PoE, B | Phones, laptops, TVs | 10.70.0.0/23 | OPNsense, out through the OTE lines |
-| 71 | Guest (SSID Home-Guest) | Wi-Fi PoE, B | Visitors | 10.71.0.0/24 | OPNsense, internet only |
-| 72 | IoT (SSID Home-IoT) | Wi-Fi PoE, B | Plugs, sensors, appliances | 10.72.0.0/24 | OPNsense, no internet |
-| 79 | AP management | Wi-Fi PoE, B | Access points, controller VM | 10.79.0.0/24 | OPNsense, admin only |
-| 80 | Roof and sky | B, roof cabinet, shack switch | Weather, seismograph, radio receivers, the shack, the dome, the drone dock, Meshtastic and LoRaWAN gateways | 10.80.0.0/24 | OPNsense; MQTT, Prometheus and INDI to the cluster, chosen feeds out |
+The VLAN list, every machine’s IP addresses and the switch port at the end of each cable are on the [IPs and ports](ips-and-ports.md) page.
 
 ## Cable schedule
 
@@ -77,18 +48,23 @@ Subnets are examples. Planes without a gateway are never routed. The two WireGua
 | Corosync | Proxmox onboard 1G (link 0) | Management switch | Cat6 | 5 |
 | Management | OPNsense admin ×2, PDM, UPS cards ×2, PDU ×2 | Management switch | Cat6 | 7 |
 | Wi-Fi | Wi-Fi PoE switch SFP+ uplink | Switch B | SFP+ DAC | 1 |
-| Wi-Fi | Mesh access points | Wi-Fi PoE switch | Cat6 house runs | 4 |
+| Wi-Fi | Mesh access points | Patch panel E, then the Wi-Fi PoE switch | Cat6 house runs | 4 |
 | CCTV | CCTV PoE switch SFP+ uplink | Switch B | SFP+ DAC | 1 |
-| CCTV | Cameras | CCTV PoE switch | Cat6, outdoor-rated outside | 8 |
+| CCTV | Cameras | Patch panel E, then the CCTV PoE switch | Cat6, outdoor-rated outside | 8 |
 | CCTV | NVR | CCTV PoE switch | Cat6 | 1 |
 | Rack 2 | GPU servers 40 GbE, two each | Switch A and switch B | QSFP+ DAC | 4 |
 | Rack 2 | GPU server 1 to GPU server 2, 800G, one per GPU rail | Each other, no switch | 800G OSFP DAC | 8 |
 | Rack 2 | Media node 10 GbE ×2 | Switch A and switch B | SFP+ DAC, 5 m | 2 |
 | Rack 3 | Catalyst 3560 uplink | Switch B | 1G SFP, Cat6 | 1 |
-| Rack 3 | Arm server 10 GbE ×2, LACP | Patch panel D, then switch B | Cat6 and 10GBASE-T SFP+ modules | 2 |
+| Rack 3 | Arm server 10 GbE ×2, LACP | Patch panels D and F, then switch B | Cat6 and 10GBASE-T SFP+ modules | 2 |
 | Rack 3 | Arm server BMC | Management switch 2 | Cat6 run to rack 2 | 1 |
-| Rack 3 | RISC-V boards ×4, VLAN 202 | Blades PoE+ switch | Cat6 | 4 |
-| Rack 1 | HT813 gateways ×2, VLAN 200 (next to the OTE routers) | Patch panel D, then the Catalyst 3560 | Cat6; the HT813 is 100 Mbit, so it goes to the Catalyst, not to an SFP+ port | 2 |
+| Rack 3 | RISC-V boards ×4, VLAN 202 | Lab 10G switch | SFP+ DAC, 1 m | 4 |
+| Rack 3 | MS-R1 ×4, one 10GbE each, VLAN 202 | Lab 10G switch | Cat6a | 4 |
+| Rack 3 | Lab 10G switch uplink ×2, LACP | Patch panels D and F, then switch B | Cat6 and 10GBASE-T SFP+ modules | 2 |
+| Rack 3 | Two DSLAM ports to the two lab modems | MDF, then the modems | Jumper wire, RJ11 cord | 2 |
+| Rack 3 | Modems to the subscriber routers (WAN) | NanoPi WAN port | Cat6 | 2 |
+| Rack 3 | Subscriber routers LAN, VLAN 203 and 204; speed-test server, VLAN 201 | Catalyst 3560 | Cat6 | 3 |
+| Rack 1 | HT813 gateways ×2, VLAN 200 (next to the OTE routers) | Patch panels F and D, then the Catalyst 3560 | Cat6; the HT813 is 100 Mbit, so it goes to the Catalyst, not to an SFP+ port | 2 |
 | Roof | Roof cabinet uplink, VLAN 80 | Switch B | Single-mode fibre, 10G LR optics | 1 |
 | House | Shack switch uplink, VLAN 80 (shack and seismograph) | Switch B | Cat6, 10GBASE-T SFP+ module | 1 |
 | SIEM | Mirror sessions 1 and 2 | Heavy node sniffing ports | QSFP+ DAC, 5 m | 2 |
@@ -97,6 +73,8 @@ Subnets are examples. Planes without a gateway are never routed. The two WireGua
 | Rack 2 | Test nodes: Ceph public and migration | Switch A | SFP+ DAC, 5 m | 10 |
 | Rack 2 | Test nodes: trunk | Switch B | SFP+ DAC, 5 m | 5 |
 | Rack 2 | Management switch 2 uplink | Management switch 1 | SFP+ DAC, 5 m | 1 |
-| Rack 2 | iDRAC ×5, test corosync ×5, GPU, media and bulk BMCs | Management switch 2 | Cat6 | 13 |
+| Rack 2 | iDRAC ×5, test corosync ×5, bulk, media and SIEM BMCs, GPU BMCs ×2 | Management switch 2 | Cat6 | 15 |
+| Rack 2 | PDU C to F network | Management switch 2 | Cat6 | 4 |
+| Rack 1 | Switch A and B management ports | Patch panels A and C, then management switch 2 | Cat6 | 2 |
 
-40 SFP+ DAC cables; the BoM buys 44. Rack 2 adds four QSFP+, four SFP+ and sixteen 5 m SFP+ cables, plus eight 800G cables between the GPU servers. Switch A uses 33 of 48 SFP+ ports and two 40 GbE ports, switch B 34 of 48 and four of its six 40 GbE ports (two for the GPU servers, two as mirror outputs to the SIEM). Management switch 2 uses 14 of 24 ports. The 24-port management switch uses 23 ports, so pick the 48-port model if you expect to add anything.
+40 SFP+ DAC cables; the BoM buys 44. Rack 2 adds four QSFP+, four SFP+ and sixteen 5 m SFP+ cables, plus eight 800G cables between the GPU servers. Switch A uses 33 of 48 SFP+ ports and two 40 GbE ports, switch B 36 of 48 and four of its six 40 GbE ports (two for the GPU servers, two as mirror outputs to the SIEM). Management switch 2 uses 22 of 24 ports. The 24-port management switch uses 23 ports, so pick the 48-port model if you expect to add anything.

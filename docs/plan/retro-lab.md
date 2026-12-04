@@ -12,12 +12,12 @@ Line colours: Analog phone, VDSL, Ethernet uplink, Lab ISP VLAN.
 
 ## How it works
 
-1. **The exchange.** Asterisk with an E1 card plays the public network. It gives the PBX an E1 trunk with its own made-up numbers, a speaking clock and an echo test.
+1. **The exchange.** Asterisk with a dual E1 card plays the public network. It gives the PBX an E1 trunk with its own made-up numbers, a speaking clock and an echo test.
 2. **The PBX.** Every room gets an analog extension on pair 1 of its cable. Rotary and touch-tone phones, a fax and a door phone all work as they did in the 1990s.
 3. **The local loop.** A second PBX line per room goes into the DSLAM's PSTN side. The DSLAM's built-in splitter adds VDSL2 and sends both out on pair 2, like a street cabinet does.
 4. **In the room.** A splitter on the wall jack separates them: the phone on one side, a VDSL modem on the other.
 5. **The ISP.** Each modem logs in over PPPoE to the Cisco 7206, the lab ISP. OPNsense gives the lab ISP filtered internet on VLAN 201.
-6. **Dial-up.** A Courier 56K on extension 300 answers calls into a BBS. The Pentium III PC in the rack, or any room phone line, can dial it.
+6. **Dial-up.** The exchange sends the lab ISP’s number over its second E1 to a Cisco AS5300, so the Pentium III in the rack, a Courier on the desk or a laptop on any room line gets online at up to 56K, with the handshake. A Courier on extension 300, on the desk, answers calls into a BBS.
 7. **The real world.** Each OTE router has a phone port for the line’s own number. A Grandstream HT813 plugs its FXO port into it and registers to the exchange as a SIP trunk, so every house phone gets a real outside line on 9. Two routers, two lines, two calls at once.
 8. **When things fail.** If an HT813 loses power or loses the exchange, its lifeline relay connects the phone on its own FXS port straight to the OTE line, so that phone can still call 112.
 9. **Matrix.** Missed calls, voicemail and door-phone rings post to a Phone room in Matrix through Hookshot, and voicemail also arrives by mail. Answering calls in Element is experimental, with matrix-sip-bridge.
@@ -52,6 +52,7 @@ Example rooms; one Cat6 cable per room is enough, using two of its four pairs.
 | 500 | Door phone |
 | 9 then a number | A real outside call on an OTE line, through the exchange and an HT813 |
 | 8 then a number | The exchange’s own made-up city numbers and voicemail |
+| 8 4000 | The lab ISP’s dial-up number: the AS5300 answers |
 | 112, 100, 166, 199, 108 | Emergency numbers go straight to an OTE line from any phone, with no 9 needed |
 | Incoming OTE calls | Ring the operator group; caller ID passes through. Voicemail goes to Matrix and mail |
 
@@ -59,40 +60,46 @@ Example rooms; one Cat6 cable per room is enough, using two of its four pairs.
 
 | Item | What it does here | Era | Why it is fun |
 | --- | --- | --- | --- |
-| Panasonic KX-TDA200 class PBX | Analog extensions, door phone, E1 trunk | 2000s | Programming a real PBX: hunt groups, night mode, pickup |
+| Panasonic KX-NCP500 PBX | Analog extensions, door phone, E1 trunk | 2000s | Programming a real PBX: hunt groups, night mode, pickup |
 | Huawei SmartAX MA5616 | VDSL2 DSLAM with built-in splitters | 2010s | The same box that sat in street cabinets |
 | Cisco 7206VXR | PPPoE BRAS for the lab ISP | Early 2000s | A classic ISP edge router, with all the noise |
-| Cisco 2811 ×2 | Serial WAN, voice ports, routing labs | 2005 | Frame Relay, HDLC and PPP back to back, CCNA style |
+| Cisco 3725 ×2 | Serial WAN, voice ports, routing labs | 2002 | Frame Relay, HDLC and PPP back to back, CCNA style |
 | Juniper SRX240 | Junos next to IOS | 2009 | Mixed-vendor BGP and OSPF |
 | Cisco 2511 access server | Every serial console in one place | Mid-1990s | Reverse telnet into everything |
+| Cisco AS5300 | The lab ISP’s dial-up pool: 60 modems on an E1 | Late 1990s | Real 56K dial-up into your own ISP, PPP and all |
 | Asterisk exchange | The public network for the PBX | Today, with old cards | You decide the numbers and the tones |
-| U.S. Robotics Courier 56K ×2 | Dial-up to the BBS | Late 1990s | The handshake sound, on your own line |
+| U.S. Robotics Courier 56K ×2 | On the desk: the BBS line and a dial-out modem | Late 1990s | The handshake sound, on your own line |
 | Sun Fire V240 | SPARC, Solaris 10 or OpenBSD | 2003 | OpenBoot, LOM and real Unix iron |
 | Pentium III PC in a 4U case | DOS and Windows 98 client | 1999 | Dial-up, IPX LAN games, ISA sound |
-| Compute Blades, 20× CM5 | Raspberry Pi blade server in 1U | 2025 | A 20-node cluster for k3s, emulators and Hercules |
+| Minisforum MS-R1 ×4 | The Arm lab k0s cluster, two per 2U mount | 2025 | 48 Arm cores and 256 GB for Hercules, emulators and labs |
+| DrayTek Vigor 167 ×2 and NanoPi R76S ×3 | Two lab subscriber lines off the DSLAM, and the ISP’s speed-test server | 2020s | Watch a PPPoE session come up end to end |
 | Ampere Altra Max M128-30, 1U | Arm worker in the test Kubernetes cluster | 2021 chip, still sold | 128 server-class Arm cores: native arm64 builds and tests |
 | Milk-V Jupiter 2 ×4 | A four-node k0s cluster on Ubuntu 26.04 | 2026 | RVA23, the baseline the big distributions now target |
-| PiDP-11 and PiDP-10 | Front-panel replicas on Raspberry Pis | 1970s design | Blinkenlights, toggle switches, RSX-11 and ITS |
+| PiDP-11 and PiDP-10 | Front-panel replicas on Raspberry Pis, on the desk | 1970s design | Blinkenlights, toggle switches, RSX-11 and ITS |
 | DEC VT220 | Terminal for the 2511 | 1983 | Green-on-black consoles |
 | Rack console with KVM | Screen for the Sun, the PC and the exchange | 2000s | Proper datacentre feel |
 
 ## Arm and RISC-V
 
-- **Arm: worth it.** The Ampere server joins the test cluster as a real worker. Talos runs on it with its standard arm64 image, so the first job is simple: build and test every image for both arm64 and amd64, and see what breaks. The Compute Blades are Arm too, but small; this is the server-class one.
-- **RISC-V: worth it as a toy cluster.** Talos does not build for RISC-V, so the four boards run Ubuntu 26.04 and k0s as a third, separate Kubernetes cluster. Port your own apps, build riscv64 images, and benchmark against the Arm server and the Pis. The Kubernetes page has the details.
-- **When to go bigger on RISC-V.** Server-class RISC-V (more cores, server memory and management) is only starting to ship. Keep the 7U spare and revisit when one lands at a sane price.
+- **Arm: worth it.** The Ampere server joins the test cluster as a real worker. Talos runs on it with its standard arm64 image, so the first job is simple: build and test every image for both arm64 and amd64, and see what breaks. The four MS-R1s above it are a separate Arm lab cluster with 256 GB; this is the server-class worker.
+- **RISC-V: worth it as a toy cluster.** Talos does not build for RISC-V, so the four boards run Ubuntu 26.04 and k0s as a third, separate Kubernetes cluster. Port your own apps, build riscv64 images, and benchmark against the Arm server and the MS-R1s. The Kubernetes page has the details.
+- **When to go bigger on RISC-V.** Server-class RISC-V (more cores, server memory and management) is only starting to ship. Rack 3 has only 1U left, so a server-class board would take the RISC-V shelf’s place.
 
 ## More to play with
 
 - ISDN BRI phones on the PBX, and an ISDN line from the DSLAM's ISDN board.
 - Fax to email through the exchange.
-- An IBM mainframe (MVS 3.8j on Hercules) running on two of the blades, reached from the VT220.
-- BGP between the 7206, the SRX and a blade cluster, with the lab ISP as a transit provider.
+- An IBM mainframe (MVS 3.8j on Hercules) running on the Arm lab cluster, reached from the VT220.
+- BGP between the 7206, the SRX and the Arm lab cluster, with the lab ISP as a transit provider.
+- Speed tests from the two lab subscribers against the ISP’s own server, then turn on vectoring and line profiles on the DSLAM and watch the sync rates change.
 - A LAN party on the Pentium III with IPX games.
 
 ## Concept check
 
+- *Changed* · **Two lab subscriber lines.** Two DSLAM ports go through the MDF to two VDSL modems in rack 3. A NanoPi router behind each dials PPPoE to the 7206 and NATs its own LAN, exactly like a customer at home.
 - *Changed* · **Real outside lines through OTE.** Two HT813 gateways on the OTE routers’ phone ports give the exchange a way out: 9 for a call, emergency numbers direct, and incoming calls ring the house.
+- *Changed* · **The toys moved to the desk.** The PiDP-11, the PiDP-10, the Courier modems and the BBS Pi sit on the desk next to the VT220, on a small switch and two house pairs. Their 3U in rack 3 went to a Cisco AS5300 and a cable manager.
+- *Check* · **56K needs a clean digital path.** V.90 only reaches 56K when the ISP end is digital and the call crosses just one analog line. Keep the call on E1 from the PBX through the exchange to the AS5300, with no codec change and the echo canceller off on that span. Otherwise expect 33.6K.
 - *Check* · **Only the HT813s touch OTE.** The DSLAM, the MDF and the house pairs never connect to OTE wiring. The one link is each HT813’s FXO port on its router’s phone port, a line the router makes itself, not the copper from the street. Label every lab jack.
 - *Check* · **Lock down the way out.** Only house extensions may dial 9. The BBS, the payphone, Matrix and any SIP account reachable from outside cannot, and international calls need a PIN. Toll fraud through a hacked phone system is expensive.
 - *Check* · **Your OTE plan needs a phone number.** The router’s phone port only works if the line includes telephony. Check both lines; with one, you get one outside line.

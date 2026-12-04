@@ -11,7 +11,7 @@ They are roughly three quarters of the whole plan's cost, so each of these is a 
 - [ ] Quotes for two configured servers (2026 reports: $400,000 to 550,000 each). The BoM quantity is editable; you can start with one.
 - [ ] ΔΕΔΔΗΕ **No 5** grid connection approved ([chapter 11](11-power.md)).
 - [ ] Two three-phase 63 A circuits for PDUs E and F.
-- [ ] Cooling for about 29 kW from the pair at full load, in a contained hot aisle.
+- [ ] Cooling for about 29 kW from the pair at full load: the six ducted units and the drywall partition on the [Room page](../plan/server-room.md) are in and tested.
 - [ ] A structural engineer has signed off the floor for about 800 kg in rack 2, and you have a server lift for the 119 kg chassis.
 - [ ] Rack 2 is 1200 mm deep.
 

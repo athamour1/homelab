@@ -28,9 +28,11 @@ VIEWS = [
     ('rack', 'rack', 'Racks'),
     ('net', 'logical-network', 'Logical network'),
     ('phys', 'physical-network', 'Physical network'),
+    ('ipam', 'ips-and-ports', 'IPs, VLANs and ports'),
     ('sites', 'remote-sites', 'Remote sites'),
     ('power', 'power', 'Power and cooling'),
-    ('specs', 'specs', 'Specs: software and services'),
+    ('room', 'server-room', 'Server room'),
+    ('specs', 'specs', 'Services: software and specs'),
     ('k8s', 'kubernetes', 'Kubernetes'),
     ('tls', 'encryption', 'Encryption'),
     ('siem', 'siem', 'SIEM'),
@@ -67,7 +69,7 @@ WALKER = r"""
     }
     return out;
   };
-  const clean = s => s.replace(/[ \t]+/g, ' ').replace(/ ([.,;:)])/g, '$1').replace(/\*\* \*\*/g, ' ').trim();
+  const clean = s => s.replace(/[ \t]+/g, ' ').replace(/ ([.,;:)])(?=\s|$|[*)<])/g, '$1').replace(/\*\* \*\*/g, ' ').trim();
   const cell = (c) => clean(inl(c, true)).replace(/\|/g, '\\|').replace(/\n/g, ' ');
   const table = tb => {
     const rows = [...tb.rows].filter(vis);
@@ -106,7 +108,7 @@ WALKER = r"""
     return ['| Figure | Value | Detail |', '| --- | --- | --- |', ...rows.map(r => '| ' + r.join(' | ') + ' |')].join('\n');
   };
   const legend = el => 'Line colours: ' + [...el.querySelectorAll('span')].filter(vis).map(s => s.textContent + (s.classList.contains('dash') ? ' (dashed)' : '')).join(', ') + '.';
-  const calc = el => '**Calculator** (defaults; change them in the interactive page):\n\n' + [...el.querySelectorAll('label')].filter(vis).map(l => `- ${clean(escTxt(l.childNodes[0].textContent))}: ${l.querySelector('input,select').value}`).join('\n');
+  const calc = el => '**Calculator** (defaults; change them in the interactive page):\n\n' + [...el.querySelectorAll('label')].filter(vis).map(l => `- ${clean(escTxt(l.childNodes[0].textContent))}: ${(f => f.tagName === 'SELECT' ? f.selectedOptions[0].textContent : f.value)(l.querySelector('input,select'))}`).join('\n');
   const kcluster = el => {
     let out = [`### ${clean(inl(el.querySelector('h3')))}`];
     const meta = el.querySelector('p.meta'); if (meta) out.push(clean(inl(meta)));
@@ -192,8 +194,8 @@ BOM = r"""
     if (!items.length) return;
     const sum = items.reduce((s, i) => s + i.qty * i.unit, 0);
     out.push(`## ${esc(bomCat(ci))}\n\nSubtotal ${eur(sum)}`);
-    out.push(['| Ref | Item | Spec | Qty | Unit € | Line € | Status | Where |', '| --- | --- | --- | ---: | ---: | ---: | --- | --- |',
-      ...items.map(i => `| ${i.ref} | **${esc(i.item)}** | ${esc(i.spec)} | ${i.qty} | ${i.unit.toLocaleString('en-GB')} | ${eur(i.qty * i.unit).replace('€ ', '')}${i.per === 'month' ? ' / mo' : ''} | ${i.status} | ${where(i)} |`)].join('\n'));
+    out.push(['| Ref | Item | Spec | Qty | Unit € | Line € | Status | Buy | Where |', '| --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |',
+      ...items.map(i => `| ${i.ref} | **${esc(i.item)}** | ${esc(i.spec)}${i.pnote ? '<br>*Price check: ' + esc(i.pnote) + '*' : ''} | ${i.qty} | ${i.unit.toLocaleString('en-GB')} | ${eur(i.qty * i.unit).replace('€ ', '')}${i.per === 'month' ? ' / mo' : ''} | ${i.status} | ${i.url ? '[' + esc(i.src || 'Link') + '](' + encodeURI(decodeURI(i.url)).replace(/\)/g, '%29') + ')' : ''} | ${where(i)} |`)].join('\n'));
   });
   return out.join('\n\n');
 }

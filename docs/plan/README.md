@@ -8,13 +8,17 @@ One page per tab of the [interactive plan](../../site/README.md), exported with 
 | [Bill of materials](bill-of-materials.md) | Every line with quantity, price and status |
 | [Racks](rack.md) | Racks 1, 2 and 3: elevations, facts and every device |
 | [Logical network](logical-network.md) | ISP, OPNsense, HAProxy, Proxmox, Ceph, PDM, house networks and firewall rules |
-| [Physical network](physical-network.md) | Switches, the VLAN and address plan, the cable schedule |
+| [Physical network](physical-network.md) | Switches and the cable schedule |
+| [IPs, VLANs and ports](ips-and-ports.md) | Every VLAN, every machine's IP addresses and the switch port each cable lands on |
 | [Remote sites](remote-sites.md) | Hetzner, NetBird, the parents' and friend's sites, backups |
 | [Power and cooling](power.md) | Supply path, UPS, battery, solar, generator, cooling and phase load |
-| [Specs](specs.md) | Software picks, Ceph, Proxmox, Talos, platform services, directory and sign-in, every app |
+| [Server room](server-room.md) | The glass room to scale: drywall partition, ducted units over the hot side, ducts, grilles and outdoor units |
+| [Services](specs.md) | Software picks, Ceph, Proxmox, Talos, platform services, directory and sign-in, every app |
 | [Kubernetes](kubernetes.md) | All three clusters node by node, pools, failure behaviour |
 | [Encryption](encryption.md) | Certificates, who renews what, every link |
 | [SIEM](siem.md) | Security Onion, log sources, mirroring, detections, sizing |
 | [Retro lab](retro-lab.md) | Rack 3 as a phone company and ISP, dial plan, Arm and RISC-V |
 | [Side quests](side-quests.md) | Weather, seismograph, ham radio, satellites, mesh, time, observatory, drone |
 | [Projects](projects.md) | Every setup as a project in build order, plus extreme, stupid and «για μαλάκες» ideas |
+
+The **Pitch** tab, the plan as slides for presenting it, lives only in the [interactive plan](../../site/README.md).

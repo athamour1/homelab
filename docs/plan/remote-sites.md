@@ -32,7 +32,7 @@ Line colours: Public, WireGuard tunnel, NetBird data, NetBird control (dashed), 
 | Site | Hardware | Connects through |
 | --- | --- | --- |
 | Home | OPNsense HA pair (DEC4280), two OTE lines (3 / 1.5 Gbps each) | OTE lines directly; published services through two WireGuard tunnels from Hetzner |
-| Hetzner | Two HAProxy servers for public ingress and the WireGuard tunnels, one NetBird server. All AX41-NVME with the 10G uplink | Public internet in, WireGuard to home |
+| Hetzner | Two HAProxy servers for public ingress and the WireGuard tunnels, one NetBird server. All AX42 with the 10G uplink | Public internet in, WireGuard to home |
 | Hetzner vSwitch | Private VLAN joining the three boxes, plus a public /29 for the HAProxy VIP. No extra NIC. MTU 1400 | Traffic between the Hetzner boxes |
 | NetBird | Client on family and friends' devices. Server self-hosted on Hetzner box 3 | Routing peer on Hetzner HAProxy, private frontend only, through ACL groups |
 | Parents | NetBird router (x86 mini, 2 NICs), NAS (4 bays, 4× 8 TB) running PBS | NetBird, direct to home |
