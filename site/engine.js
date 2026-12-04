@@ -517,7 +517,28 @@ function route() {
   window.scrollTo(0, 0);
 }
 
+// On a phone (720 px wide or less) the AI switch and the section links move into a drawer that opens from the Menu
+// button; the row of pages in the open section stays on the page. Wider, they go back where they were.
+function initNavDrawer() {
+  const btn = document.getElementById('nav-open'), dr = document.getElementById('navdrawer'), body = document.getElementById('navdrawer-body');
+  const sw = document.querySelector('header.top .aiswitch'), main = document.getElementById('nav-main');
+  if (!btn || !dr || !body || !sw || !main || !window.matchMedia) return;
+  const mq = matchMedia('(max-width: 720px)'), homeSw = document.createComment('ai switch'), homeMain = document.createComment('sections');
+  sw.before(homeSw); main.before(homeMain);
+  const open = on => {
+    document.body.classList.toggle('nav-open', on); btn.setAttribute('aria-expanded', on);
+    if (on) { const a = main.querySelector('a.on') || main.querySelector('a'); if (a) a.focus({ preventScroll: true }); } else if (dr.contains(document.activeElement)) btn.focus({ preventScroll: true });
+  };
+  const place = () => { if (mq.matches) body.append(sw, main); else { homeSw.after(sw); homeMain.after(main); open(false); } };
+  if (mq.addEventListener) mq.addEventListener('change', place); else mq.addListener(place);
+  place();
+  btn.addEventListener('click', () => open(!document.body.classList.contains('nav-open')));
+  dr.addEventListener('click', ev => { if (ev.target.closest('[data-navclose], a')) open(false); });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && document.body.classList.contains('nav-open')) open(false); });
+}
+
 function init() {
+  initNavDrawer();
   applyAI();
   const t = document.getElementById('ai-toggle');
   if (t) t.addEventListener('change', () => setAI(t.checked));

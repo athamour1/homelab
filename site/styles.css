@@ -34,6 +34,25 @@ html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: v
 body { min-height: 100%; }
 [hidden] { display: none !important; }
 header.top { max-width: 1180px; margin: 0 auto; padding: 22px 16px 6px; }
+/* phones: the AI switch and the sections sit in a drawer behind the Menu button (engine.js moves them) */
+.navbtn, .navdrawer { display: none; }
+@media (max-width: 720px) {
+  header.top .brand { flex-wrap: nowrap; align-items: flex-start; }
+  header.top .brand h1 { font-size: 24px; }
+  .navbtn { display: inline-flex; align-items: center; gap: 9px; flex: none; margin-top: 2px; padding: 9px 13px; font-size: 15px; }
+  .navdrawer { display: block; position: fixed; inset: 0; z-index: 1200; visibility: hidden; transition: visibility 0s linear .22s; }
+  body.nav-open .navdrawer { visibility: visible; transition: none; }
+  .navscrim { position: absolute; inset: 0; background: rgba(0, 0, 0, .4); opacity: 0; transition: opacity .22s; }
+  body.nav-open .navscrim { opacity: 1; }
+  .navpanel { position: absolute; top: 0; left: 0; bottom: 0; width: min(310px, 86vw); overflow-y: auto; background: var(--bg); border-right: 1px solid var(--line); box-shadow: 0 0 30px rgba(0, 0, 0, .3); padding: 16px 14px 28px; transform: translateX(-105%); transition: transform .22s ease; }
+  body.nav-open .navpanel { transform: none; }
+  .navhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .navhead b { font-weight: 500; font-size: 16px; }
+  .navx { padding: 0 10px; font-size: 22px; line-height: 34px; }
+  .navbody .aiswitch { margin: 0 0 14px; }
+  .navbody .tabs { flex-direction: column; flex-wrap: nowrap; gap: 4px; border-bottom: 0; padding: 0; }
+  .navbody .tabs a { font-size: 16px; padding: 11px 12px; }
+}
 .brand h1 { font-family: var(--font-display); font-size: 30px; margin: 0; font-weight: 700; letter-spacing: -.01em; }
 .lede { color: var(--mute); margin: 4px 0 12px; font-size: 15px; }
 .tabs { display: flex; flex-wrap: wrap; gap: 2px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
@@ -761,6 +780,55 @@ body.pk-lock { overflow: hidden; }
 .r3d-wrap:fullscreen > .r3d-stage { flex: 1; min-height: 0; max-height: none; aspect-ratio: auto; border-radius: 0; border: 0; }
 .r3d-wrap.max > .r3d-stage { flex: 1; min-height: 0; max-height: none; aspect-ratio: auto; border-radius: 0; border: 0; }
 @media (max-width: 720px) { .r3d-keys { display: none; } }
+/* touch: the stick under the left thumb, and the hint when walking starts */
+.r3d-joy { position: absolute; z-index: 3; width: 104px; height: 104px; margin: -52px 0 0 -52px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .55); background: rgba(12, 13, 15, .28); pointer-events: none; }
+.r3d-joy i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: rgba(255, 255, 255, .78); box-shadow: 0 2px 8px rgba(0, 0, 0, .4); }
+.r3d-joy[hidden], .r3d-thint[hidden] { display: none; }
+.r3d-thint { position: absolute; left: 10px; right: 10px; bottom: 12px; z-index: 3; display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; pointer-events: none; }
+.r3d-thint span { background: rgba(12, 13, 15, .78); color: #eef0f2; font-size: 12.5px; padding: 5px 10px; border-radius: 999px; }
+.r3d-thint span + span { text-align: right; }
+/* phones: the toolbar is a drawer behind a Menu button over the view, and the view gets taller */
+.r3d-menu, .r3d-dhead, .r3d-scrim { display: none; }
+@media (max-width: 720px) {
+  #r3d-wrap .r3d-tools { position: fixed; top: 0; left: 0; bottom: 0; z-index: 1102; width: min(300px, 84vw); margin: 0; padding: 14px 14px 28px; display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 8px; overflow-y: auto; background: var(--bg); border: 0; border-right: 1px solid var(--line); box-shadow: 0 0 30px rgba(0, 0, 0, .3); transform: translateX(-105%); visibility: hidden; transition: transform .22s ease, visibility 0s linear .22s; }
+  #r3d-wrap.menu .r3d-tools { transform: none; visibility: visible; transition: transform .22s ease; }
+  #r3d-wrap .r3d-tools button { text-align: left; padding: 10px 12px; font-size: 15px; }
+  #r3d-wrap .r3d-tools .lbl { margin: 10px 0 0 2px; }
+  .r3d-dhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .r3d-dhead b { font-weight: 500; font-size: 16px; }
+  #r3d-wrap .r3d-dhead .r3d-x { padding: 0 10px; font-size: 22px; line-height: 34px; text-align: center; color: var(--ink); border-color: var(--line); background: var(--panel); }
+  .r3d-scrim { display: block; position: fixed; inset: 0; z-index: 1101; background: rgba(0, 0, 0, .4); opacity: 0; pointer-events: none; transition: opacity .22s; }
+  #r3d-wrap.menu .r3d-scrim { opacity: 1; pointer-events: auto; }
+  .r3d-menu { display: inline-flex; align-items: center; gap: 9px; position: absolute; top: 10px; left: 10px; z-index: 4; padding: 8px 12px; background: rgba(14, 15, 18, .82); color: #eef0f2; border-color: #3a3e45; font-size: 14px; }
+  .r3d-menu .r3d-dot { margin: 0; }
+  .r3d-stage { aspect-ratio: auto; height: 72vh; height: 72svh; max-height: none; }
+}
+.r3d-burger, .navburger { position: relative; display: block; width: 16px; height: 2px; border-radius: 1px; background: currentColor; }
+.r3d-burger::before, .r3d-burger::after, .navburger::before, .navburger::after { content: ''; position: absolute; left: 0; width: 16px; height: 2px; border-radius: 1px; background: currentColor; }
+.r3d-burger::before, .navburger::before { top: -5px; }
+.r3d-burger::after, .navburger::after { top: 5px; }
+.note a { color: var(--accent); }
+/* the model credits: a small button in the corner of the view */
+.r3d-credb { position: absolute; right: 10px; bottom: 10px; z-index: 3; padding: 3px 9px; font-size: 12px; background: rgba(14, 15, 18, .6); color: #c9ccd1; border-color: rgba(255, 255, 255, .18); }
+.r3d-stage.walking .r3d-credb { display: none; }
+.r3d-cred { position: absolute; right: 10px; bottom: 44px; z-index: 5; width: 320px; max-width: calc(100% - 20px); background: rgba(14, 15, 18, .93); color: #e9ebe6; border: 1px solid #34383e; border-radius: 10px; padding: 12px 14px; font-size: 13px; line-height: 1.45; }
+.r3d-cred p { margin: 0 0 6px; }
+.r3d-cred a { color: #8fd6bf; }
+/* the office lights menu, from the light panel by the office door */
+.r3d-office { position: absolute; top: 12px; left: 12px; z-index: 5; width: 300px; max-width: calc(100% - 24px); max-height: calc(100% - 24px); overflow: auto; background: rgba(14, 15, 18, .93); color: #e9ebe6; border: 1px solid #34383e; border-radius: 10px; padding: 12px 14px; font-size: 13.5px; }
+.r3d-orow { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #2a2d33; }
+.r3d-orow button { min-width: 64px; font-size: 13px; padding: 5px 10px; background: #23262c; color: #c9ccd1; border-color: #3a3e45; }
+.r3d-orow button[aria-pressed="true"] { color: #fff; border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.r3d-ocol { display: flex; align-items: center; gap: 10px; margin: 12px 0 6px; }
+.r3d-sw { width: 34px; height: 22px; border-radius: 6px; box-shadow: 0 0 12px currentColor, inset 0 0 0 1px rgba(255, 255, 255, .25); }
+.r3d-sw.off { opacity: .3; }
+.r3d-hex { font-family: 'Ubuntu Mono', monospace; color: #a9afb6; }
+.r3d-sl { display: grid; grid-template-columns: 16px 1fr 30px; align-items: center; gap: 8px; margin: 4px 0; color: #a9afb6; }
+.r3d-sl output { text-align: right; font-variant-numeric: tabular-nums; color: #e9ebe6; }
+.r3d-sl input { width: 100%; accent-color: var(--c); height: 26px; }
+.r3d-pre { display: flex; flex-wrap: wrap; gap: 7px; margin: 10px 0 4px; }
+.r3d-pre button { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .35); }
+.r3d-pre button:hover, .r3d-pre button:focus-visible { border-color: #fff; }
 .r3d-msg { position: absolute; inset: 0; display: grid; place-items: center; color: #c9ccd1; font-size: 15px; padding: 20px; text-align: center; }
 .r3d-tip { position: absolute; z-index: 2; pointer-events: none; background: rgba(12, 13, 15, .92); color: #eef0f2; border: 1px solid #3a3e44; border-radius: 8px; padding: 6px 10px; font-size: 13px; line-height: 1.35; max-width: 320px; }
 .r3d-tip b { display: block; font-weight: 500; }
@@ -786,3 +854,18 @@ body.pk-lock { overflow: hidden; }
   .pk-slide .pk-in { animation: none !important; }
   .pk-prog { display: none; }
 }
+
+/* the password gate on the GitHub Pages copy (gate.js): everything but the gate stays hidden until it opens */
+html.hl-gated body > *:not(.hl-gate) { display: none !important; }
+.hl-gate { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.hl-gate-box { width: min(380px, 100%); display: grid; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 26px 24px; box-shadow: 0 12px 32px rgba(0, 0, 0, .08); }
+.hl-gate-box h1 { font-family: var(--font-display); font-size: 24px; margin: 0 0 2px; letter-spacing: -.01em; }
+.hl-gate-box p { margin: 0 0 6px; color: var(--mute); }
+.hl-gate-box label { font-size: 13px; color: var(--mute); }
+.hl-gate-box input[type="password"] { font: inherit; font-size: 16px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); color: var(--ink); }
+.hl-gate-box input[type="password"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.hl-gate-keep { display: flex; align-items: center; gap: 8px; }
+.hl-gate-keep input { accent-color: var(--accent); }
+.hl-gate-box .hl-gate-err { margin: 0; color: #c2412d; font-size: 14px; }
+.hl-gate-box button { margin-top: 4px; padding: 10px 14px; font-size: 15px; background: var(--accent); border-color: var(--accent); color: #fff; }
+.hl-gate-box button:disabled { opacity: .6; }

@@ -4,7 +4,7 @@
 
 | Total | Amount |
 | --- | --- |
-| One-time | € 1,492,204 |
+| One-time | € 1,495,013 |
 | Recurring | € 5,181 per month |
 
 ## Compute: 5× Proxmox nodes
@@ -218,7 +218,7 @@ Subtotal € 64,920
 
 ## Your desk: workstation, screens and chair
 
-Subtotal € 24,820
+Subtotal € 27,629
 
 | Ref | Item | Spec | Qty | Unit € | Line € | Status | Buy | Where |
 | --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
@@ -227,8 +227,8 @@ Subtotal € 24,820
 | D3 | **Desk: 200 × 80 cm solid oak top, 5 cm thick, on a dual-motor sit-stand frame** | Against the far wall outside the glass, with the server room behind your back. The frame must carry the top, the tower’s shelf and the middle screen | 1 | 1,100 | 1,100 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=standing+desk+frame) |  |
 | D4 | **Herman Miller Aeron, size B, graphite, fully adjustable arms, adjustable PostureFit** | The benchmark mesh office chair, 12-year warranty<br>*Price check: €2,148 list, €1,611 in the EU store’s 25% sale* | 1 | 1,700 | 1,700 | estimate | [Herman Miller EU store](https://eustore.hermanmiller.com/products/aeron-onyx) |  |
 | D5 | **Keychron Q6 Max, full-size, aluminium, QMK/VIA** | Wired or 2.4 GHz; remap it in VIA from Linux | 1 | 230 | 230 | estimate | [Keychron](https://www.keychron.com/products/keychron-q6-max-qmk-via-wireless-custom-mechanical-keyboard) |  |
-| D6 | **Kensington SlimBlade Pro trackball** | 55 mm ball, wired, 2.4 GHz or Bluetooth. Works on Linux; its settings app is Windows and macOS only | 1 | 120 | 120 | estimate | [Kensington](https://www.kensington.com/p/products/holiday-sale/slimblade-pro-trackball) |  |
-| D7 | **KEF LS50 Wireless II, pair** | Active speakers with Uni-Q drivers, on the desk, toed in towards the chair<br>*Price check: €1,899 on sale, €2,499 regular* | 1 | 2,200 | 2,200 | estimate | [KEF EU store](https://eu.kef.com/products/ls50-wireless-2) |  |
+| D6 | **Logitech MX Master 4** | Wireless mouse with haptic feedback, MagSpeed scroll wheel and 8K DPI tracking; Bluetooth or the Bolt receiver. Works on Linux; its settings app is Windows and macOS only<br>*Price check: €129.99 at Logitech EU* | 1 | 130 | 130 | estimate | [Logitech EU store](https://www.logitech.com/en-eu/shop/p/mx-master-4.910-007562) |  |
+| D7 | **KEF LS60 Wireless, pair** | Active floor-standing speakers with Uni-Q drivers, 109 cm tall, either side of the desk, toed in towards the chair<br>*Price check: €4,999 a pair regular; around €4,740 at some shops* | 1 | 4,999 | 4,999 | estimate | [KEF EU store](https://eu.kef.com/product/ls60-wireless) |  |
 | D8 | **10G to the server room: Cat6A run to the desk and a 10GBASE-T SFP+ module** | From the Thelio’s 10GbE port to switch B port 1/1/37, Family VLAN 70 | 1 | 120 | 120 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=10GBASE-T+SFP%252B) |  |
 | D9 | **Wall mounts: one flat VESA mount and two heavy articulating arms** | For the three 55-inch screens; each arm must carry at least 30 kg and be bolted into solid wall, not plasterboard | 1 | 450 | 450 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=vesa+wall+mount+55) |  |
 

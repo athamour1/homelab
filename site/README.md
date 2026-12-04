@@ -28,6 +28,8 @@ Your edits are saved in your browser only (localStorage), never in this folder.
 | --- | --- |
 | `index.html` | The page and the Overview tab |
 | `styles.css` | All styles, light and dark |
+| `gate.js`, `gate-config.js` | The password gate for the GitHub Pages copy; `gate-config.js` here is empty, so locally there is no password |
+| `models/`, `audio/` | The 3D view's glTF models and the speakers' music, with `models/CREDITS.txt` |
 | `engine.js` | Shared helpers, the AI switch and the diagram engine (routing that avoids crossings) |
 | `data.js` | Bill of materials items and rack devices |
 | `img/racks/` | Front photos for the Photos view on the Rack page, with `CREDITS.md` |

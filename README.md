@@ -4,7 +4,7 @@ A full plan and build guide for a home datacenter: three racks, a 5-node Proxmox
 
 | | AI setup on | AI setup off |
 | --- | --- | --- |
-| One-time cost (prices checked December 2026) | € 1,492,204 | € 356,364 |
+| One-time cost (prices checked December 2026) | € 1,495,013 | € 359,173 |
 | Recurring per month (estimate) | € 5,181 | € 2,014 |
 | RAM, racks 1 and 2 | 11.2 TB | 5.2 TB |
 | GPU memory | 4.66 TB | 48 GB |
@@ -17,7 +17,7 @@ A full plan and build guide for a home datacenter: three racks, a 5-node Proxmox
 
 ![The three racks drawn to scale with real front photos: rack 1 production, rack 2 GPU, storage and test, rack 3 retro lab](docs/img/racks-photos.jpg)
 
-Rack 1 (production), rack 2 (GPU, storage, test) and rack 3 (retro lab), drawn to scale with real front photos. This is the **Photos** view of the Rack page in the [interactive plan](site/README.md); [Racks](docs/plan/rack.md) lists every device by position. Photo sources are in [`site/img/racks/CREDITS.md`](site/img/racks/CREDITS.md).
+Rack 1 (production), rack 2 (GPU, storage, test) and rack 3 (retro lab), drawn to scale with real front photos. This is the **Photos** view of the Rack page in the [interactive plan](site/README.md); [Racks](docs/plan/rack.md) lists every device by position. Photo sources are in [`site/img/racks/CREDITS.md`](site/img/racks/CREDITS.md). The 3D view's models (office chair, floor speakers, PC case, keyboard, mouse) and the music from its speakers are credited in [`site/models/CREDITS.txt`](site/models/CREDITS.txt); the PC case and the mouse are licensed for non-commercial use only.
 
 ## What is in this repo
 
@@ -27,7 +27,8 @@ Rack 1 (production), rack 2 (GPU, storage, test) and rack 3 (retro lab), drawn t
 | [`docs/plan/`](docs/plan/README.md) | **The plan** as Markdown, one page per tab of the interactive plan, exported from `site/` |
 | [`docs/img/`](docs/img) | The diagrams and rack elevations, exported from `site/` |
 | [`site/`](site/README.md) | **The interactive plan**: the original page with editable bill of materials, draggable diagrams, calculators and the AI switch |
-| [`tools/`](tools/export_plan.py) | `export_plan.py` regenerates `docs/plan/` and `docs/img/` from `site/` |
+| [`tools/`](tools/export_plan.py) | `export_plan.py` regenerates `docs/plan/` and `docs/img/` from `site/`; `gate_config.py` writes the password gate for GitHub Pages |
+| [`.github/workflows/`](.github/workflows/pages.yml) | Publishes `site/` on GitHub Pages behind a password |
 
 ## Rules the design follows
 
@@ -67,6 +68,17 @@ python3 -m http.server 8000
 ```
 
 Then open <http://localhost:8000>. Opening `site/index.html` straight from disk works too. Your edits to the bill of materials and diagram layouts are saved in your browser only.
+
+## Publish it on GitHub Pages
+
+[`.github/workflows/pages.yml`](.github/workflows/pages.yml) publishes `site/` on GitHub Pages on every push to `main`, or by hand from the Actions tab. The published copy asks for a password first. Set it up once:
+
+1. **Settings → Pages → Build and deployment → Source:** GitHub Actions. On a private repository, Pages needs a paid GitHub plan (Pro, Team or Enterprise).
+2. **Settings → Secrets and variables → Actions → New repository secret:** `SITE_PASSWORD`, the password to open the plan. The workflow stops rather than publish without it.
+
+The workflow stores only a PBKDF2 hash of the password, in `gate-config.js` ([`tools/gate_config.py`](tools/gate_config.py)). The page checks what you type against it, and **Remember on this device** skips the question next time. To change the password, change the secret and run the workflow again.
+
+The gate works in the browser only. It hides the page, but the files behind it stay public: anyone who knows an address such as `data.js` can still fetch it. Opening the plan locally, or anywhere else it is copied, needs no password.
 
 ## Keep the docs in step
 

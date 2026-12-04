@@ -11,9 +11,10 @@ function initRoom3d() {
     host.dataset.built = '1';
     host.innerHTML = `
       <h2>3D view</h2>
-      <p class="note">The server room from this plan in 3D: the size, the units and the ducts from the Room page, the racks and every device from the Racks page, each front from its product photo. Drag to look around, right-drag or two fingers to move, scroll to zoom; W, A, S and D fly, Q and E go down and up. Hover a device for its name; click it for a card with what it is and what it does, or click a door to open it. <b>Walk in</b> puts you on your feet like a game: the mouse looks around, W, A, S and D walk, Shift runs, E opens the door in front of you, and walls, racks and closed doors stop you. Esc lets the mouse go. With sound on you hear the room: almost nothing outside the glass, the servers idling on the cold side and now and then spinning up to full load, and the loud exhaust on the hot side; M or the Sound button mutes it. L or the Lights button switches the room lights off; hidden LED coves then show the room’s status in blue, orange or red, and a LED strip down each rack’s left rail shows every U: blue, orange for a warning, blinking red for a fault. A repair desk stands on the right of the cold aisle, the distribution board hangs in the hot side, and a TV outside the glass shows a dashboard. The Status button opens the list, with Clear all.</p>
       <div class="r3d-wrap" id="r3d-wrap">
-      <div class="tools r3d-tools">
+      <div class="r3d-scrim" id="r3d-scrim"></div>
+      <div class="tools r3d-tools" id="r3d-tools">
+        <div class="r3d-dhead"><b>3D view</b><button type="button" class="r3d-x" id="r3d-menux" aria-label="Close the menu">×</button></div>
         <span class="lbl">View</span>
         <button type="button" data-r3v="glass" class="on">Through the glass</button>
         <button type="button" data-r3v="cold">Cold side</button>
@@ -30,9 +31,8 @@ function initRoom3d() {
         <button type="button" id="r3d-full">Full screen</button>
         <span class="r3d-keys" id="r3d-keys"></span>
       </div>
-      <div class="r3d-stage" id="r3d-stage"><div class="r3d-msg" id="r3d-msg">Loading the 3D view…</div><div class="r3d-tip" id="r3d-tip" hidden></div><div class="r3d-cross" id="r3d-cross" hidden></div><div class="r3d-status" id="r3d-status" hidden></div><div class="r3d-card" id="r3d-card" hidden></div><div class="r3d-pause" id="r3d-pause" hidden><b>Click to keep walking</b><span>Or pick a view above to stop</span></div></div>
-      </div>
-      <p class="note">Rendered live in your browser with three.js; not a photograph. Change the room on the Room page or switch the AI setup and the view follows.</p>`;
+      <div class="r3d-stage" id="r3d-stage"><button type="button" class="r3d-menu" id="r3d-menu" aria-expanded="false" aria-controls="r3d-tools"><span class="r3d-burger" aria-hidden="true"></span>Menu<span class="r3d-dot ok" id="r3d-menudot"></span></button><div class="r3d-thint" id="r3d-thint" hidden><span>Left thumb: walk</span><span>Right thumb: look · tap to open</span></div><div class="r3d-msg" id="r3d-msg">Loading the 3D view…</div><button type="button" class="r3d-credb" id="r3d-credb" aria-expanded="false" aria-controls="r3d-cred">Credits</button><div class="r3d-cred" id="r3d-cred" hidden><div class="r3d-sh"><b>Credits</b><button type="button" class="r3d-x" id="r3d-credx" aria-label="Close the credits">×</button></div><p>Rendered live in your browser with <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a>.</p><p>Office chair: <a href="https://sketchfab.com/3d-models/office-chair-5cd859cd7b9a430db0195af2ba89949b" target="_blank" rel="noopener">“Office Chair”</a> by <a href="https://sketchfab.com/crow.bite" target="_blank" rel="noopener">crow</a>, <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; resized, turned, textures made smaller.</p><p>Floor speakers: <a href="https://sketchfab.com/3d-models/floor-speaker-ea609e92874543cabc18a998f8f82b9a" target="_blank" rel="noopener">“Floor Speaker”</a> by <a href="https://sketchfab.com/SaySaen" target="_blank" rel="noopener">SaySaen</a>, <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; resized, plain colours.</p><p>PC case: <a href="https://sketchfab.com/3d-models/computer-case-8045cef3e518423da39cf07aed6ceab5" target="_blank" rel="noopener">“Computer Case”</a> by <a href="https://sketchfab.com/Astrien" target="_blank" rel="noopener">Astrien</a>, <a href="http://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>, non-commercial use only; resized, plain front.</p><p>Keyboard: <a href="https://sketchfab.com/3d-models/keyboard-d9b44b0f7de74c0491320487c9bbc762" target="_blank" rel="noopener">“Keyboard”</a> by <a href="https://sketchfab.com/Maxime66410" target="_blank" rel="noopener">Maxime66410</a>, <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; resized, textures made smaller.</p><p>Mouse: <a href="https://sketchfab.com/3d-models/logitech-mx-master-2s-danish-blends-e8f3235951934a01aba4e0ee3de72e71" target="_blank" rel="noopener">“Logitech MX master 2S (@danish_blends)”</a> by <a href="https://sketchfab.com/danish_blends" target="_blank" rel="noopener">danish_blends</a>, <a href="http://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>, non-commercial use only; resized and simplified.</p><p>Music from the speakers: “Jazz Upbeat” by StudioKolomna.</p></div><div class="r3d-tip" id="r3d-tip" hidden></div><div class="r3d-cross" id="r3d-cross" hidden></div><div class="r3d-status" id="r3d-status" hidden></div><div class="r3d-card" id="r3d-card" hidden></div><div class="r3d-office" id="r3d-office" hidden role="dialog" aria-label="Office lights"></div><div class="r3d-pause" id="r3d-pause" hidden><b>Click to keep walking</b><span>Or pick a view above to stop</span></div></div>
+      </div>`;
     host.querySelectorAll('[data-r3v]').forEach(b => b.addEventListener('click', () => {
       host.querySelectorAll('[data-r3v]').forEach(x => x.classList.toggle('on', x === b));
       if (r3d) r3d.setView(b.dataset.r3v);
@@ -72,6 +72,31 @@ function initRoom3d() {
       try { const p = go ? go.call(wrap) : null; if (!go) fallback(); else if (p && p.then) p.then(focusView, fallback); else focusView(); } catch (e) { fallback(); }
     });
     ['fullscreenchange', 'webkitfullscreenchange'].forEach(t => document.addEventListener(t, fullLabel));
+    const offM = document.getElementById('r3d-office');
+    offM.addEventListener('click', ev => {
+      const b = ev.target.closest('[data-r3o], [data-r3p]'); if (!b || !r3d) return;
+      if (b.dataset.r3o === 'close') { offM.hidden = true; return; }
+      if (b.dataset.r3o === 'lights') r3d.office({ lights: !r3d.office().lights });
+      if (b.dataset.r3o === 'strip') r3d.office({ strip: !r3d.office().strip });
+      if (b.dataset.r3p) r3d.office({ strip: true, rgb: b.dataset.r3p.split(',').map(Number) });
+      r3dOfficeSync();
+    });
+    offM.addEventListener('input', ev => {
+      if (!r3d || !ev.target.matches('input[data-r3k]')) return;
+      r3d.office({ strip: true, rgb: [...offM.querySelectorAll('input[data-r3k]')].map(x => +x.value) }); r3dOfficeSync();
+    });
+    document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !offM.hidden) offM.hidden = true; });
+    const credB = document.getElementById('r3d-credb'), cred = document.getElementById('r3d-cred');
+    const credits = on => { cred.hidden = !on; credB.setAttribute('aria-expanded', on); };
+    credB.addEventListener('click', () => credits(cred.hidden));
+    document.getElementById('r3d-credx').addEventListener('click', () => credits(false));
+    // On a phone the toolbar is a drawer behind the Menu button over the view; any button in it closes it again.
+    const menuB = document.getElementById('r3d-menu'), tools = document.getElementById('r3d-tools');
+    const drawer = on => { wrap.classList.toggle('menu', on); menuB.setAttribute('aria-expanded', on); if (on) { const f = tools.querySelector('button.on, button'); if (f) f.focus({ preventScroll: true }); } };
+    menuB.addEventListener('click', () => drawer(!wrap.classList.contains('menu')));
+    document.getElementById('r3d-scrim').addEventListener('click', () => drawer(false));
+    tools.addEventListener('click', ev => { if (ev.target.closest('button')) drawer(false); });
+    document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && wrap.classList.contains('menu')) drawer(false); });
     document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && wrap.classList.contains('max')) { wrap.classList.remove('max'); fullLabel(); } });
   }
   if (location.hash === '#room3d') r3dStart();
@@ -82,7 +107,11 @@ const R3D_KEYS = {
   orbit: '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>Q</kbd><kbd>E</kbd> down, up · <kbd>←</kbd><kbd>→</kbd> turn · <kbd>Shift</kbd> faster · <kbd>L</kbd> lights · <kbd>M</kbd> mute',
   walk: '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · mouse looks · <kbd>E</kbd> door · <kbd>Shift</kbd> run · <kbd>L</kbd> lights · <kbd>M</kbd> mute · <kbd>Esc</kbd> frees the mouse',
   drag: '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · drag to look · <kbd>E</kbd> door · <kbd>Shift</kbd> run · <kbd>L</kbd> lights · <kbd>M</kbd> mute',
+  touch: 'Left thumb walks, push far to run · right thumb looks · tap a door, device or speaker',
 };
+// the two-thumb hint shows when walking starts on a touch screen, until the thumbs have been used for a moment
+let r3dHintT = 0;
+function r3dTouched() { clearTimeout(r3dHintT); r3dHintT = setTimeout(() => { const h = document.getElementById('r3d-thint'); if (h) h.hidden = true; }, 2500); }
 const r3dSoundPref = () => { try { return localStorage.getItem('hl-r3d-sound') !== '0'; } catch (e) { return true; } };
 function r3dSoundLabel(on) {
   const b = document.getElementById('r3d-sound'); if (!b) return;
@@ -92,6 +121,7 @@ function r3dSoundLabel(on) {
 const R3D_LEVEL = { ok: 'All OK', warn: 'Warning', fault: 'Fault' };
 function r3dStatus(s) {
   const dot = document.getElementById('r3d-statdot'); if (dot) dot.className = 'r3d-dot ' + s.worst;
+  const md = document.getElementById('r3d-menudot'); if (md) md.className = 'r3d-dot ' + s.worst;
   const lb = document.getElementById('r3d-lights'); if (lb) { lb.textContent = s.lights ? 'Lights on' : 'Lights off'; lb.setAttribute('aria-pressed', s.lights); }
   const p = document.getElementById('r3d-status'); if (!p || p.hidden) return;
   const n = lv => s.issues.filter(i => i.level === lv).length, nf = n('fault'), nw = n('warn');
@@ -111,12 +141,42 @@ function r3dStatus(s) {
     <p class="r3d-snote">A simulation: warnings and faults come and go at random. Clear all turns every LED blue; new ones start again after a short while.</p>`;
 }
 
+// The office lights menu, opened from the light panel by the office door: the ceiling lights on or off, and the hidden
+// LED strips on or off with their colour on three sliders (red, green, blue) or a preset.
+const R3D_PRESETS = [['Violet', [120, 80, 255]], ['Blue', [0, 120, 255]], ['Teal', [0, 200, 160]], ['Amber', [255, 140, 30]], ['Red', [255, 30, 40]], ['Pink', [255, 60, 170]], ['Warm white', [255, 196, 140]]];
+const R3D_SLIDERS = [['Red', '#ff3b30'], ['Green', '#30d158'], ['Blue', '#0a84ff']];
+const r3dHex = rgb => '#' + rgb.map(n => n.toString(16).padStart(2, '0')).join('').toUpperCase();
+function r3dOfficeOpen() {
+  const el = document.getElementById('r3d-office'); if (!el || !r3d) return;
+  const card = document.getElementById('r3d-card'); if (card) card.hidden = true;
+  const o = r3d.office();
+  el.innerHTML = `
+    <div class="r3d-sh"><b>Office lights</b><button type="button" class="r3d-x" data-r3o="close" aria-label="Close the lights menu">×</button></div>
+    <div class="r3d-orow"><span>Ceiling lights</span><button type="button" data-r3o="lights"></button></div>
+    <div class="r3d-orow"><span>LED strips</span><button type="button" data-r3o="strip"></button></div>
+    <div class="r3d-ocol"><span class="r3d-sw"></span><span class="r3d-hex"></span></div>
+    ${R3D_SLIDERS.map(([n, c], i) => `<label class="r3d-sl"><span>${n[0]}</span><input type="range" min="0" max="255" step="1" value="${o.rgb[i]}" data-r3k="${i}" aria-label="${n}" style="--c:${c}"><output></output></label>`).join('')}
+    <div class="r3d-pre">${R3D_PRESETS.map(([n, c]) => `<button type="button" data-r3p="${c.join(',')}" title="${n}" aria-label="${n}" style="background:rgb(${c.join(',')})"></button>`).join('')}</div>
+    <p class="r3d-snote">The strips run in a cove round the top of the office walls and behind the screens. This browser keeps the setting.</p>`;
+  r3dOfficeSync(); el.hidden = false;
+  const f = el.querySelector('[data-r3o="lights"]'); if (f) f.focus({ preventScroll: true });
+}
+function r3dOfficeSync() {
+  const el = document.getElementById('r3d-office'); if (!el || !r3d) return;
+  const o = r3d.office(), hex = r3dHex(o.rgb);
+  [['lights', o.lights], ['strip', o.strip]].forEach(([k, on]) => { const b = el.querySelector(`[data-r3o="${k}"]`); if (b) { b.textContent = on ? 'On' : 'Off'; b.setAttribute('aria-pressed', on); } });
+  const sw = el.querySelector('.r3d-sw'); if (sw) { sw.style.background = hex; sw.classList.toggle('off', !o.strip); }
+  const hx = el.querySelector('.r3d-hex'); if (hx) hx.textContent = o.strip ? hex : hex + ' · off';
+  el.querySelectorAll('input[data-r3k]').forEach(x => { const v = o.rgb[+x.dataset.r3k]; if (+x.value !== v) x.value = v; x.nextElementSibling.textContent = v; x.style.setProperty('--v', (v / 255 * 100) + '%'); });
+}
+
 // A card for a device clicked in the 3D view: what it is, what it does, its hardware and its addresses.
 let r3dCardDev = null;
 function r3dCard(rackId, devId) {
   const el = document.getElementById('r3d-card'); if (!el) return;
   const r = RACKS[rackId], d = r && r.devices.find(x => x.id === devId); if (!d) return;
   r3dCardDev = { rackId, devId };
+  const om = document.getElementById('r3d-office'); if (om) om.hidden = true;
   const st = r3d ? r3d.status().issues.find(i => i.id === devId) : null;
   let hw = HW[d.bom]; if (typeof hw === 'string') hw = HW[hw];
   const item = d.bom ? bomItems().find(i => i.ref === d.bom) : null;
@@ -145,7 +205,8 @@ document.addEventListener('click', ev => {
 
 function r3dMode(m) {
   const walk = m.mode === 'walk';
-  const k = document.getElementById('r3d-keys'); if (k) k.innerHTML = R3D_KEYS[walk ? (m.noLock ? 'drag' : 'walk') : 'orbit'];
+  const k = document.getElementById('r3d-keys'); if (k) k.innerHTML = R3D_KEYS[walk ? (m.touch ? 'touch' : m.noLock ? 'drag' : 'walk') : 'orbit'];
+  const th = document.getElementById('r3d-thint'); if (th) { const show = walk && !!m.touch; if (show && th.hidden) clearTimeout(r3dHintT); th.hidden = !show; }
   const wb = document.getElementById('r3d-walk'); if (wb) { wb.setAttribute('aria-pressed', walk); wb.textContent = walk ? 'Stop walking' : 'Walk in'; }
   if (walk) document.querySelectorAll('#room3d [data-r3v]').forEach(x => x.classList.remove('on'));
   const c = document.getElementById('r3d-cross'); if (c) c.hidden = !walk || !(m.locked || m.noLock);
@@ -185,6 +246,8 @@ function r3dStart() {
     open: r3dOpen,
     walkArea: () => document.getElementById('r3d-wrap'),
     onMode: r3dMode,
+    onTouch: r3dTouched,
+    officeMenu: r3dOfficeOpen,
     onSound: r3dSoundLabel,
     onStatus: r3dStatus,
     card: r3dCard,

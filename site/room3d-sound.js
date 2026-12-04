@@ -2,7 +2,8 @@
 // plus a few fan tones; the mix follows where you stand. Outside the glass you hear almost nothing; on the cold side the
 // servers idle and, when the scene says so, spin up to full load; behind the racks, on the hot side, the exhaust is loudest.
 // Doors leak: an open glass door lets the room out, an open hot-side door brings the hot side into the cold aisle.
-// The desk speakers play free jazz, improvised and synthesised live, placed where the speakers are.
+// The desk speakers play a jazz track ("Jazz Upbeat" by StudioKolomna, audio/jazz-upbeat.mp3), placed where the speakers
+// are; if the track will not load they play free jazz, improvised and synthesised live, instead.
 
 const PREF = 'hl-r3d-sound';
 const prefOn = () => { try { return localStorage.getItem(PREF) !== '0'; } catch (e) { return true; } };
@@ -170,17 +171,35 @@ export function makeRoomSound() {
     }
     return B * (swing ? 1 : rnd(0.7, 1.4));
   }
+  // the track: fetched and decoded the first time the speakers are switched on, then looped from memory
+  const TRACK = 'audio/jazz-upbeat.mp3', TRACK_GAIN = 0.13;
+  let trackP = null;
+  const loadTrack = () => trackP || (trackP = fetch(TRACK).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+    .then(b => new Promise((ok, bad) => ctx.decodeAudioData(b, ok, bad))).catch(() => null));
+  function playTrack(buf) {
+    const s = ctx.createBufferSource(), v = ctx.createGain(); s.buffer = buf; s.loop = true; v.gain.value = TRACK_GAIN; s.connect(v);
+    if (buf.numberOfChannels > 1) { const sp = ctx.createChannelSplitter(2); v.connect(sp); sp.connect(jz.L, 0); sp.connect(jz.R, 1); } // left channel from the left speaker
+    else { v.connect(jz.L); v.connect(jz.R); }
+    s.start(); jz.src = s;
+  }
+  function playFree() {
+    jz.next = ctx.currentTime + 0.1; jz.beat = 0; jz.phrase = null; jz.rest = 1;
+    jz.timer = setInterval(() => { while (jz.next < ctx.currentTime + 0.3) jz.next += jazzBeat(jz.next); }, 60);
+  }
   function jazz(onNow) {
     if (!ctx) return false;
     if (onNow) {
       if (!jz) jazzBuild();
-      if (jz.timer) return true;
-      jz.next = ctx.currentTime + 0.1; jz.beat = 0; jz.phrase = null; jz.rest = 1;
-      set(jz.out.gain, 1, 0.3); apply();
-      jz.timer = setInterval(() => { while (jz.next < ctx.currentTime + 0.3) jz.next += jazzBeat(jz.next); }, 60);
+      if (jz.want) return true;
+      jz.want = true; set(jz.out.gain, 1, 0.3); apply();
+      loadTrack().then(buf => { if (!jz.want || jz.src || jz.timer) return; if (buf) playTrack(buf); else playFree(); });
       return true;
     }
-    if (jz && jz.timer) { clearInterval(jz.timer); jz.timer = 0; set(jz.out.gain, 0, 0.25); }
+    if (jz && jz.want) {
+      jz.want = false; set(jz.out.gain, 0, 0.25);
+      if (jz.timer) { clearInterval(jz.timer); jz.timer = 0; }
+      if (jz.src) { const s = jz.src; jz.src = null; setTimeout(() => { try { s.stop(); } catch (e) { /* already stopped */ } s.disconnect(); }, 600); }
+    }
     return false;
   }
 
@@ -208,7 +227,7 @@ export function makeRoomSound() {
     state: () => (ctx ? ctx.state : 'none'),
     spikeNow: on1 => { load = on1 ? 1 : 0; apply(); },
     jazz: v => { if (v && !on) setOn(true); return jazz(v); },
-    jazzOn: () => !!(jz && jz.timer),
+    jazzOn: () => !!(jz && jz.want),
     speakers: pts => { spk = pts; if (jz) { place(jz.L, pts[0]); place(jz.R, pts[1]); } },
     listen: (p, f, u) => {
       if (!ctx) return; const l = ctx.listener;
