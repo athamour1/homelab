@@ -7,7 +7,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { drawSiem, drawK8s, drawCctv, drawColdAisle, drawHotAisle, CCTV_FEEDS } from './room3d-dash.js';
+import { drawSiem, drawK8s, drawCctv, drawColdAisle, drawHotAisle, drawEnergy, CCTV_FEEDS } from './room3d-dash.js';
 import { makeRoomSound } from './room3d-sound.js';
 
 const U = 0.04445, MOUNT = 0.4826, TOP = 0.08, BASE = 0.053, RH = TOP + 42 * U + BASE; // a 42U cabinet, 2.0 m tall
@@ -184,7 +184,7 @@ export async function mount(host, ui) {
     const sc = new THREE.Scene();
     sc.background = new THREE.Color(0x15130f);
     sc.environment = envTex; sc.environmentIntensity = 0.32;
-    const keep = { ceilings: [], slab: [], air: [], fronts: [], FC, CEIL, doors: {}, solids: [], RW, BZ, PZ, room: [], frontMats: [], extraSolids: [] };
+    const keep = { ceilings: [], slab: [], air: [], fronts: [], FC, CEIL, doors: {}, solids: [], RW, BZ, PZ, room: [], frontMats: [], extraSolids: [], info: [] };
     const tex = (canvas, srgb = true) => { const t = new THREE.CanvasTexture(canvas); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t; };
     const mat = (color, rough = 0.8, metal = 0, extra = {}) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: rough, metalness: metal }, extra));
     const box = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); sc.add(o); return o; };
@@ -518,6 +518,41 @@ export async function mount(host, ui) {
       // the cable trunking down to the floor
       box(0.08, 0.85, 0.12, encl, RW - 0.04, 0.425, zc);
       keep.extraSolids.push({ box: true, x0: RW - 0.17, x1: RW, z0: zc - 0.3, z1: zc + 0.3, y0: 0, y1: 1.85, exits: ['x0'] });
+      // a portrait 27" monitor right of the board (as you face it): what the electricity costs, the solar and the battery
+      { const MW = 0.336, MH = 0.597, mz = zc + 0.3 + 0.12 + MW / 2, my = 1.5;
+        const c = document.createElement('canvas'); c.width = 720; c.height = 1280; keep.energyMon = { c, t: tex(c) };
+        box(0.03, MH + 0.018, MW + 0.018, mat(0x0b0b0c, 0.3, 0.4), RW - 0.035, my, mz);
+        box(0.02, 0.1, 0.1, mat(0x2a2b2e, 0.5, 0.5), RW - 0.01, my, mz);
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(MW, MH), new THREE.MeshBasicMaterial({ map: keep.energyMon.t, toneMapped: false, color: 0xe2e6ea }));
+        m.position.set(RW - 0.0515, my, mz); m.rotation.y = -Math.PI / 2; sc.add(m);
+        keep.info.push({ list: [m], text: 'Energy monitor', sub: 'Electricity costs, solar and battery' }); }
+      // the two OTE fibre lines left of the board: the fibre outlet where the line comes in from the street, the OTE box
+      // under it and the HT813 phone gateway under that. The fibre comes down from the ceiling in a conduit; the network
+      // cable goes up to the tray and on to switch B
+      { const white = mat(0xf1f1ee, 0.5), grey = mat(0x9a9d9f, 0.6), yellow = mat(0xf2c200, 0.5), blueC = mat(0x2a6fdb, 0.5), black = mat(0x1d1f22, 0.4);
+        const led = col => new THREE.MeshBasicMaterial({ color: col, toneMapped: false });
+        const rod = (r, y0, y1, m, x, z) => { const k = new THREE.Mesh(new THREE.CylinderGeometry(r, r, y1 - y0, 10), m); k.position.set(x, (y0 + y1) / 2, z); sc.add(k); return k; };
+        [1, 2].forEach(n => {
+          const z = zc - 0.3 - 0.1 - 0.13 - (n - 1) * 0.33;
+          const fc = document.createElement('canvas'); fc.width = 256; fc.height = 200; const g = fc.getContext('2d');
+          g.fillStyle = '#f1f1ee'; g.fillRect(0, 0, 256, 200); g.fillStyle = '#e4e4e0'; g.fillRect(0, 150, 256, 50);
+          g.fillStyle = '#2d3a4a'; g.font = '500 30px Ubuntu, sans-serif'; g.fillText('OTE', 20, 48); g.fillStyle = '#6b7178'; g.font = '20px Ubuntu, sans-serif'; g.fillText(`Fibre line ${n}`, 20, 80);
+          ['PWR', 'PON', 'LOS', 'WAN', 'LAN'].forEach((l, k) => { g.fillStyle = '#6b7178'; g.font = '13px Ubuntu, sans-serif'; g.fillText(l, 20 + k * 46, 186); });
+          const faceM = mat(0xffffff, 0.5, 0, { map: tex(fc) });
+          const ote = box(0.045, 0.17, 0.22, [white, faceM, white, white, white, white], RW - 0.0275, 1.33, z);
+          [0x37d67a, 0x37d67a, 0x222222, 0x37d67a, 0x37d67a].forEach((col, k) => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.006, 0.01), led(col)); l.position.set(RW - 0.0505, 1.33 - 0.085 + 0.04, z - 0.11 + 0.03 + k * 0.0395); sc.add(l); });
+          const outlet = box(0.035, 0.12, 0.09, white, RW - 0.0175, 1.66, z);
+          box(0.012, 0.014, 0.012, mat(0x1aa34a, 0.4), RW - 0.04, 1.62, z);                       // the green SC/APC connector
+          rod(0.004, 1.42, 1.615, yellow, RW - 0.04, z);                                           // the yellow patch fibre
+          rod(0.012, 1.72, FC, grey, RW - 0.02, z);                                                // the conduit down from the ceiling
+          const ht = box(0.035, 0.03, 0.13, black, RW - 0.0175, 1.15, z);
+          { const l = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.005, 0.008), led(0x37d67a)); l.position.set(RW - 0.0355, 1.15, z - 0.04); sc.add(l); }
+          rod(0.0035, 1.415, FC, blueC, RW - 0.03, z + 0.08);                                      // network cable up to the tray
+          keep.info.push({ list: [ote], text: `OTE box ${n} · fibre line ${n}`, sub: `3 Gbps down, 1.5 Gbps up · WAN ${n} to switch B, VLAN 90${n}` });
+          keep.info.push({ list: [outlet], text: `OTE fibre outlet ${n}`, sub: 'Single-mode fibre in from the street' });
+          keep.info.push({ list: [ht], text: `Grandstream HT813 · line ${n}`, sub: 'FXO port on the OTE box’s phone line, a SIP trunk; 112 still rings on a power cut' });
+        });
+      }
     }
 
     // ---------- a 32" monitor in each aisle: on the cold aisle's left wall, and on the hot side's back wall ----------
@@ -796,6 +831,15 @@ export async function mount(host, ui) {
     return !!hit && (!maxDist || hit.distance <= maxDist);
   }
   const pickPanel = (x, y, d) => !!built && pickIn(built.lightPanel, x, y, d);
+  // things with a name and a line about them (the energy monitor, the OTE boxes): only when nothing solid is in front
+  function pickInfo(ndcX, ndcY, maxDist) {
+    if (!built || !built.info || !built.info.length) return null;
+    camera.updateMatrixWorld(); ptr.set(ndcX, ndcY); ray.setFromCamera(ptr, camera);
+    const hit = ray.intersectObjects(built.info.flatMap(i => i.list), false)[0];
+    if (!hit || (maxDist && hit.distance > maxDist)) return null;
+    const first = ray.intersectObjects(scene.children, true).find(h => h.object.visible && !(h.object.material && h.object.material.transparent));
+    return first && first.object === hit.object ? built.info.find(i => i.list.includes(hit.object)) : null;
+  }
   const pickFault = (x, y, d) => !!built && !!built.faultPanel && pickIn(built.faultPanel.list, x, y, d);
   const faultTip = () => (worst() === 'ok' ? 'All OK · click to clear anyway' : 'Click to clear every warning and fault');
   function clearFaults() { clearStatus(); centreTipSoon(); }
@@ -811,6 +855,7 @@ export async function mount(host, ui) {
       if (pickSpeaker(...ndc(ev))) { renderer.domElement.style.cursor = 'pointer'; ui.tip({ x: ev.clientX, y: ev.clientY, text: SPEAKER, sub: jazzTip() }); return; }
       if (pickPanel(...ndc(ev))) { renderer.domElement.style.cursor = 'pointer'; ui.tip({ x: ev.clientX, y: ev.clientY, text: 'Light panel', sub: 'Click for the office lights and LED strips' }); return; }
       if (pickFault(...ndc(ev))) { renderer.domElement.style.cursor = 'pointer'; ui.tip({ x: ev.clientX, y: ev.clientY, text: 'Fault panel', sub: faultTip() }); return; }
+      { const inf = pickInfo(...ndc(ev)); if (inf) { renderer.domElement.style.cursor = ''; ui.tip({ x: ev.clientX, y: ev.clientY, text: inf.text, sub: inf.sub }); return; } }
       const dr = pickDoor(...ndc(ev));
       if (dr) { renderer.domElement.style.cursor = 'pointer'; ui.tip({ x: ev.clientX, y: ev.clientY, text: DOOR_NAME[dr], sub: doorState[dr].want ? 'Click to close it' : 'Click to open it' }); return; }
       const h = pick(ev);
@@ -965,6 +1010,7 @@ export async function mount(host, ui) {
     if (pickSpeaker(0, 0, 4)) { ui.tip({ x, y, text: SPEAKER, sub: touchFirst() ? jazzTip().replace('click', 'tap').replace('Click', 'Tap') : jazzTip().replace('click', 'E or click') }); return; }
     if (pickPanel(0, 0, 3)) { ui.tip({ x, y, text: 'Light panel', sub: `${how}: office lights and LED strips` }); return; }
     if (pickFault(0, 0, 3)) { ui.tip({ x, y, text: 'Fault panel', sub: worst() === 'ok' ? 'All OK' : `${how}: clear every warning and fault` }); return; }
+    { const inf = pickInfo(0, 0, 3); if (inf) { ui.tip({ x, y, text: inf.text, sub: inf.sub }); return; } }
     const dr = pickDoor(0, 0, 3);
     if (dr) { ui.tip({ x, y, text: DOOR_NAME[dr], sub: `${how}: ${doorState[dr].want ? 'close' : 'open'}` }); return; }
     const h = pick({ clientX: x, clientY: y });
@@ -1324,6 +1370,15 @@ export async function mount(host, ui) {
       devices: r.devices.filter(d => d.kind !== 'blank').map(d => ({ id: d.id, u: d.u, h: d.h || 1, kind: d.kind, name: d.name || '' })) })) : [];
     if (built.coldMon) { drawColdAisle(built.coldMon.c, s, racks, doorState.glass.o > 0.05 || doorState.hot.o > 0.05); built.coldMon.t.needsUpdate = true; }
     if (built.hotMon) { drawHotAisle(built.hotMon.c, s, racks, typeof AI_ON !== 'undefined' && !!AI_ON); built.hotMon.t.needsUpdate = true; }
+    if (built.energyMon) { drawEnergy(built.energyMon.c, s, typeof AI_ON !== 'undefined' && !!AI_ON, econ()); built.energyMon.t.needsUpdate = true; }
+  }
+  // the electricity figures from the parts list, with the AI switch applied: the tariff, the kWh a month before solar,
+  // and what the solar kit costs (battery, inverter, panels, mounting)
+  function econ() {
+    const items = typeof bomItems === 'function' ? bomItems() : [], elec = items.filter(i => i.per === 'month' && /electricity/i.test(i.item || ''));
+    const tariff = +((elec.find(i => i.ref === 'X1') || elec[0] || {}).unit) || 0.22;
+    const kit = items.filter(i => ['P7', 'P8', 'P9', 'P10'].includes(i.ref)).reduce((a, i) => a + (+i.qty || 0) * (+i.unit || 0), 0);
+    return { tariff, monthKwh: elec.reduce((a, i) => a + (+i.qty || 0), 0) || 6850, kit: kit || 8250 };
   }
   // the CCTV: each camera renders the scene into its feed, leaving out the feeds themselves and the floor's reflection
   function cctvTick() {
