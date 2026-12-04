@@ -1,0 +1,229 @@
+// Grafana-style dashboards for the TV wall outside the glass, drawn on canvases: the SIEM with a globe of the
+// connections coming in from outside, the production Kubernetes cluster, and the board round the CCTV feeds.
+// The numbers are a simulation that follows the scene's load and status; nothing here reads a real system.
+
+// Land on a 2° grid, 180 × 90 cells, row 0 at 89°N and column 0 at 179°W, one bit per cell: rasterised from Natural
+// Earth's 1:110m land, which is in the public domain.
+const LAND_B64 = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOAfAP8HAAAAAAAAAAAAAAAAAAAAAAD4//z//wcAAAAAAAACAAAAAAAAAAAAxvvx//8PAPgHAAAA8AMAAAAAAAAAwALkx////wEAFgAAAABgAAAAAAAAAAD43T8A//8PAAAAADwA/n8AvAEAAAAA8JHtD8D/fwAAAAAwAPz//wMBABCAAYD90/4D/P8HAAAcgIP///9//xOAAP/f/3+/+cD/PwAA+A8Av///////v3/4/////58++B8AAOD/1//7////////z/////+/+IM/wAcA39f//////////w/x/////wk88AEQAPz+////////////gP////8HeAAeAADw9///////////9wDgBf//f4AnAAAAAH/8/////////0cAACiA//8f+AcAAIBB4/////////8ADwAQAPD//5//AQAAHBz/////////A3gAAACA/v///T8AAGDz//////////8DAwAAAMD/////AwAAuP//////////LxAAAAAA/P///2IAAAD+//////////8CAAAAAAD///8/CQAA8P//////////JwAAAAAA8P///wcAAAD+/v3z/////z8AAAAAAAD///8HAAAA/tkPvP//////MQAAAAAA8P//fwAAAOBH//7n/////wcBAAAAAAD///8BAAAAPkT7f/////81EAAAAAAA8P//DwAAAODhk//n////f8YAAAAAAAD+//8AAAAA+AdE//////8jDwAAAAAAgP//AwAAAMD/APj/////PzgAAAAAAAD4/x8AAAAA/n/v//////8HAAAAAAAAAP8fAwAAAOD////7////fwAAAAAAAADwHzAAAACA////f/////8DAAAAAAAAAPwBAgAAAPz///ev////PwAAAAAAAABAHzAAAADA/////g////8EAAAAAAAAAOBhDAAAAP7///9/4D//AwAAAAAAAAAAPgMGAADA/////Qf84BcAAAAAAAAAAIA/AAAAAPz//58fwAf+QAAAAAAAAAAAgA8AAADg////+wA4gA8EAAAAAAAAAADgAAAAAP7///8BgAP4wQAAAAAAAAAAAAgPAADA////zwA4gA4QAAAAAAAAAACA9Q8AAPj///8HAAVIAAEAAAAAAAAAAKD/AQCA////fwBAgAAQAAAAAAAAAAAA+P8AAODz//8DAAA0GAAAAAAAAAAAAID/HwAAAPz/HwAAwMMBAAAAAAAAAAAA/P8BAADA//8AAAA4XwIAAAAAAAAAAOD/fwAAAPz/BwAAAPOBAQAAAAAAAAAA/v8/AACA/z8AAABwbtQBAAAAAAAAAOD//w8AAPj/AwAAAAYMfgIAAAAAAAAA/v//AQAA/z8AAACAA4CPAQAAAAAAAMD//w8AAPD/AwAAAIARsEAAAAAAAAAA+P//AAAA/z8AAAAAAAAABAAAAAAAAID//wcAAPD/QwAAAACAIwAAAAAAAAAA8P9/AAAA/z8EAAAAAD8GIAAAAAAAAAD+/wMAAPD/cwAAAAD4dwCCAAAAAAAAgP8/AAAA/w8HAAAAgP8HAAAAAAAAAAD4/wMAAPD/MAAAAAD//wEBAAAAAAAAgP8fAAAA/o8DAAAA+P8fAAAAAAAAAAD8PwAAAOB/EAAAAMD//wMAAAAAAAAAwP8DAAAA/gMAAAAA/P9/AAAAAAAAAAD8HwAAAMA/AAAAAID//wcAAAAAAAAAwP8BAAAA/AEAAAAA+P9/AAAAAAAAAAD8DwAAAIAPAAAAAAAf/gMAAAAAAAAAwH8AAAAACAAAAAAAGOAfAAEAAAAAAAD+AwAAAAAAAAAAAAAA8AEgAAAAAAAA4B8AAAAAAAAAAAAAAAAGAAYAAAAAAAB+AAAAAAAAAAAAAAAAwAAwAAAAAAAA4AMAAAAAAAAAAAAAAAAMgAEAAAAAAAAfAAAAAAAAAAAAAAAAAAAMAAAAAAAA8AEAAAAAAAAAAAAAAAAAQAAAAAAAAAAPAAAAAAAAAAABAAAAAAAAAAAAAAAAcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPAAAAAAAAAAAAAAAAAAAAAAAAAAAA4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMAAAAAAAB4AEDwn/8HAAAAAAAAAAAwAAAAAACA/P/h/////w8AAAAAAAAAwAcAAAD4////z///////PwAAAAAAPALwAACA//////////////8HAADw/6///wcAAP7/////////////HwAA+P////8HAID///////////////8AAPv/////BwAO////////////////HwAA8P/////nePD//////////////z8AAOD/////////////////////////H/Af+P//////////////////////////////////////////////////////////////////////////////////////';
+const D2R = Math.PI / 180;
+// the land as unit vectors, thinned towards the poles so the dots sit about evenly
+const LAND = (() => {
+  const s = atob(LAND_B64), out = [];
+  for (let i = 0; i < 180 * 90; i++) {
+    if (!(s.charCodeAt(i >> 3) >> (i & 7) & 1)) continue;
+    const r = Math.floor(i / 180), c = i % 180, lat = (89 - r * 2) * D2R, lon = (-179 + c * 2) * D2R;
+    const step = Math.max(1, Math.round(1 / Math.max(0.15, Math.cos(lat))));
+    if (c % step) continue;
+    out.push(vec(lat, lon));
+  }
+  return out;
+})();
+function vec(lat, lon) { return [Math.cos(lat) * Math.cos(lon), Math.cos(lat) * Math.sin(lon), Math.sin(lat)]; }
+
+const F = (px, w = 400) => `${w} ${px}px Ubuntu, "Helvetica Neue", Arial, sans-serif`;
+const K = { bg: '#111217', panel: '#181b1f', edge: '#2a2d32', grid: '#25282d', txt: '#d8d9da', mute: '#8e8e8e', blue: '#5794f2', green: '#73bf69', orange: '#ff9830', red: '#f2495c', purple: '#b877d9', yellow: '#fade2a' };
+const clock = () => new Date().toLocaleTimeString('en-GB');
+const rnd = (a, b) => a + Math.random() * (b - a);
+function head(g, W, H, title, right) {
+  g.fillStyle = K.bg; g.fillRect(0, 0, W, H);
+  g.fillStyle = K.txt; g.font = F(22, 500); g.textAlign = 'left'; g.fillText(title, 24, 34);
+  g.font = F(15); g.fillStyle = K.mute; g.textAlign = 'right'; g.fillText(right, W - 24, 32); g.textAlign = 'left';
+}
+function panel(g, x, y, w, h, title) {
+  g.fillStyle = K.panel; g.fillRect(x, y, w, h); g.strokeStyle = K.edge; g.lineWidth = 1; g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  if (title) { g.fillStyle = K.txt; g.font = F(15, 500); g.textAlign = 'left'; g.fillText(title, x + 12, y + 24); }
+}
+function stat(g, x, y, w, h, title, value, col, fill) {
+  panel(g, x, y, w, h, title);
+  if (fill) { g.fillStyle = col; g.fillRect(x + 1, y + 34, w - 2, h - 35); g.fillStyle = '#fff'; } else g.fillStyle = col;
+  g.font = F(value.length > 9 ? 26 : 34, 500); g.textAlign = 'center'; g.fillText(value, x + w / 2, y + h - 20); g.textAlign = 'left';
+}
+// a time series panel: lines with a soft fill, a grid and a legend
+function chart(g, x, y, w, h, title, list, unit, fixed) {
+  panel(g, x, y, w, h, title);
+  const px0 = x + 50, px1 = x + w - 14, py0 = y + 42, py1 = y + h - 30, all = list.flatMap(s => s.v);
+  let lo = fixed ? fixed[0] : Math.min(...all), hi = fixed ? fixed[1] : Math.max(...all);
+  if (!isFinite(lo) || !isFinite(hi)) { lo = 0; hi = 1; }
+  if (!fixed) { const pad = Math.max(0.5, (hi - lo) * 0.2); lo = Math.max(0, Math.floor(lo - pad)); hi = Math.ceil(hi + pad); }
+  g.font = F(12); g.strokeStyle = K.grid; g.fillStyle = K.mute; g.lineWidth = 1;
+  for (let k = 0; k <= 4; k++) {
+    const yy = py1 - (py1 - py0) * k / 4, v = lo + (hi - lo) * k / 4;
+    g.beginPath(); g.moveTo(px0, yy); g.lineTo(px1, yy); g.stroke();
+    g.textAlign = 'right'; g.fillText((Math.abs(v) < 10 && hi - lo < 10 ? v.toFixed(1) : Math.round(v)) + unit, px0 - 6, yy + 4);
+  }
+  g.textAlign = 'left'; ['-3m', '-2m', '-1m', 'now'].forEach((l, k) => g.fillText(l, px0 + (px1 - px0) * k / 3 - (k === 3 ? 22 : 8), py1 + 18));
+  list.forEach(s => {
+    if (s.v.length < 2) return;
+    const pts = s.v.map((v, k) => [px1 - (px1 - px0) * (s.v.length - 1 - k) / 89, py1 - (py1 - py0) * Math.max(0, Math.min(1, (v - lo) / (hi - lo)))]);
+    const grd = g.createLinearGradient(0, py0, 0, py1); grd.addColorStop(0, s.c + '50'); grd.addColorStop(1, s.c + '00');
+    g.beginPath(); g.moveTo(pts[0][0], py1); pts.forEach(p => g.lineTo(p[0], p[1])); g.lineTo(pts[pts.length - 1][0], py1); g.closePath(); g.fillStyle = grd; g.fill();
+    g.beginPath(); pts.forEach((p, k) => (k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.strokeStyle = s.c; g.lineWidth = 2.2; g.stroke();
+  });
+  let lx = x + w - 14; g.font = F(13); g.textAlign = 'right';
+  list.slice().reverse().forEach(s => { g.fillStyle = K.txt; g.fillText(s.name, lx, y + 24); lx -= g.measureText(s.name).width + 8; g.fillStyle = s.c; g.fillRect(lx - 14, y + 16, 14, 4); lx -= 26; });
+  g.textAlign = 'left';
+}
+const push = (a, v, n = 90) => { a.push(v); if (a.length > n) a.shift(); };
+
+// ---------- the SIEM: connections from the internet to the Hetzner ingress, and the alerts they raise ----------
+const CITIES = [ // name, country, latitude, longitude, how often
+  ['Frankfurt', 'Germany', 50.1, 8.7, 6], ['Amsterdam', 'Netherlands', 52.4, 4.9, 6], ['London', 'United Kingdom', 51.5, -0.1, 4],
+  ['Paris', 'France', 48.9, 2.4, 3], ['Ashburn', 'United States', 39.0, -77.5, 8], ['Dallas', 'United States', 32.8, -96.8, 3],
+  ['San Jose', 'United States', 37.3, -121.9, 4], ['São Paulo', 'Brazil', -23.5, -46.6, 3], ['Moscow', 'Russia', 55.8, 37.6, 4],
+  ['Beijing', 'China', 39.9, 116.4, 5], ['Shanghai', 'China', 31.2, 121.5, 4], ['Singapore', 'Singapore', 1.35, 103.8, 4],
+  ['Mumbai', 'India', 19.1, 72.9, 3], ['Seoul', 'South Korea', 37.6, 127.0, 3], ['Tokyo', 'Japan', 35.7, 139.7, 2],
+  ['Hanoi', 'Vietnam', 21.0, 105.8, 3], ['Tehran', 'Iran', 35.7, 51.4, 2], ['Lagos', 'Nigeria', 6.5, 3.4, 2],
+  ['Johannesburg', 'South Africa', -26.2, 28.0, 1], ['Sydney', 'Australia', -33.9, 151.2, 1], ['Bucharest', 'Romania', 44.4, 26.1, 3],
+  ['Istanbul', 'Türkiye', 41.0, 29.0, 3], ['Athens', 'Greece', 38.0, 23.7, 4], ['Warsaw', 'Poland', 52.2, 21.0, 2], ['Toronto', 'Canada', 43.7, -79.4, 2],
+].map(([name, country, lat, lon, w]) => ({ name, country, v: vec(lat * D2R, lon * D2R), w }));
+const HZ = { name: 'Hetzner ingress', v: vec(50.48 * D2R, 12.37 * D2R) }, HOME = { name: 'Home', v: vec(38.0 * D2R, 23.4 * D2R) };
+const SIGS = [
+  ['high', 'ET SCAN Inbound SSH brute force'], ['medium', 'ET SCAN Nmap SYN scan'], ['high', 'CrowdSec: HTTP brute force on sign-in'],
+  ['medium', 'ET WEB_SERVER WordPress login probe'], ['low', 'SURICATA TLS invalid SNI'], ['high', 'ET EXPLOIT Path traversal in URI'],
+  ['medium', 'CrowdSec: bad user agent'], ['low', 'ET INFO Internet scanner'], ['high', 'Wazuh: many failed logins on mail'],
+  ['medium', 'ET SCAN Mass scan from a known scanner'],
+];
+const siem = { arcs: [], alerts: [], perMin: [], blocked: 1840, allowed: 9620, high: 3, last: 0 };
+const pickCity = () => { let r = Math.random() * CITIES.reduce((a, c) => a + c.w, 0); for (const c of CITIES) { r -= c.w; if (r <= 0) return c; } return CITIES[0]; };
+function siemTick(now, load) {
+  if (!siem.last) for (let k = 0; k < 6; k++) { // a few alerts from the last ten minutes, so the list is not empty at first
+    const [sev, sig] = SIGS[Math.floor(Math.random() * SIGS.length)];
+    siem.alerts.push({ t: new Date(now - (k + 1) * rnd(40, 110) * 1000), sev, sig, from: pickCity() });
+  }
+  const n = Math.round(rnd(3, 7) + load * 3);
+  for (let k = 0; k < n; k++) {
+    const from = pickCity(), blocked = Math.random() < 0.38;
+    siem.arcs.push({ from, blocked, born: now - rnd(0, 1800), life: rnd(4500, 8000) });
+    if (blocked) siem.blocked++; else siem.allowed++;
+    if (blocked && Math.random() < 0.18) {
+      const [sev, sig] = SIGS[Math.floor(Math.random() * SIGS.length)];
+      siem.alerts.unshift({ t: new Date(), sev, sig, from }); if (sev === 'high') siem.high++;
+      if (siem.alerts.length > 12) siem.alerts.pop();
+    }
+  }
+  siem.arcs = siem.arcs.filter(a => now - a.born < a.life).slice(-160);
+  push(siem.perMin, Math.round(rnd(180, 260) + load * 140 + Math.sin(now / 50000) * 30));
+}
+export function drawSiem(c, s, now = Date.now()) {
+  const g = c.getContext('2d'), W = c.width, H = c.height;
+  if (now - siem.last > 1500) { siemTick(now, s.load); siem.last = now; }
+  head(g, W, H, 'Security Onion  /  Connections from outside', `Last 1 hour   ·   refresh 2s   ·   ${clock()}`);
+  const sw = (W - 32 - 4 * 12) / 5, per = siem.perMin[siem.perMin.length - 1] || 0;
+  [['Connections / min', String(per), K.blue], ['Blocked (1h)', siem.blocked.toLocaleString('en-GB'), K.red], ['Allowed (1h)', siem.allowed.toLocaleString('en-GB'), K.green],
+   ['High alerts (24h)', String(siem.high), siem.high > 6 ? K.red : K.orange], ['WireGuard tunnels', '2 / 2 up', K.green, true]]
+    .forEach(([t, v, col, fill], i) => stat(g, 16 + i * (sw + 12), 56, sw, 94, t, v, col, fill));
+  // the globe: an orthographic view that drifts slowly, land as dots, each connection an arc to the ingress
+  const gx = 16, gy = 162, gw = 640, gh = H - gy - 16; panel(g, gx, gy, gw, gh, 'Connections by source (live)');
+  const cx = gx + gw / 2, cy = gy + 24 + (gh - 24) / 2, R = Math.min(gw, gh - 24) / 2 - 22;
+  const lon0 = (18 + 22 * Math.sin(now / 45000)) * D2R, lat0 = 30 * D2R, sl = Math.sin(lat0), cl = Math.cos(lat0), so = Math.sin(lon0), co = Math.cos(lon0);
+  const rot = v => { const x = v[0] * co + v[1] * so, y = -v[0] * so + v[1] * co, z = v[2]; return [y, cl * z - sl * x, sl * z + cl * x]; }; // [east, north, towards you]
+  const glow = g.createRadialGradient(cx, cy, R * 0.9, cx, cy, R * 1.12); glow.addColorStop(0, 'rgba(87,148,242,.25)'); glow.addColorStop(1, 'rgba(87,148,242,0)');
+  g.fillStyle = glow; g.beginPath(); g.arc(cx, cy, R * 1.12, 0, 7); g.fill();
+  const sea = g.createRadialGradient(cx - R * 0.3, cy - R * 0.35, R * 0.1, cx, cy, R); sea.addColorStop(0, '#1d2c44'); sea.addColorStop(1, '#0d1420');
+  g.fillStyle = sea; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(120,150,200,.12)'; g.lineWidth = 1; // the graticule: every 30°
+  for (let la = -60; la <= 60; la += 30) { g.beginPath(); let on = false; for (let lo = -180; lo <= 180; lo += 4) { const p = rot(vec(la * D2R, lo * D2R)); if (p[2] > 0) { const X = cx + p[0] * R, Y = cy - p[1] * R; on ? g.lineTo(X, Y) : g.moveTo(X, Y); on = true; } else on = false; } g.stroke(); }
+  for (let lo = -180; lo < 180; lo += 30) { g.beginPath(); let on = false; for (let la = -88; la <= 88; la += 4) { const p = rot(vec(la * D2R, lo * D2R)); if (p[2] > 0) { const X = cx + p[0] * R, Y = cy - p[1] * R; on ? g.lineTo(X, Y) : g.moveTo(X, Y); on = true; } else on = false; } g.stroke(); }
+  for (const v of LAND) { const p = rot(v); if (p[2] <= 0.02) continue; g.fillStyle = `rgba(150,185,235,${(0.25 + 0.6 * p[2]).toFixed(2)})`; g.fillRect(cx + p[0] * R - 1.3, cy - p[1] * R - 1.3, 2.6, 2.6); }
+  // a great-circle arc from a to b, lifted off the surface in the middle; drawn where it faces you
+  const arc = (a, b, col, width, head, frac = 1) => {
+    const ra = rot(a), rb = rot(b), dot = Math.max(-1, Math.min(1, ra[0] * rb[0] + ra[1] * rb[1] + ra[2] * rb[2])), ang = Math.acos(dot), sn = Math.sin(ang) || 1, lift = 0.08 + 0.22 * Math.min(1, ang / 1.4);
+    const at = t => { const k0 = Math.sin((1 - t) * ang) / sn, k1 = Math.sin(t * ang) / sn, h = 1 + lift * Math.sin(Math.PI * t); return [(ra[0] * k0 + rb[0] * k1) * h, (ra[1] * k0 + rb[1] * k1) * h, (ra[2] * k0 + rb[2] * k1) * h]; };
+    const seen = p => p[2] > 0 || p[0] * p[0] + p[1] * p[1] > 1;
+    g.strokeStyle = col; g.lineWidth = width; g.beginPath(); let on = false;
+    for (let k = 0; k <= 28; k++) { const t = k / 28 * frac, p = at(t); if (seen(p)) { const X = cx + p[0] * R, Y = cy - p[1] * R; on ? g.lineTo(X, Y) : g.moveTo(X, Y); on = true; } else on = false; }
+    g.stroke();
+    if (head) { const p = at(frac); if (seen(p)) { g.fillStyle = col; g.beginPath(); g.arc(cx + p[0] * R, cy - p[1] * R, 3.2, 0, 7); g.fill(); } }
+  };
+  for (const a of siem.arcs) {
+    const age = (now - a.born) / a.life, frac = Math.min(1, age * 1.8), fade = age < 0.7 ? 1 : 1 - (age - 0.7) / 0.3;
+    arc(a.from.v, HZ.v, a.blocked ? `rgba(242,73,92,${(0.75 * fade).toFixed(2)})` : `rgba(115,191,105,${(0.7 * fade).toFixed(2)})`, 1.6, frac < 1, frac);
+  }
+  arc(HZ.v, HOME.v, 'rgba(87,148,242,.95)', 3, false);
+  [[HZ, K.yellow], [HOME, K.blue]].forEach(([m, col]) => { const p = rot(m.v); if (p[2] <= 0) return; const X = cx + p[0] * R, Y = cy - p[1] * R; g.fillStyle = col; g.beginPath(); g.arc(X, Y, 5, 0, 7); g.fill(); g.strokeStyle = '#0d1420'; g.lineWidth = 2; g.stroke(); g.font = F(13, 500); g.fillStyle = '#eef0f2'; g.fillText(m.name, X + 9, Y + 4); });
+  g.font = F(12); [[K.red, 'Blocked'], [K.green, 'Allowed to HAProxy'], [K.blue, 'WireGuard to home']].forEach(([col, l], k) => { const x = gx + 14 + k * 160, y = gy + gh - 16; g.fillStyle = col; g.fillRect(x, y - 8, 14, 4); g.fillStyle = K.txt; g.fillText(l, x + 20, y - 3); });
+  // top sources over the arcs on screen, and the latest alerts
+  const rx = gx + gw + 12, rw = W - rx - 16;
+  panel(g, rx, gy, rw, 236, 'Top sources (live)');
+  const byC = {}; siem.arcs.forEach(a => { byC[a.from.country] = (byC[a.from.country] || 0) + 1; });
+  const top = Object.entries(byC).sort((a, b) => b[1] - a[1]).slice(0, 6), mx = top.length ? top[0][1] : 1;
+  top.forEach(([cn, n], k) => { const y = gy + 44 + k * 31; g.fillStyle = K.txt; g.font = F(14); g.fillText(cn, rx + 14, y + 13); g.fillStyle = K.grid; g.fillRect(rx + 160, y, rw - 230, 18); g.fillStyle = K.blue; g.fillRect(rx + 160, y, (rw - 230) * n / mx, 18); g.textAlign = 'right'; g.fillStyle = K.txt; g.fillText(String(n), rx + rw - 14, y + 14); g.textAlign = 'left'; });
+  const ay = gy + 248, ah = H - ay - 16; panel(g, rx, ay, rw, ah, 'Latest alerts');
+  g.font = F(12); g.fillStyle = K.mute; ['Time', 'Severity', 'Signature', 'Source'].forEach((h, k) => g.fillText(h, rx + [14, 86, 170, rw - 110][k], ay + 48));
+  const SC = { high: K.red, medium: K.orange, low: K.blue };
+  siem.alerts.slice(0, 8).forEach((a, k) => {
+    const y = ay + 72 + k * 29; g.fillStyle = k % 2 ? '#1c1f24' : '#20242a'; g.fillRect(rx + 6, y - 17, rw - 12, 26);
+    g.fillStyle = K.mute; g.font = F(12); g.fillText(a.t.toLocaleTimeString('en-GB'), rx + 14, y);
+    g.fillStyle = SC[a.sev]; g.fillRect(rx + 86, y - 12, 64, 17); g.fillStyle = '#fff'; g.font = F(11, 500); g.fillText(a.sev.toUpperCase(), rx + 91, y + 1);
+    g.fillStyle = K.txt; g.font = F(13); const sig = a.sig.length > 40 ? a.sig.slice(0, 39) + '…' : a.sig; g.fillText(sig, rx + 170, y);
+    g.fillStyle = K.mute; g.fillText(a.from.name, rx + rw - 110, y);
+  });
+  if (!siem.alerts.length) { g.fillStyle = K.green; g.font = F(15); g.fillText('No alerts yet.', rx + 14, ay + 80); }
+}
+
+// ---------- the production Kubernetes cluster ----------
+const CORES = { cp: 4, w: 16, media: 32, gpu: 224 };
+const k8s = { cpu: {}, cpuH: [], reqH: [], inH: [], outH: [], last: 0, pods: 0 };
+function k8sNodes(ai) {
+  const C = typeof K8S_CLUSTERS !== 'undefined' ? K8S_CLUSTERS[0] : null;
+  const list = C ? C.hosts.flatMap(h => h.nodes) : [['cp-1', 'cp'], ['cp-2', 'cp'], ['cp-3', 'cp'], ...Array.from({ length: 10 }, (_, i) => [`w-${String(i + 1).padStart(2, '0')}`, 'w']), ['gpu-1', 'gpu', 'on'], ['gpu-2', 'gpu', 'on'], ['media-1', 'media']];
+  return list.filter(n => n[2] !== 'on' || ai).map(n => ({ name: n[0], role: n[1] }));
+}
+export function drawK8s(c, s, ai, now = Date.now()) {
+  const g = c.getContext('2d'), W = c.width, H = c.height, nodes = k8sNodes(ai);
+  if (now - k8s.last > 1500) {
+    k8s.last = now;
+    nodes.forEach(n => { const base = n.role === 'cp' ? 0.22 : n.role === 'gpu' ? 0.35 + 0.4 * s.load : n.role === 'media' ? 0.3 : 0.38 + 0.3 * s.load, v = k8s.cpu[n.name] ?? base; k8s.cpu[n.name] = Math.max(0.03, Math.min(0.98, v + (base - v) * 0.3 + rnd(-0.05, 0.05))); });
+    const total = nodes.reduce((a, n) => a + CORES[n.role], 0), used = nodes.reduce((a, n) => a + CORES[n.role] * k8s.cpu[n.name], 0);
+    push(k8s.cpuH, used); push(k8s.reqH, total * (0.55 + 0.05 * s.load)); push(k8s.inH, rnd(1.2, 2.2) + 3 * s.load); push(k8s.outH, rnd(0.6, 1.4) + 1.6 * s.load);
+    k8s.pods = 412 + (ai ? 26 : 0) + Math.round(rnd(-3, 3));
+  }
+  const total = nodes.reduce((a, n) => a + CORES[n.role], 0), used = k8s.cpuH[k8s.cpuH.length - 1] || 0, cpuPct = Math.round(100 * used / total);
+  const memPct = Math.round(52 + 14 * s.load + rnd(-1, 1)), pending = s.load && Math.random() < 0.5 ? 2 : 0, faults = s.issues.filter(i => i.level === 'fault').length;
+  head(g, W, H, 'Kubernetes  /  prod  ·  Talos 1.14', `Last 3 minutes   ·   refresh 2s   ·   ${clock()}`);
+  const sw = (W - 32 - 5 * 12) / 6;
+  [['Nodes ready', `${nodes.length} / ${nodes.length}`, K.green, true], ['Pods running', String(k8s.pods), K.blue], ['Pending', String(pending), pending ? K.orange : K.green],
+   ['CPU used', cpuPct + ' %', cpuPct > 80 ? K.red : cpuPct > 60 ? K.orange : K.blue], ['Memory used', memPct + ' %', memPct > 80 ? K.red : memPct > 65 ? K.orange : K.blue],
+   ['Argo CD', faults ? `${61 - faults} / 61 synced` : '61 synced', faults ? K.orange : K.green]]
+    .forEach(([t, v, col, fill], i) => stat(g, 16 + i * (sw + 12), 56, sw, 94, t, v, col, fill));
+  // CPU by node, as bar gauges
+  const bx = 16, by = 162, bw = 430, bh = H - by - 16; panel(g, bx, by, bw, bh, 'CPU by node');
+  const rh = Math.min(30, (bh - 44) / nodes.length);
+  nodes.forEach((n, k) => {
+    const y = by + 40 + k * rh, v = k8s.cpu[n.name] || 0, col = v > 0.85 ? K.red : v > 0.7 ? K.orange : n.role === 'gpu' ? K.purple : K.green;
+    g.fillStyle = K.txt; g.font = F(13); g.fillText(n.name, bx + 14, y + rh * 0.62);
+    g.fillStyle = K.grid; g.fillRect(bx + 90, y + rh * 0.2, bw - 160, rh * 0.6); g.fillStyle = col; g.fillRect(bx + 90, y + rh * 0.2, (bw - 160) * v, rh * 0.6);
+    g.textAlign = 'right'; g.fillStyle = col; g.fillText(Math.round(v * 100) + ' %', bx + bw - 14, y + rh * 0.62); g.textAlign = 'left';
+  });
+  const rx = bx + bw + 12, rw = W - rx - 16;
+  chart(g, rx, by, rw, 262, 'Cluster CPU (cores)', [{ name: 'Used', c: K.green, v: k8s.cpuH }, { name: 'Requested', c: K.yellow, v: k8s.reqH }], '', [0, Math.ceil(total / 50) * 50]);
+  const ny = by + 274, nh = H - ny - 16, nw = rw - 12 - 300;
+  chart(g, rx, ny, nw, nh, 'Network (Gb/s)', [{ name: 'In', c: K.blue, v: k8s.inH }, { name: 'Out', c: K.purple, v: k8s.outH }], '');
+  // Ceph RBD usage as a gauge, and a few counts
+  const cx0 = rx + nw + 12; panel(g, cx0, ny, 300, nh, 'Ceph RBD (51 TB usable)');
+  const pct = 0.36 + 0.02 * Math.sin(now / 90000), gx = cx0 + 150, gy = ny + 128, gr = 70;
+  g.lineWidth = 16; g.strokeStyle = K.grid; g.beginPath(); g.arc(gx, gy, gr, Math.PI * 0.8, Math.PI * 2.2); g.stroke();
+  g.strokeStyle = pct > 0.7 ? K.red : pct > 0.6 ? K.orange : K.green; g.beginPath(); g.arc(gx, gy, gr, Math.PI * 0.8, Math.PI * (0.8 + 1.4 * pct)); g.stroke();
+  g.fillStyle = K.txt; g.font = F(28, 500); g.textAlign = 'center'; g.fillText(Math.round(pct * 100) + ' %', gx, gy + 10);
+  g.font = F(13); g.fillStyle = K.mute; g.fillText(`${(51 * pct).toFixed(1)} TB used`, gx, gy + 34);
+  g.fillText(`PVCs bound 148   ·   restarts (1h) ${faults + (s.load ? 1 : 0)}`, gx, ny + nh - 16); g.textAlign = 'left';
+}
+
+// ---------- the CCTV board: a header and four panels; the scene lays the camera feeds over the panels ----------
+export const CCTV = ['CAM 01 · Cold aisle', 'CAM 02 · Hot aisle', 'CAM 03 · Office', 'CAM 04 · Glass door'];
+// where each feed goes on the 1280 × 720 board, in pixels
+export const CCTV_FEEDS = [0, 1, 2, 3].map(i => {
+  const pw = (1280 - 32 - 12) / 2, ph = (720 - 56 - 16 - 12) / 2, x = 16 + (i % 2) * (pw + 12), y = 56 + Math.floor(i / 2) * (ph + 12);
+  return { x: x + 6, y: y + 34, w: pw - 12, h: ph - 40, panel: [x, y, pw, ph] };
+});
+export function drawCctv(c, now = Date.now()) {
+  const g = c.getContext('2d'), W = c.width, H = c.height, t = clock(), rec = Math.floor(now / 1000) % 2 === 0;
+  head(g, W, H, 'CCTV  /  4 cameras', `recording   ·   1 frame/s   ·   ${t}`);
+  CCTV_FEEDS.forEach((f, i) => {
+    const [x, y, w, h] = f.panel; panel(g, x, y, w, h, CCTV[i]);
+    g.fillStyle = '#05060a'; g.fillRect(f.x, f.y, f.w, f.h);
+    g.font = F(13, 500); g.textAlign = 'right'; g.fillStyle = K.mute; g.fillText(t, x + w - 12, y + 24);
+    const tw = g.measureText(t).width; g.fillStyle = rec ? K.red : '#5a1d24'; g.beginPath(); g.arc(x + w - 12 - tw - 50, y + 19, 5, 0, 7); g.fill();
+    g.fillStyle = rec ? K.red : K.mute; g.fillText('REC', x + w - 12 - tw - 12, y + 24); g.textAlign = 'left';
+  });
+}
