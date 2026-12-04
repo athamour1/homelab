@@ -14,7 +14,24 @@ const PXM = 1600; // texture pixels per metre on the rack fronts
 const imgCache = {};
 // real 3D models (glTF in models/, credited in models/CREDITS.txt), loaded once and shared between rebuilds
 const modelP = {};
-const loadModel = name => modelP[name] || (modelP[name] = new GLTFLoader().loadAsync(`models/${name}.json`).then(g => g.scene));
+// Each model is a glTF JSON file with its geometry inside, as a base64 data: address. The artifact viewer's security
+// policy refuses to fetch data: addresses (blob: ones are allowed), so the buffers are decoded here and handed to the
+// loader as blob: addresses; the textures beside the file load as usual.
+async function fetchModel(name) {
+  const r = await fetch(`models/${name}.json`);
+  if (!r.ok) throw new Error(`models/${name}.json: HTTP ${r.status}`);
+  const json = await r.json(), urls = [];
+  for (const b of json.buffers || []) {
+    const m = typeof b.uri === 'string' && /^data:[^,]*;base64,/.exec(b.uri);
+    if (!m) continue;
+    const bin = atob(b.uri.slice(m[0].length)), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    b.uri = URL.createObjectURL(new Blob([bytes])); urls.push(b.uri);
+  }
+  try { return (await new GLTFLoader().parseAsync(JSON.stringify(json), 'models/')).scene; }
+  finally { urls.forEach(u => URL.revokeObjectURL(u)); }
+}
+export const loadModel = name => modelP[name] || (modelP[name] = fetchModel(name));
 // a copy of a model in `sc`, first turned by `turn` so its front faces +z, scaled so it is `h` metres tall (or, with
 // fit 'x' or 'z', that long along that axis), then standing at height y0 (the floor, or a desk) with its footprint
 // centred on (x, z) and turned by `ry`. Null if the model will not load.
