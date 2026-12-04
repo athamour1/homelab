@@ -658,12 +658,12 @@ function pkAppendix() {
         roomS && { name: 'Cooling', tag: `${roomS.p.n} units`, lines: [`${roomS.p.n} × ${roomS.p.kw} kW ducted`, `Peak heat ${roomNumbers(roomS).peak.toFixed(1)} kW`], chips: [[`one off: ${roomNumbers(roomS).usable.toFixed(0)} kW left`]], c: COL.wifi },
       ].filter(Boolean)),
       facts: [
-        ['Grid', ai('Three-phase; about 56 kW at full load, so an 85 kVA connection', 'Three-phase; about 16 kW at full load, inside 25 kVA')],
-        ['Behind the grid', 'A 12 kW hybrid inverter with a 10 kWh LiFePO4 battery and 13.5 kWp of solar; it starts the 10 kVA generator itself'],
+        ['Grid', ai('Three-phase; about 56 kW at full load, so an 85 kVA connection', 'Three-phase; about 16 kW at full load, inside 25 kVA, but 85 kVA for the solar field')],
+        ['Behind the grid', 'A 12 kW hybrid inverter with a 10 kWh LiFePO4 battery and 13.5 kWp on the roof; it starts the 10 kVA generator itself'],
         ['Every server', 'Two power supplies on two PDUs; in rack 1 also two UPS and two phases'],
         ['The room', roomS ? `${(roomS.p.W / 100).toFixed(1)} × ${(roomD(roomS.p) / 100).toFixed(1)} m behind glass: the cold side in front of the racks, the hot side behind them` : 'A glass room with a cold side in front of the racks and a hot side behind them'],
         ['Airflow', 'The units hang above the hot side and blow cold air through the partition to the rack fronts'],
-        ['Electricity', `About ${eur(bomItems().filter(i => i.per === 'month' && /electricity/i.test(i.item)).reduce((t, i) => t + i.qty * i.unit, 0))} a month before solar`],
+        ['Electricity', `About ${eur(bomItems().filter(i => i.per === 'month' && /electricity/i.test(i.item)).reduce((t, i) => t + i.qty * i.unit, 0))} a month before solar; the 74 kWp field and its 215 kWh battery cover ${ai('about 43 %', 'about 91 %')} of it`],
       ],
       strip: ai('<b>Rack 2 is the hard part:</b> about 800 kg and up to 34 kW of heat in one rack.', '<b>Rack 2 weighs about 560 kg</b> when full: check the floor before filling it.'),
       notes: 'The Power and Room pages have the calculators: battery runtime, solar, cooling and the load per phase.',
@@ -840,7 +840,7 @@ function pkPhases() {
     { t: 'Proxmox and Ceph', s: 'Five Proxmox nodes and five Ceph hosts with their SSDs', f: i => i.cat === 0 || i.cat === 1 },
     { t: 'Wi-Fi and cameras', s: 'Wi-Fi mesh, cameras and the NVR', f: i => i.cat === 5 },
     { t: 'Rack 2: test, storage, SIEM', s: 'Test cluster, bulk storage, media node, SIEM', f: i => i.cat === 6 && i.ai !== 'on' },
-    { t: 'Server room and power island', s: ai('Ducted cooling sized for the GPUs, solar, battery, generator', 'Ducted cooling, solar, battery, generator'), f: i => ['P6', 'P7', 'P8', 'P9', 'P10', 'P15', 'P16', 'P17'].includes(i.ref) },
+    { t: 'Server room and power island', s: ai('Cooling for the GPUs, solar roof and field, batteries, generator', 'Cooling, solar roof and field, batteries, generator'), f: i => ['P6', 'P7', 'P8', 'P9', 'P10', 'P15', 'P16', 'P17'].includes(i.ref) || /^F\d+$/.test(i.ref) },
     { t: 'Family and friends sites', s: 'NetBird routers and backup NAS', f: i => i.cat === 9 },
     { ai: 'on', t: 'Local AI: two B300 servers', s: 'Two HGX B300 servers, their cables and circuits', f: i => i.ai === 'on' },
     { t: 'Retro lab, Arm and RISC-V', s: 'Rack 3', f: i => i.cat === 7 },
@@ -877,7 +877,7 @@ function pkRisksHTML() {
     ['Hetzner 10G uplink', `${up ? '€ ' + up.unit : '€ 43'} per server per month`, 'Confirm in Robot that the AX42 can take it before ordering'],
     ['NetBird access', 'Family and friends reach home through Hetzner HAProxy', 'Decide which services each person can reach'],
     ['Cameras and access points', `The BoM assumes ${cam ? cam.qty : 8} cameras and ${ap ? ap.qty : 4} access points`, 'Count the house and set the numbers on the BoM page'],
-    ['Solar sizing', '13.5 kWp and its yield per kWp are estimates', 'Check the roof area and the local yield before buying'],
+    ['Solar sizing', '13.5 kWp on the roof and 74.4 kWp on the field; the yields are estimates', 'Check both with PVGIS, and the contracted power with HEDNO, before buying'],
   ]);
   return `<div class="pk-risk pk-c" role="table">
       <div class="pk-krow pk-khead pk-in" role="row"><span role="columnheader">Decision</span><span role="columnheader">Why it matters</span><span role="columnheader">Next step</span></div>

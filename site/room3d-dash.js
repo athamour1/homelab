@@ -312,101 +312,126 @@ export function drawHotAisle(c, s, racks, ai) {
   chart(g, rx + hw + 12, cy, hw, chH, 'IT power (kW)', [{ name: 'kW', c: K.blue, v: aisle.kw }], '');
 }
 
-// ---------- the energy monitor beside the distribution board: what the electricity costs, the solar and the battery ----------
-// A simple model of the plan's system: 13.5 kWp of solar for self-consumption through the 12 kW hybrid inverter, which
-// feeds the UPS-backed racks and the house; the 10 kWh battery keeps half its charge for power cuts; the cooling and
-// the GPU servers run from the grid. Today's figures add the model up from midnight; the month comes from the parts list.
+// ---------- the energy monitor beside the distribution board: what the electricity costs, the solar and the batteries ----------
+// A simple model of the plan's system. On the roof, 13.5 kWp feeds the 12 kW hybrid inverter, which carries the UPS-backed
+// racks and the house; its 10 kWh battery keeps half its charge for power cuts. On the field, 74.4 kWp in east–west rows and
+// the 215 kWh battery sit on the main board and serve every load; the big battery stops at 20 %. Nothing is exported.
+// Today adds the model up from midnight; the month and the year use the plan's average load and a day for each month.
 const doyOf = d => Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000);
-function sun(h, doy) {
-  const season = Math.cos(2 * Math.PI * (doy - 172) / 365), len = 12 + 2.3 * season, noon = 12.6 + (doy > 88 && doy < 300 ? 1 : 0);
-  const rise = noon - len / 2; if (h <= rise || h >= rise + len) return 0;
-  const peak = 13.5 * (0.62 + 0.2 * season), cloud = 0.86 + 0.1 * Math.sin(h * 1.7 + doy);
-  return peak * Math.pow(Math.sin(Math.PI * (h - rise) / len), 1.3) * cloud;
+const DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+const EW = [60, 75, 110, 135, 165, 180, 185, 165, 125, 90, 62, 52].map(v => v * 1350 / 1404); // kWh per kWp per month, east–west at 10°
+const FIELD_KWP = 74.4, BIG = 215, BIG_PCS = 125, BIG_FLOOR = 0.2, SMALL = 10;
+function dayShape(h, doy) { // where the sun is in the day: 0 at night, 1 at noon, and the day's length
+  const season = Math.cos(2 * Math.PI * (doy - 172) / 365), len = 12 + 2.3 * season, noon = 12.6 + (doy > 88 && doy < 300 ? 1 : 0), rise = noon - len / 2;
+  return { x: h <= rise || h >= rise + len ? 0 : Math.sin(Math.PI * (h - rise) / len), len, season };
 }
-// one step of the inverter's logic: solar first, then the battery down to its reserve, then the grid
-function flows(h, doy, site, soc, dtH) {
-  const pv = sun(h, doy), inv = site.inverter, cap = 10, reserve = 0.5;
-  let used = Math.min(pv, inv), batt = 0;
-  const spare = pv - used;
-  if (spare > 0 && soc < 1) batt = Math.min(spare, 5, (1 - soc) * cap / dtH);                 // charging, kW
-  else if (pv < inv && soc > reserve) batt = -Math.min(inv - pv, 5, (soc - reserve) * cap / dtH); // discharging
-  const fromBatt = Math.max(0, -batt), grid = site.grid + Math.max(0, inv - used - fromBatt);
-  return { pv, used, batt, grid, soc: Math.max(0, Math.min(1, soc + batt * dtH / cap)), curtailed: Math.max(0, spare - Math.max(0, batt)) };
+const monthOf = doy => { let m = 0, d = doy; while (m < 11 && d > DAYS[m]) { d -= DAYS[m]; m++; } return m; };
+function roofSun(h, doy) { const { x, season } = dayShape(h, doy); return x ? 13.5 * (0.62 + 0.2 * season) * Math.pow(x, 1.3) * (0.86 + 0.1 * Math.sin(h * 1.7 + doy)) : 0; }
+function fieldSun(h, doy) { // the month's energy spread over the day like sin(), which is how east–west rows produce
+  const { x, len } = dayShape(h, doy), m = monthOf(doy); if (!x) return 0;
+  return FIELD_KWP * EW[m] / DAYS[m] * x * Math.PI / (2 * len) * (0.9 + 0.1 * Math.sin(h * 1.3 + doy));
 }
-const energy = { hist: [] };
+// one step: the roof feeds the inverter's loads, its small battery bridges them; the field feeds everything, the big
+// battery takes the field's surplus and covers the rest of the night; whatever is left comes from the grid
+function flows(h, doy, site, st, dtH) {
+  const roof = roofSun(h, doy), field = fieldSun(h, doy), inv = site.inverter;
+  let roofUsed = Math.min(roof, inv), small = 0;
+  if (roof > inv && st.small < 1) small = Math.min(roof - inv, 5, (1 - st.small) * SMALL / dtH);
+  else if (roof < inv && st.small > 0.5) small = -Math.min(inv - roof, 5, (st.small - 0.5) * SMALL / dtH);
+  const need = site.grid + Math.max(0, inv - roofUsed + Math.min(0, small)), fieldUsed = Math.min(field, need);
+  let big = 0;
+  if (field > need && st.big < 1) big = Math.min(field - need, BIG_PCS, (1 - st.big) * BIG / dtH / 0.95);
+  else if (field < need && st.big > BIG_FLOOR) big = -Math.min(need - field, BIG_PCS, (st.big - BIG_FLOOR) * BIG * 0.95 / dtH);
+  const grid = Math.max(0, need - fieldUsed + Math.min(0, big)), curtailed = Math.max(0, field - fieldUsed - Math.max(0, big));
+  return { roof, field, pv: roof + field, small, big, grid, curtailed, next: { small: Math.max(0, Math.min(1, st.small + small * dtH / SMALL)), big: Math.max(0, Math.min(1, st.big + (big > 0 ? big * 0.95 : big / 0.95) * dtH / BIG)) } };
+}
+// a whole day in 15-minute steps; run twice so the batteries start the day where the night before left them
+function day(doy, site) {
+  let st = { small: 0.5, big: 0.5 }, out;
+  for (let pass = 0; pass < 2; pass++) {
+    out = { grid: 0, solar: 0, load: 0 };
+    for (let m = 0; m < 1440; m += 15) { const f = flows(m / 60, doy, site, st, 0.25); st = f.next; out.grid += f.grid * 0.25; out.load += (site.inverter + site.grid) * 0.25; }
+  }
+  out.solar = out.load - out.grid; out.start = st; return out;
+}
+const sitesFor = (kw, ai) => { const gpu = ai ? Math.max(0, kw - 3.6) : 0; return { inverter: Math.min(12, kw - gpu + 0.3), grid: kw * 1.04 / 3 + gpu }; };
+const energyCache = {};
 export function drawEnergy(c, s, ai, econ, now = new Date()) {
   const g = c.getContext('2d'), W = c.width, H = c.height, doy = doyOf(now), hNow = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
-  const cooling = s.kw * 1.04 / 3, house = 0.3, gpu = ai ? Math.max(0, s.kw - 3.6) : 0;
-  const site = { inverter: Math.min(12, s.kw - gpu + house), grid: cooling + gpu };
-  // today, from midnight in five-minute steps, starting at the battery's reserve
-  let soc = 0.5, eGrid = 0, ePv = 0, curve = [];
+  const site = sitesFor(s.kw, ai), cooling = s.kw * 1.04 / 3, load = site.inverter + site.grid, T = econ.tariff;
+  // today, from midnight in five-minute steps, starting where the night before left the batteries
+  let st = day(doy - 1 || 365, site).start, eGrid = 0, eSolar = 0, curve = [], nowF = null;
   for (let m = 0; m <= 1440; m += 5) {
-    const h = m / 60, f = flows(h, doy, site, soc, 5 / 60);
-    curve.push({ h, pv: f.pv, load: site.inverter + site.grid, grid: f.grid });
-    if (h <= hNow) { eGrid += f.grid * 5 / 60; ePv += (f.used + Math.max(0, -f.batt)) * 5 / 60; soc = f.soc; }
+    const h = m / 60, f = flows(h, doy, site, st, 5 / 60);
+    curve.push({ h, pv: f.pv, load, grid: f.grid });
+    if (h <= hNow) { eGrid += f.grid * 5 / 60; eSolar += (load - f.grid) * 5 / 60; st = f.next; nowF = f; }
   }
-  const nowF = flows(hNow, doy, site, soc, 1 / 60), load = site.inverter + site.grid, T = econ.tariff;
-  head(g, W, H, 'Energy  /  costs, solar and battery', clock());
-  // six figures
-  const cw = (W - 32 - 12) / 2, ch = 110, cards = [
+  nowF = flows(hNow, doy, site, st, 1 / 60);
+  // the month and the year, at the plan's average load: a day for each month
+  const key = `${ai}|${doy}`;
+  if (!energyCache[key]) {
+    const avg = sitesFor(ai ? 21.4 : 6.9, ai); let yearGrid = 0, yearLoad = 0, month = null; let d0 = 0;
+    DAYS.forEach((n, m) => { const r = day(d0 + 15, avg); yearGrid += r.grid * n; yearLoad += r.load * n; if (m === monthOf(doy)) month = { grid: r.grid * n, load: r.load * n }; d0 += n; });
+    energyCache[key] = { yearGrid, yearLoad, month };
+  }
+  const yr = energyCache[key];
+  head(g, W, H, 'Energy  /  costs, solar and batteries', clock());
+  const cw = (W - 32 - 12) / 2, ch = 110, bigPct = Math.round(nowF.next.big * 100), cards = [
     ['From the grid now', nowF.grid.toFixed(1) + ' kW', K.orange, `€ ${(nowF.grid * T).toFixed(2)} an hour`],
-    ['Solar now', nowF.pv.toFixed(1) + ' kW', K.yellow, nowF.pv > 0.05 ? (nowF.curtailed > 0.2 ? `${nowF.curtailed.toFixed(1)} kW unused, no export` : 'all of it used here') : 'after dark'],
-    ['Battery', Math.round(nowF.soc * 100) + ' %', nowF.batt > 0.05 ? K.green : nowF.batt < -0.05 ? K.orange : K.blue, nowF.batt > 0.05 ? `charging ${nowF.batt.toFixed(1)} kW` : nowF.batt < -0.05 ? `giving ${(-nowF.batt).toFixed(1)} kW` : 'holding half for power cuts'],
+    ['Solar now', nowF.pv.toFixed(1) + ' kW', K.yellow, nowF.pv > 0.05 ? `field ${nowF.field.toFixed(1)} · roof ${nowF.roof.toFixed(1)}${nowF.curtailed > 0.5 ? ' · some unused' : ''}` : 'after dark'],
+    ['Big battery 215 kWh', bigPct + ' %', nowF.big > 0.05 ? K.green : nowF.big < -0.05 ? K.orange : K.blue, nowF.big > 0.05 ? `charging ${nowF.big.toFixed(0)} kW` : nowF.big < -0.05 ? `giving ${(-nowF.big).toFixed(1)} kW` : bigPct <= 21 ? 'at its 20 % floor' : 'full, waiting'],
     ['Site load now', load.toFixed(1) + ' kW', K.blue, `racks ${s.kw.toFixed(1)} · cooling ${cooling.toFixed(1)}`],
     ['Cost today', '€ ' + (eGrid * T).toFixed(2), K.txt, `${Math.round(eGrid)} kWh from the grid`],
-    ['Saved by solar today', '€ ' + (ePv * T).toFixed(2), K.green, `${ePv.toFixed(1)} kWh from the sun`],
+    ['Saved by solar today', '€ ' + (eSolar * T).toFixed(2), K.green, `${Math.round(eSolar)} kWh from the sun`],
   ];
   cards.forEach(([ti, v, col, sub], i) => {
     const x = 16 + (i % 2) * (cw + 12), y = 64 + Math.floor(i / 2) * (ch + 12);
     panel(g, x, y, cw, ch, ti); g.fillStyle = col; g.font = F(34, 500); g.textAlign = 'center'; g.fillText(v, x + cw / 2, y + 74);
     g.fillStyle = K.mute; g.font = F(13); g.fillText(sub, x + cw / 2, y + 98); g.textAlign = 'left';
   });
-  // the flows, with dots that move faster the more power runs
+  // the flows through the main board, with dots that move faster the more power runs
   const fy = 64 + 3 * (ch + 12), fh = 270; panel(g, 16, fy, W - 32, fh, 'Power flow');
-  const node = (x, y, label, val, col) => { g.fillStyle = '#20242a'; g.fillRect(x - 70, y - 28, 140, 56); g.strokeStyle = col; g.lineWidth = 2; g.strokeRect(x - 70, y - 28, 140, 56); g.fillStyle = K.txt; g.font = F(14, 500); g.textAlign = 'center'; g.fillText(label, x, y - 6); g.fillStyle = col; g.font = F(14); g.fillText(val, x, y + 15); g.textAlign = 'left'; };
-  const P = { pv: [130, fy + 80], grid: [W - 130, fy + 80], inv: [W / 2, fy + 150], bat: [130, fy + 222], load: [W - 130, fy + 222] };
+  const node = (x, y, label, val, col) => { g.fillStyle = '#20242a'; g.fillRect(x - 74, y - 28, 148, 56); g.strokeStyle = col; g.lineWidth = 2; g.strokeRect(x - 74, y - 28, 148, 56); g.fillStyle = K.txt; g.font = F(14, 500); g.textAlign = 'center'; g.fillText(label, x, y - 6); g.fillStyle = col; g.font = F(14); g.fillText(val, x, y + 15); g.textAlign = 'left'; };
+  const P = { pv: [130, fy + 80], grid: [W - 130, fy + 80], main: [W / 2, fy + 150], bat: [130, fy + 222], load: [W - 130, fy + 222] };
   const link = (a, b, kw, col) => {
     const [x0, y0] = P[a], [x1, y1] = P[b], on = Math.abs(kw) > 0.05;
     g.strokeStyle = on ? col : '#2f333a'; g.lineWidth = on ? 3 : 2; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
     if (!on) return;
-    const tt = (Date.now() / 1000) * (0.15 + Math.min(1, Math.abs(kw) / 10) * 0.6);
+    const tt = (Date.now() / 1000) * (0.15 + Math.min(1, Math.abs(kw) / 30) * 0.6);
     for (let k = 0; k < 3; k++) { let f = (tt + k / 3) % 1; if (kw < 0) f = 1 - f; g.fillStyle = col; g.beginPath(); g.arc(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, 4.5, 0, 7); g.fill(); }
   };
-  link('pv', 'inv', nowF.pv - nowF.curtailed, K.yellow); link('inv', 'bat', nowF.batt, K.green); link('inv', 'load', site.inverter, K.blue); link('grid', 'load', nowF.grid, K.orange);
-  node(...P.pv, 'Solar 13.5 kWp', nowF.pv.toFixed(1) + ' kW', K.yellow); node(...P.grid, 'Grid', nowF.grid.toFixed(1) + ' kW', K.orange);
-  node(...P.inv, 'Inverter 12 kW', site.inverter.toFixed(1) + ' kW out', K.blue); node(...P.bat, 'Battery 10 kWh', Math.round(nowF.soc * 100) + ' %', K.green);
+  link('pv', 'main', nowF.pv - nowF.curtailed, K.yellow); link('main', 'bat', nowF.big + nowF.small, K.green); link('main', 'load', load, K.blue); link('grid', 'main', nowF.grid, K.orange);
+  node(...P.pv, 'Solar 88 kWp', nowF.pv.toFixed(1) + ' kW', K.yellow); node(...P.grid, 'Grid', nowF.grid.toFixed(1) + ' kW', K.orange);
+  node(...P.main, 'Main board', 'no export', K.blue); node(...P.bat, 'Batteries 225 kWh', `${bigPct} % · ${Math.round(nowF.next.small * 100)} %`, K.green);
   node(...P.load, ai ? 'Racks, GPUs, cooling' : 'Racks and cooling', load.toFixed(1) + ' kW', K.blue);
   // today's curves
   const cy = fy + fh + 12, chh = 262; panel(g, 16, cy, W - 32, chh, 'Today (kW)');
-  const x0 = 62, x1 = W - 30, y0 = cy + 44, y1 = cy + chh - 30, top = Math.max(15, Math.ceil(Math.max(...curve.map(p => Math.max(p.load, p.pv))) / 5) * 5 + 5);
+  const x0 = 62, x1 = W - 30, y0 = cy + 44, y1 = cy + chh - 30, top = Math.max(15, Math.ceil(Math.max(...curve.map(p => Math.max(p.load, p.pv))) / 10) * 10 + 5);
   const X = h => x0 + (x1 - x0) * h / 24, Y = v => y1 - (y1 - y0) * v / top;
   g.font = F(12); g.fillStyle = K.mute; g.strokeStyle = K.grid; g.lineWidth = 1;
   for (let k = 0; k <= 4; k++) { const v = top * k / 4; g.beginPath(); g.moveTo(x0, Y(v)); g.lineTo(x1, Y(v)); g.stroke(); g.textAlign = 'right'; g.fillText(String(Math.round(v)), x0 - 6, Y(v) + 4); }
   g.textAlign = 'center'; [0, 6, 12, 18, 24].forEach(h => g.fillText(String(h).padStart(2, '0') + ':00', X(h), y1 + 18)); g.textAlign = 'left';
-  const line = (key, col, fill, upto = 24) => {
+  const line = (key2, col, fill, upto = 24) => {
     const pts = curve.filter(p => p.h <= upto); if (pts.length < 2) return;
-    if (fill) { g.beginPath(); g.moveTo(X(pts[0].h), y1); pts.forEach(p => g.lineTo(X(p.h), Y(p[key]))); g.lineTo(X(pts[pts.length - 1].h), y1); g.closePath(); g.fillStyle = col + '40'; g.fill(); }
-    g.beginPath(); pts.forEach((p, k) => (k ? g.lineTo(X(p.h), Y(p[key])) : g.moveTo(X(p.h), Y(p[key])))); g.strokeStyle = col; g.lineWidth = 2.2; g.stroke();
+    if (fill) { g.beginPath(); g.moveTo(X(pts[0].h), y1); pts.forEach(p => g.lineTo(X(p.h), Y(p[key2]))); g.lineTo(X(pts[pts.length - 1].h), y1); g.closePath(); g.fillStyle = col + '40'; g.fill(); }
+    g.beginPath(); pts.forEach((p, k) => (k ? g.lineTo(X(p.h), Y(p[key2])) : g.moveTo(X(p.h), Y(p[key2])))); g.strokeStyle = col; g.lineWidth = 2.2; g.stroke();
   };
   line('pv', K.yellow, true); line('load', K.blue, false); line('grid', K.orange, true, hNow);
   g.strokeStyle = '#eef0f2'; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(X(hNow), y0); g.lineTo(X(hNow), y1); g.stroke(); g.setLineDash([]);
   let lx = W - 30; g.font = F(13); g.textAlign = 'right';
   [['Grid', K.orange], ['Load', K.blue], ['Solar', K.yellow]].forEach(([n, col]) => { g.fillStyle = K.txt; g.fillText(n, lx, cy + 24); lx -= g.measureText(n).width + 8; g.fillStyle = col; g.fillRect(lx - 14, cy + 16, 14, 4); lx -= 26; });
   g.textAlign = 'left';
-  // the month, from the parts list's electricity lines, and how fast the solar kit pays for itself
+  // the month and the payback, at the plan's average load
   const my = cy + chh + 12, mh = H - my - 16; panel(g, 16, my, W - 32, mh, 'This month (estimate)');
-  // solar can only cover what the inverter feeds in daylight (about 45 % of the hours); the rest of a sunny day is unused
-  const season = 1 + 0.45 * Math.cos(2 * Math.PI * (doy - 172) / 365), pvYear = 13.5 * 1500 * 0.85, dayUse = site.inverter * 0.45;
-  const pvUsable = Math.min(pvYear / 12 * season, dayUse * 730), usableYear = Math.min(pvYear, dayUse * 8760);
-  const bill = Math.max(0, econ.monthKwh - pvUsable) * T, payback = econ.kit / Math.max(1, usableYear * T);
-  [['Electricity before solar', `${Math.round(econ.monthKwh).toLocaleString('en-GB')} kWh`, `€ ${Math.round(econ.monthKwh * T).toLocaleString('en-GB')}`, K.txt],
-   ['Solar used on site', `${Math.round(pvUsable).toLocaleString('en-GB')} kWh`, `− € ${Math.round(pvUsable * T).toLocaleString('en-GB')}`, K.green],
-   ['Grid bill', `${Math.round(econ.monthKwh - pvUsable).toLocaleString('en-GB')} kWh`, `€ ${Math.round(bill).toLocaleString('en-GB')}`, K.orange],
-   ['Solar, battery, inverter', `€ ${Math.round(econ.kit).toLocaleString('en-GB')}`, `pays back in about ${payback.toFixed(1)} years`, K.mute]]
+  const mo = yr.month, saveYear = (yr.yearLoad - yr.yearGrid) * T, payback = econ.kit / Math.max(1, saveYear);
+  [['Electricity before solar', `${Math.round(mo.load).toLocaleString('en-GB')} kWh`, `€ ${Math.round(mo.load * T).toLocaleString('en-GB')}`, K.txt],
+   ['Solar used on site', `${Math.round(mo.load - mo.grid).toLocaleString('en-GB')} kWh`, `− € ${Math.round((mo.load - mo.grid) * T).toLocaleString('en-GB')}`, K.green],
+   ['Grid bill', `${Math.round(mo.grid).toLocaleString('en-GB')} kWh`, `€ ${Math.round(mo.grid * T).toLocaleString('en-GB')}`, K.orange],
+   ['Solar and batteries', `€ ${Math.round(econ.kit).toLocaleString('en-GB')}`, `pay back in about ${payback.toFixed(1)} years`, K.mute]]
     .forEach(([l, a, b, col], k) => {
       const y = my + 62 + k * 46; g.fillStyle = k % 2 ? '#1c1f24' : '#20242a'; g.fillRect(24, y - 24, W - 48, 38);
       g.fillStyle = K.txt; g.font = F(15); g.fillText(l, 34, y); g.fillStyle = K.mute; g.font = F(14); g.textAlign = 'right'; g.fillText(a, W - 240, y);
       g.fillStyle = col; g.font = F(15, 500); g.fillText(b, W - 34, y); g.textAlign = 'left';
     });
-  g.fillStyle = K.mute; g.font = F(12); g.fillText(`Tariff € ${T.toFixed(2)} per kWh, from the parts list. No export to the grid.`, 24, my + mh - 14);
+  g.fillStyle = K.mute; g.font = F(12); g.fillText(`Tariff € ${T.toFixed(2)} per kWh, from the parts list. Zero export. Year: ${Math.round((1 - yr.yearGrid / yr.yearLoad) * 100)} % solar.`, 24, my + mh - 14);
 }

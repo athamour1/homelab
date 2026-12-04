@@ -37,9 +37,44 @@ Line colours: AC, DC / battery, Solar, Generator, Control signal (dashed), Rack 
 - *Check* · **Power supply inlets.** Each B300 server has six 6.6 kW power supplies. With one feed lost, three of them carry the server at about 21 A each, more than the 16 A a C19/C20 cord is rated for. Get the inlet type and cord set from the server vendor, and buy PDUs E and F with matching outlets.
 - *Changed* · **Ducted cooling for the whole room.** Rack 2 alone makes up to 34 kW of heat. A drywall partition at the rack fronts splits the room into a cold side in front and a hot side behind, so no hot air reaches the fronts. Six 14 kW ducted units above the hot side, five plus a spare, take the hot air and blow it back cold into the cold side. See the Room page.
 - *Check* · **Your grid connection.** At full load the whole site draws about 56 kW: about 41 kW of IT, most of it the two B300 servers, plus about 15 kW of cooling. ΔΕΔΔΗΕ’s three-phase No 4 connection is 55 kVA, which is too small, so ask for No 5 (85 kVA) before buying the GPU servers. Above 55 kW the meter needs current transformers.
-- *Check* · **Solar share is now small.** The 13.5 kWp array covers only a small part of the new load. The solar calculator below uses the new average.
+- *Changed* · **Solar share.** The 13.5 kWp roof array alone covers about 5 % of the new load. With the solar field and its 215 kWh battery (below) it is a little over two fifths.
 - *Check* · **Rack 1 is near the UPS limit.** At peak with one feed lost, one UPS carries about 5.1 kW against its 5.3 kW rating. If rack 1 grows, move to 8 kVA UPS units.
 - *Check* · **Inverter datasheet.** Confirm the per-phase limit and the switchover time on the model you buy before ordering.
+
+## Solar field and big battery
+
+A 500 m² field on the same land, 50–200 m from the house: 74.4 kWp of panels in east–west rows, two 30 kW inverters on the field, and a 215 kWh battery by the house. Both connect to the main board, so they serve every load, the GPU servers included. Nothing is exported: a meter at the supply holds the flow to the grid at zero.
+
+![Solar field and big battery: field inverters and the battery on the main board, with zero export at the supply](../img/power-2.png)
+
+Line colours: AC, Solar DC.
+
+1. **Day.** The field inverters feed the main board through the cable from the field. The site uses that power first.
+2. **Surplus.** What the site does not use charges the 215 kWh battery, up to its inverter’s power.
+3. **Battery full.** The zero-export meter throttles the field inverters, so nothing goes out to the grid.
+4. **Evening and night.** The battery feeds the main board down to 20 %, then the grid takes over. With the GPU servers on, the site draws about 29 kW, so a full battery lasts about 6 hours.
+5. **Power cut.** The field inverters and the battery stop with the grid, as the grid rules require. The hybrid inverter, its 10 kWh battery and the generator keep rack 1 running, exactly as above.
+
+### A year with the field
+
+| Setup | From the grid | Solar share | Unused solar |
+| --- | --- | --- | --- |
+| Roof only (now) | 243,000 kWh | 5 % | 6,000 kWh |
+| Roof and field | 162,000 kWh | 37 % | 25,000 kWh |
+| Roof, field and battery | 145,000 kWh | 43 % | 6,000 kWh, all of it the roof’s |
+
+The site uses about 255,000 kWh a year. The field and battery save about €21,700 a year at €0.22 per kWh, so the €74,700 for both pays back in about three and a half years. The battery alone saves about €3,800 a year: with this load, the field’s power is mostly used as it comes. An hour-by-hour model of a year: the field at about 1,350 kWh per kWp, a steady load, the battery kept above 20 %. Check the yield for your field with the EU PVGIS tool.
+
+## Field check
+
+- *Changed* · **East–west, not south.** East–west rows sit back to back with only walkways between them, so 500 m² takes 120 panels, 74.4 kWp. South-facing rows need gaps so they do not shade each other in winter, which leaves room for about 42 kWp. East–west yields less per panel but more from the land, and spreads the output over the day.
+- *Check* · **Contracted power.** The 2026 rules size self-consumption inverters against the supply’s contracted power, and cap self-consumption at 100 kW per connection for businesses and farms. The 85 kVA supply holds the 60 kW of field inverters; set the battery inverter to the limit HEDNO gives. Check the limits for a home connection with the installer.
+- *Check* · **Zero export is enforced.** HEDNO can disconnect a zero feed-in installation that exports. The meter at the supply must throttle the field and the battery fast enough; ask for it to be tested at commissioning.
+- *Check* · **The land.** If the field is farmland, check the land-use rules for solar on it, and whether the ground mounting needs a small-works permit.
+- *Check* · **Battery placement.** About 2.4 t outdoors on a concrete pad, at the distance from the house the cabinet maker and the fire rules ask for. It has its own air conditioning; shade it from the summer sun.
+- *Check* · **Cable length.** The trench and cable are priced at 120 m. Set the quantity of line F6 to the real distance; the cable stays the same size up to about 150 m.
+- *Check* · **Let the roof help the main board.** The hybrid inverter only feeds its own output, so on sunny days about 6,000 kWh a year of roof power goes unused. Its “zero export to CT” mode would let it feed the cooling and the rest of the main board too, still without exporting.
+- *Correct* · **Panels are cheap now.** A 620 W bifacial panel costs about €0.11–0.14 per watt, so the panels are under a seventh of the field’s cost. The battery is the biggest line.
 
 ## UPS layout options
 

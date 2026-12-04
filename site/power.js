@@ -1,10 +1,10 @@
 // Power page: three-phase supply, hybrid inverter with LiFePO4 and solar, generator, two UPS (one per phase), PDUs,
-// plus runtime, solar, phase and cooling calculators.
+// plus runtime, solar, phase and cooling calculators, and the solar field with its big battery on the main board.
 const POWER = {
-  key: 'power-v10', w: 1300, h: 840, label: 'Power chain: grid, solar, generator, hybrid inverter, battery, bypass, two UPS, two PDUs',
+  key: 'power-v11', w: 1300, h: 840, label: 'Power chain: grid, solar, generator, hybrid inverter, battery, bypass, two UPS, two PDUs',
   labelOff: 'Power chain without the AI setup: grid, solar, generator, hybrid inverter, battery, bypass, two UPS, PDUs',
   nodes: [
-    { id: 'grid', x: 20, y: 150, w: 200, h: 80, title: 'Utility supply', sub: '3-phase 400 V, main board with surge protection', color: 'ac' },
+    { id: 'grid', x: 20, y: 150, w: 200, h: 100, title: 'Utility supply', sub: '3-phase 400 V, main board with surge protection. The solar field and its battery feed in here', color: 'ac' },
     { id: 'pv', x: 20, y: 600, w: 200, h: 80, title: 'Solar PV 13.5 kWp', sub: '30× 450 W, self-consumption only', color: 'pv' },
     { id: 'gen', x: 20, y: 380, w: 200, h: 80, title: 'Diesel generator 10 kVA', sub: 'Last resort. Started by the inverter', color: 'gen' },
     { id: 'hyb', x: 350, y: 360, w: 220, h: 110, title: 'Hybrid inverter 12 kW', sub: '3-phase, 48 V battery, generator port, 2 MPPT. Up to 6 kW on one phase', color: 'pv' },
@@ -43,7 +43,31 @@ const POWER = {
   ],
 };
 
-let diagPower = null;
+// The solar field on the land 50–200 m from the house, and the big battery: both on the main board, zero export
+const FIELD = {
+  key: 'field-v2', w: 1300, h: 530, label: 'Solar field and big battery: field inverters and the battery on the main board, with zero export at the supply',
+  nodes: [
+    { id: 'fpv', x: 20, y: 40, w: 240, h: 90, title: 'Solar field 74.4 kWp', sub: '120 × 620 W bifacial, east–west at about 10°, on the 500 m² field', color: 'pv' },
+    { id: 'finv', x: 370, y: 40, w: 240, h: 90, title: 'Field inverters 2 × 30 kW', sub: 'Three-phase string inverters on the field, 2 MPPT each', color: 'pv' },
+    { id: 'fbrd', x: 720, y: 40, w: 240, h: 90, title: 'Field board', sub: 'Breakers, surge protection and an isolator, by the inverters', color: 'ac' },
+    { id: 'ugrid', x: 20, y: 250, w: 240, h: 100, title: 'Utility supply', sub: '3-phase 400 V from HEDNO', color: 'ac' },
+    { id: 'zexp', x: 370, y: 250, w: 240, h: 100, title: 'Zero-export meter', sub: 'At the supply: throttles the field and the battery so nothing goes out', color: 'signal' },
+    { id: 'main', x: 720, y: 250, w: 240, h: 100, title: 'Main board', sub: '3-phase 400 V, breakers for the field cable and the battery', color: 'ac' },
+    { id: 'site', x: 1070, y: 250, w: 210, h: 100, title: 'Everything on site', sub: 'Hybrid inverter and the UPS chain, rack 3, cooling and the GPU circuits', off: { sub: 'Hybrid inverter and the UPS chain, rack 3, cooling' }, color: 'rack' },
+    { id: 'bess', x: 720, y: 420, w: 240, h: 90, title: 'Battery 215 kWh', sub: 'LFP outdoor cabinet with its own 100–125 kW inverter, by the house', color: 'bat' },
+  ],
+  edges: [
+    { a: 'fpv', b: 'finv', plane: 'pv', label: 'DC strings', both: false },
+    { a: 'finv', b: 'fbrd', plane: 'ac', label: '400 V', both: false },
+    { a: 'fbrd', b: 'main', plane: 'ac', label: 'about 120 m in a trench', both: false },
+    { a: 'ugrid', b: 'zexp', plane: 'ac', label: 'import only', both: false },
+    { a: 'zexp', b: 'main', plane: 'ac', label: '400 V', both: false },
+    { a: 'main', b: 'site', plane: 'ac', label: 'all loads', both: false },
+    { a: 'main', b: 'bess', plane: 'ac', label: 'charge and discharge' },
+  ],
+};
+
+let diagPower = null, diagField = null;
 
 function initPower() {
   const host = document.getElementById('power');
@@ -83,10 +107,46 @@ function initPower() {
       AI_ON && ['changed', 'Ducted cooling for the whole room.', 'Rack 2 alone makes up to 34 kW of heat. A drywall partition at the rack fronts splits the room into a cold side in front and a hot side behind, so no hot air reaches the fronts. Six 14 kW ducted units above the hot side, five plus a spare, take the hot air and blow it back cold into the cold side. See the Room page.'],
       !AI_ON && ['ok', 'Your grid connection.', 'At full load the whole site draws about 16 kW: about 12 kW of IT plus 4 kW of cooling. A 25 kVA three-phase connection (ΔΕΔΔΗΕ No 2) covers it with room to spare.'],
       AI_ON && ['check', 'Your grid connection.', 'At full load the whole site draws about 56 kW: about 41 kW of IT, most of it the two B300 servers, plus about 15 kW of cooling. ΔΕΔΔΗΕ’s three-phase No 4 connection is 55 kVA, which is too small, so ask for No 5 (85 kVA) before buying the GPU servers. Above 55 kW the meter needs current transformers.'],
-      !AI_ON && ['check', 'Solar share.', 'The 13.5 kWp array covers about a fifth of the load over a year, and much less in winter. The calculator below shows it.'],
-      AI_ON && ['check', 'Solar share is now small.', 'The 13.5 kWp array covers only a small part of the new load. The solar calculator below uses the new average.'],
+      !AI_ON && ['changed', 'Solar share.', 'The 13.5 kWp roof array alone covers about a seventh of the year’s electricity. With the solar field and its 215 kWh battery (below) it is about nine tenths.'],
+      AI_ON && ['changed', 'Solar share.', 'The 13.5 kWp roof array alone covers about 5 % of the new load. With the solar field and its 215 kWh battery (below) it is a little over two fifths.'],
       ['check', 'Rack 1 is near the UPS limit.', 'At peak with one feed lost, one UPS carries about 5.1 kW against its 5.3 kW rating. If rack 1 grows, move to 8 kVA UPS units.'],
       ['check', 'Inverter datasheet.', 'Confirm the per-phase limit and the switchover time on the model you buy before ordering.'],
+    ])}
+
+    <h2>Solar field and big battery</h2>
+    <p class="note">A 500 m² field on the same land, 50–200 m from the house: 74.4 kWp of panels in east–west rows, two 30 kW inverters on the field, and a 215 kWh battery by the house. Both connect to the main board, so they serve every load${ai(', the GPU servers included', '')}. Nothing is exported: a meter at the supply holds the flow to the grid at zero.</p>
+    <div id="field-diagram"></div>
+    <div class="tools"><button type="button" id="field-reset">Reset layout</button></div>
+    ${legendHTML([['AC', COL.ac], ['Solar DC', COL.pv]])}
+    <ol class="flow">
+      <li><b>Day.</b> The field inverters feed the main board through the cable from the field. The site uses that power first.</li>
+      <li><b>Surplus.</b> What the site does not use charges the 215 kWh battery, up to its inverter’s power.</li>
+      <li><b>Battery full.</b> The zero-export meter throttles the field inverters, so nothing goes out to the grid.</li>
+      <li><b>Evening and night.</b> The battery feeds the main board down to 20 %, then the grid takes over. ${ai('With the GPU servers on, the site draws about 29 kW, so a full battery lasts about 6 hours.', 'Without the GPU servers the site draws about 9 kW, so from March to October a full battery carries the whole night.')}</li>
+      <li><b>Power cut.</b> The field inverters and the battery stop with the grid, as the grid rules require. The hybrid inverter, its 10 kWh battery and the generator keep rack 1 running, exactly as above.</li>
+    </ol>
+    <h3>A year with the field</h3>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>Setup</th><th>From the grid</th><th>Solar share</th><th>Unused solar</th></tr></thead>
+      <tbody>${ai(`
+        <tr><td>Roof only (now)</td><td>243,000 kWh</td><td>5 %</td><td>6,000 kWh</td></tr>
+        <tr><td>Roof and field</td><td>162,000 kWh</td><td>37 %</td><td>25,000 kWh</td></tr>
+        <tr><td>Roof, field and battery</td><td>145,000 kWh</td><td>43 %</td><td>6,000 kWh, all of it the roof’s</td></tr>`, `
+        <tr><td>Roof only (now)</td><td>71,000 kWh</td><td>14 %</td><td>6,000 kWh</td></tr>
+        <tr><td>Roof and field</td><td>45,000 kWh</td><td>46 %</td><td>80,000 kWh</td></tr>
+        <tr><td>Roof, field and battery</td><td>7,000 kWh, almost all November to February</td><td>91 %</td><td>39,000 kWh</td></tr>`)}
+      </tbody>
+    </table></div>
+    <p class="note">${ai('The site uses about 255,000 kWh a year. The field and battery save about €21,700 a year at €0.22 per kWh, so the €74,700 for both pays back in about three and a half years. The battery alone saves about €3,800 a year: with this load, the field’s power is mostly used as it comes.', 'The site uses about 82,000 kWh a year. The field and battery save about €14,000 a year at €0.22 per kWh, so the €74,700 for both pays back in a little over five years. The battery alone saves about €8,200 a year: without it, most of a summer day’s field power would go unused.')} An hour-by-hour model of a year: the field at about 1,350 kWh per kWp, a steady load, the battery kept above 20 %. Check the yield for your field with the EU PVGIS tool.</p>
+    ${checksHTML('Field check', [
+      ['changed', 'East–west, not south.', 'East–west rows sit back to back with only walkways between them, so 500 m² takes 120 panels, 74.4 kWp. South-facing rows need gaps so they do not shade each other in winter, which leaves room for about 42 kWp. East–west yields less per panel but more from the land, and spreads the output over the day.'],
+      ['check', 'Contracted power.', `The 2026 rules size self-consumption inverters against the supply’s contracted power, and cap self-consumption at 100 kW per connection for businesses and farms. ${ai('The 85 kVA supply holds the 60 kW of field inverters; set the battery inverter to the limit HEDNO gives.', 'With the AI setup off the supply is 25 kVA, too small for 60 kW of field inverters: ask HEDNO for No 5 (85 kVA) with the application.')} Check the limits for a home connection with the installer.`],
+      ['check', 'Zero export is enforced.', 'HEDNO can disconnect a zero feed-in installation that exports. The meter at the supply must throttle the field and the battery fast enough; ask for it to be tested at commissioning.'],
+      ['check', 'The land.', 'If the field is farmland, check the land-use rules for solar on it, and whether the ground mounting needs a small-works permit.'],
+      ['check', 'Battery placement.', 'About 2.4 t outdoors on a concrete pad, at the distance from the house the cabinet maker and the fire rules ask for. It has its own air conditioning; shade it from the summer sun.'],
+      ['check', 'Cable length.', 'The trench and cable are priced at 120 m. Set the quantity of line F6 to the real distance; the cable stays the same size up to about 150 m.'],
+      ['check', 'Let the roof help the main board.', 'The hybrid inverter only feeds its own output, so on sunny days about 6,000 kWh a year of roof power goes unused. Its “zero export to CT” mode would let it feed the cooling and the rest of the main board too, still without exporting.'],
+      ['ok', 'Panels are cheap now.', 'A 620 W bifacial panel costs about €0.11–0.14 per watt, so the panels are under a seventh of the field’s cost. The battery is the biggest line.'],
     ])}
 
     <h2>UPS layout options</h2>
@@ -132,6 +192,8 @@ function initPower() {
 
   diagPower = makeDiagram(document.getElementById('power-diagram'), aiCfg(POWER));
   document.getElementById('power-reset').addEventListener('click', () => diagPower.reset());
+  diagField = makeDiagram(document.getElementById('field-diagram'), aiCfg(FIELD));
+  document.getElementById('field-reset').addEventListener('click', () => diagField.reset());
   ['bat-kwh', 'bat-dod', 'bat-eff', 'bat-load'].forEach(id => document.getElementById(id).addEventListener('input', batteryCalc));
   ['pv-kwp', 'pv-yield', 'pv-share', 'pv-load'].forEach(id => document.getElementById(id).addEventListener('input', solarCalc));
   ['cool-it', 'cool-peak', 'cool-cop'].forEach(id => document.getElementById(id).addEventListener('input', coolCalc));

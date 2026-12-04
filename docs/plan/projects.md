@@ -8,7 +8,7 @@ Every setup in the plan as its own project, in the order you would build it, the
 
 | Figure | Value | Detail |
 | --- | --- | --- |
-| In the plan | 20 | In build order, each linked to its page |
+| In the plan | 21 | In build order, each linked to its page |
 | Side quests | 8 | In the plan, on the Side quests page |
 | Extreme | 12 | Serious, just far too much |
 | Stupid | 18 | No good reason at all |
@@ -216,7 +216,7 @@ More: [SIEM page](siem.md)
 
 *In the plan · step 16* · Grid, sun, battery, diesel
 
-Two UPS on day one; then 13.5 kWp of solar, a 12 kW hybrid inverter, 10 kWh of LiFePO4 and a 10 kVA generator.
+Two UPS on day one; then 13.5 kWp of solar on the roof, a 12 kW hybrid inverter, 10 kWh of LiFePO4 and a 10 kVA generator.
 
 - **Uses:** Power page
 - **Effort:** 4 of 5
@@ -225,9 +225,22 @@ Two UPS on day one; then 13.5 kWp of solar, a 12 kW hybrid inverter, 10 kWh of L
 
 More: [Power page](power.md)
 
+### Solar field and big battery
+
+*In the plan · step 17* · 74 kWp and 215 kWh
+
+120 panels in east–west rows on the 500 m² field, two 30 kW inverters and a 215 kWh battery by the house, all on the main board with zero export. About 43 % of the year’s electricity.
+
+- **Uses:** Power page
+- **Effort:** 4 of 5
+- **Stupidity:** 1 of 5
+- **Extra cost:** In the BoM
+
+More: [Power page](power.md)
+
 ### Family and friends sites
 
-*In the plan · step 17* · Three houses, one network
+*In the plan · step 18* · Three houses, one network
 
 NetBird to the parents’ and the friend’s houses, with a PBS chain: home to parents, parents to friend.
 
@@ -240,7 +253,7 @@ More: [Remote sites page](remote-sites.md)
 
 ### Local AI
 
-*In the plan · step 18* · Two HGX B300 servers
+*In the plan · step 19* · Two HGX B300 servers
 
 vLLM, Open WebUI, LiteLLM, ComfyUI and embeddings for the family and your coding agents, on 16 B300 GPUs.
 
@@ -253,7 +266,7 @@ More: [Specs page](specs.md)
 
 ### Retro telco lab
 
-*In the plan · step 19* · Your own phone company and ISP
+*In the plan · step 20* · Your own phone company and ISP
 
 Asterisk exchange, a real PBX, an MDF, a DSLAM and a Cisco 7206 BRAS: analog phones and VDSL in every room, real outside calls through the OTE lines, and missed calls in Matrix.
 
@@ -266,7 +279,7 @@ More: [Retro lab page](retro-lab.md)
 
 ### Arm and RISC-V corner
 
-*In the plan · step 20* · Three CPU architectures
+*In the plan · step 21* · Three CPU architectures
 
 An Ampere Altra Max as the Arm worker in the test cluster, four MS-R1s as the Arm lab k0s cluster with 256 GB, and four RISC-V boards as their own k0s cluster.
 

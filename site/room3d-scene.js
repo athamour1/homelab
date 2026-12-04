@@ -1373,12 +1373,12 @@ export async function mount(host, ui) {
     if (built.energyMon) { drawEnergy(built.energyMon.c, s, typeof AI_ON !== 'undefined' && !!AI_ON, econ()); built.energyMon.t.needsUpdate = true; }
   }
   // the electricity figures from the parts list, with the AI switch applied: the tariff, the kWh a month before solar,
-  // and what the solar kit costs (battery, inverter, panels, mounting)
+  // and what the solar costs: the roof kit (battery, inverter, panels, mounting) and the field with its battery (F lines)
   function econ() {
     const items = typeof bomItems === 'function' ? bomItems() : [], elec = items.filter(i => i.per === 'month' && /electricity/i.test(i.item || ''));
     const tariff = +((elec.find(i => i.ref === 'X1') || elec[0] || {}).unit) || 0.22;
-    const kit = items.filter(i => ['P7', 'P8', 'P9', 'P10'].includes(i.ref)).reduce((a, i) => a + (+i.qty || 0) * (+i.unit || 0), 0);
-    return { tariff, monthKwh: elec.reduce((a, i) => a + (+i.qty || 0), 0) || 6850, kit: kit || 8250 };
+    const kit = items.filter(i => ['P7', 'P8', 'P9', 'P10'].includes(i.ref) || /^F\d+$/.test(i.ref)).reduce((a, i) => a + (+i.qty || 0) * (+i.unit || 0), 0);
+    return { tariff, monthKwh: elec.reduce((a, i) => a + (+i.qty || 0), 0) || 6850, kit: kit || 82940 };
   }
   // the CCTV: each camera renders the scene into its feed, leaving out the feeds themselves and the floor's reflection
   function cctvTick() {
