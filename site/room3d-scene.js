@@ -8,6 +8,7 @@ import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUnifo
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { drawSiem, drawK8s, drawCctv, drawColdAisle, drawHotAisle, drawEnergy, CCTV_FEEDS } from './room3d-dash.js';
+import { buildBuilding } from './room3d-building.js';
 import { makeRoomSound } from './room3d-sound.js';
 
 const U = 0.04445, MOUNT = 0.4826, TOP = 0.08, BASE = 0.053, RH = TOP + 42 * U + BASE; // a 42U cabinet, 2.0 m tall
@@ -18,10 +19,29 @@ const modelP = {};
 // Each model is a glTF JSON file with its geometry inside, as a base64 data: address. The artifact viewer's security
 // policy refuses to fetch data: addresses (blob: ones are allowed), so the buffers are decoded here and handed to the
 // loader as blob: addresses; the textures beside the file load as usual.
+// Loading progress for the bar over the 3D view: the model files are most of the bytes, their textures come next.
+// The sizes are those of models/*.json, so the bar is right before the server says how big each one is.
+const MODEL_BYTES = { 'ac-outdoor': 245160, 'acoustic-foam': 22455, 'corner-desk': 171805, 'corner-sofa': 1604005, 'denon': 406881, 'floor-speaker': 386080, 'headphones': 265650, 'keyboard': 394769, 'kitchen': 359175, 'leather-sofa': 113724, 'mac-studio': 574628, 'monitor': 11180, 'mouse': 459172, 'oak-table': 57750, 'office-chair': 1558435, 'pc-case': 1326868, 'piano': 574110, 'pool-table': 233802, 'ps5': 403532, 'shelves': 23105, 'spk-center': 140410, 'spk-shelf': 98009, 'spk-small': 117439, 'spk-tower': 107601, 'steam-machine': 233655, 'subwoofer': 270998, 'washbasin': 138426, 'wc': 47135, 'yamaha-ns6490': 128728 };
+const loadState = { want: { ...MODEL_BYTES }, got: {}, tex: [0, 0], cb: null, shown: 0 };
+function loadReport() {
+  if (!loadState.cb) return;
+  const sum = o => Object.values(o).reduce((a, b) => a + b, 0), f = Math.min(1, sum(loadState.got) / sum(loadState.want)), t = loadState.tex[1] ? loadState.tex[0] / loadState.tex[1] : 0;
+  const p = Math.min(0.97, 0.08 + 0.72 * f + 0.15 * t);
+  if (p > loadState.shown + 0.004) { loadState.shown = p; loadState.cb(p); }
+}
+THREE.DefaultLoadingManager.onProgress = (url, n, total) => { loadState.tex = [n, total]; loadReport(); };
 async function fetchModel(name) {
   const r = await fetch(`models/${name}.json`);
   if (!r.ok) throw new Error(`models/${name}.json: HTTP ${r.status}`);
-  const json = await r.json(), urls = [];
+  const len = +r.headers.get('content-length'); if (len) loadState.want[name] = len;
+  let text;
+  if (r.body && r.body.getReader && typeof TextDecoder !== 'undefined') {
+    const rd = r.body.getReader(), parts = []; let n = 0;
+    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; loadState.got[name] = Math.min(n, loadState.want[name] || n); loadReport(); }
+    const all = new Uint8Array(n); let o = 0; parts.forEach(q => { all.set(q, o); o += q.length; }); text = new TextDecoder().decode(all);
+  } else text = await r.text();
+  loadState.got[name] = loadState.want[name] = loadState.want[name] || 1; loadReport();
+  const json = JSON.parse(text), urls = [];
   for (const b of json.buffers || []) {
     const m = typeof b.uri === 'string' && /^data:[^,]*;base64,/.exec(b.uri);
     if (!m) continue;
@@ -119,6 +139,9 @@ function rackBack(r) {
 
 export async function mount(host, ui) {
   const W0 = () => host.clientWidth, H0 = () => host.clientHeight;
+  // fetch every model at once, so the bar moves from the start and the build finds them ready
+  loadState.cb = p => { if (ui.onProgress) ui.onProgress(p); }; loadState.cb(0.08);
+  Object.keys(MODEL_BYTES).forEach(n => loadModel(n).catch(() => {}));
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(W0(), H0());
@@ -128,9 +151,9 @@ export async function mount(host, ui) {
   RectAreaLightUniformsLib.init();
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  const camera = new THREE.PerspectiveCamera(50, W0() / H0(), 0.05, 80);
+  const camera = new THREE.PerspectiveCamera(50, W0() / H0(), 0.05, 220);
   const controls = new OrbitControls(camera, renderer.domElement);
-  controls.maxPolarAngle = Math.PI * 0.495; controls.minDistance = 0.4; controls.maxDistance = 14;
+  controls.maxPolarAngle = Math.PI * 0.495; controls.minDistance = 0.4; controls.maxDistance = 48;
 
   let scene = null, plan = null, cut = false, air = false, built = null, frame = 0;
   const sound = makeRoomSound();
@@ -140,8 +163,15 @@ export async function mount(host, ui) {
 
   // What the camera presets look at, in metres; built from the room's size.
   const views = () => {
-    const RW = plan.p.W / 100, PZ = -plan.p.cold / 100, BZ = -plan.D / 100;
+    const RW = plan.p.W / 100, PZ = -plan.p.cold / 100, BZ = -plan.D / 100, L = bldgLayout(plan.p.W, plan.D), r = id => L.room(id);
+    const hall = r('hall'), th = r('theater'), mu = r('music'), mx = (L.xW + L.xE) / 2, mz = (L.BZ + L.zS) / 2;
     return {
+      hall: [[hall.x0 + 0.6, 1.75, hall.z1 - 0.7], [hall.x1 - 3.0, 0.9, hall.z0 + 4.5]],
+      theater: [[(th.x0 + th.x1) / 2 + 1.6, 1.85, th.z1 - 0.6], [(th.x0 + th.x1) / 2, 1.2, th.z0]],
+      music: [[mu.x1 - 0.5, 1.75, mu.z0 + 0.45], [mu.x0 + 1.0, 0.9, mu.z1 - 1.3]],
+      av: [[r('av').x1 - 0.3, 2.2, r('av').z1 - 0.2], [r('av').x0 + 0.4, 0.9, r('av').z0 + 1.1]],
+      building: [[mx, 30, mz + 9], [mx, 0, mz + 0.5]],
+      outside: [[L.xE + 13, 8.5, L.zS + 13], [mx + 1, 1.5, mz + 1]],
       glass: [[-1.0, 1.65, 3.0], [RW * 0.42, 1.1, PZ]],
       desk: [[RW / 2, 1.8, 1.9], [RW / 2, 1.0, 4.6]],
       cold: [[RW - 0.95, 1.55, -0.12], [plan.rackX / 100 + 0.8, 1.0, PZ]],
@@ -153,7 +183,8 @@ export async function mount(host, ui) {
   function setView(name, instant) {
     const v = Array.isArray(name) ? name : views()[name]; if (!v) return; // a name, or [[camera], [target]] (tests)
     if (mode === 'walk') walkMode(false);
-    if (name === 'above' && !cut) { cut = true; ui.onCut(true); }
+    if ((name === 'above' || name === 'building') && !cut) { cut = true; ui.onCut(true); }
+    if (name === 'outside' && cut) { cut = false; ui.onCut(false); }
     const p0 = camera.position.clone(), t0 = controls.target.clone(), p1 = new THREE.Vector3(...v[0]), t1 = new THREE.Vector3(...v[1]);
     cancelAnimationFrame(anim);
     if (instant) { camera.position.copy(p1); controls.target.copy(t1); controls.update(); render(); return; }
@@ -173,6 +204,7 @@ export async function mount(host, ui) {
     built.ceilings.forEach(m => { m.visible = show; });
     built.slab.forEach(m => { m.visible = !cut && camera.position.y < built.CEIL; });
     built.air.forEach(m => { m.visible = air; });
+    (built.roof || []).forEach(m => { m.visible = !cut; });
   }
 
   async function build() {
@@ -250,14 +282,6 @@ export async function mount(host, ui) {
         const frame = box(0.112, 0.152, 0.012, mat(0xf3f1ec, 0.5), px, py, 4.994);
         const scr = plane(0.09, 0.126, scrM, px, py, 4.9875, 0, Math.PI);
         frame.userData.lightPanel = scr.userData.lightPanel = true; keep.lightPanel = [scr, frame]; }
-      // a short hallway behind it, lit warm
-      { const hx0 = dL - 0.25, hx1 = dR + 0.25, hz0 = 5.12, hz1 = 6.8, hw = hx1 - hx0, hd = hz1 - hz0;
-        const hf = t.clone(); hf.needsUpdate = true; hf.repeat.set(0.5, 0.6);
-        plane(hw, hd, mat(0xffffff, 0.5, 0, { map: hf }), (hx0 + hx1) / 2, 0.001, (hz0 + hz1) / 2, -Math.PI / 2);
-        plane(hd, CEIL, wallOut, hx0, CEIL / 2, (hz0 + hz1) / 2, 0, Math.PI / 2); plane(hd, CEIL, wallOut, hx1, CEIL / 2, (hz0 + hz1) / 2, 0, -Math.PI / 2);
-        plane(hw, CEIL, wallOut, (hx0 + hx1) / 2, CEIL / 2, hz1, 0, Math.PI); plane(hw, hd, mat(0xefece6, 0.95), (hx0 + hx1) / 2, CEIL, (hz0 + hz1) / 2, Math.PI / 2);
-        const hl2 = new THREE.PointLight(0xffd7a3, 1.6, 4, 1.8); hl2.position.set((hx0 + hx1) / 2, CEIL - 0.25, (hz0 + hz1) / 2 + 0.3); sc.add(hl2);
-        keep.hall = { hx0, hx1, hz1 }; }
       keep.slab.push(box(RW, CEIL - FC, 0.12, wallOut, RW / 2, (CEIL + FC) / 2, 0.06));
       keep.slab.push(plane(RW + 6, 5, mat(0x7c8087, 0.9, 0, { side: THREE.DoubleSide }), RW / 2, CEIL, 2.5, Math.PI / 2)); // grey, like the ceiling over the cold aisle
     }
@@ -763,7 +787,10 @@ export async function mount(host, ui) {
     gdoor.add(box(0.025, 0.6, 0.025, mat(0xc9cdd2, 0.2, 1), 0.82, 1.05, 0.035));
     gdoor.add(box(0.025, 0.6, 0.025, mat(0xc9cdd2, 0.2, 1), 0.82, 1.05, -0.035));
     keep.doors.glass = { obj: gdoor, apply: o => { gdoor.position.x = GD + 0.9 * o; }, x0: GD, top: 2.14 };
-    for (const [id, dd] of Object.entries(keep.doors)) { dd.obj.traverse(o => { if (o.isMesh) o.userData.door = id; }); dd.apply(doorEase(doorState[id].o)); }
+    // the rest of the building round the office and the server room: hall, hallway, theater, music room, WC, kitchen,
+    // power room, AC yard, outside walls, roof and solar (room3d-building.js)
+    await buildBuilding({ sc, keep, mat, box, plane, tex, noise, loadModel, plan, CEIL, doorNames: DOOR_NAME });
+    for (const [id, dd] of Object.entries(keep.doors)) { if (!doorState[id]) doorState[id] = { o: 0, want: 0 }; dd.obj.traverse(o => { if (o.isMesh) o.userData.door = id; }); dd.apply(doorEase(doorState[id].o)); }
 
     // what you cannot walk through: segments (a to b, half thickness t) and boxes, each over a height range
     const seg = (ax, az, bx, bz, t, y0, y1, walkOnly) => keep.solids.push({ ax, az, bx, bz, t, y0, y1, walkOnly });
@@ -775,9 +802,8 @@ export async function mount(host, ui) {
     rect(0.145, 0.295, PZ + 0.175, PZ + 0.325, 0, 0.65); // the extinguisher
     keep.extraSolids.forEach(s => keep.solids.push(s));
     seg(-2.9, 0, -2.9, 4.9, 0.05, 0, 3, true); seg(RW + 2.9, 4.9, RW + 2.9, 0, 0.05, 0, 3, true);
-    // the far wall, open only at the office door, and the hallway behind it
+    // the far wall, open only at the office door into the hall
     seg(-2.9, 4.95, -1.55, 4.95, 0.05, 0, 3, true); seg(-0.65, 4.95, RW + 2.9, 4.95, 0.05, 0, 3, true);
-    if (keep.hall) { const { hx0, hx1, hz1 } = keep.hall; seg(hx0, 4.95, hx0, hz1, 0.03, 0, 3, true); seg(hx1, 4.95, hx1, hz1, 0.03, 0, 3, true); seg(hx0, hz1, hx1, hz1, 0.03, 0, 3, true); }
 
     // swap the scene in, freeing the old one
     const old = scene, oldBuilt = built;
@@ -809,11 +835,11 @@ export async function mount(host, ui) {
     if (!built) return null;
     camera.updateMatrixWorld(); ptr.set(ndcX, ndcY); ray.setFromCamera(ptr, camera);
     const meshes = []; Object.values(built.doors).forEach(dd => dd.obj.traverse(o => { if (o.isMesh && (maxDist || !o.userData.pane)) meshes.push(o); })); // looking around: the glass pane does not hide what is behind it
-    const walls = built.fronts;
     const hit = ray.intersectObjects(meshes, false)[0];
     if (!hit || (maxDist && hit.distance > maxDist)) return null;
-    const wall = ray.intersectObjects(walls, false)[0];
-    if (wall && wall.distance < hit.distance) return null;
+    // not through a wall: the first solid thing on the ray must be this door (glass and the open sky do not count)
+    const first = ray.intersectObjects(scene.children, true).find(h => h.object.visible && !(h.object.material && h.object.material.transparent));
+    if (first && first.distance < hit.distance - 0.02 && first.object.userData.door !== hit.object.userData.door) return null;
     return hit.object.userData.door;
   }
   const ndc = ev => { const r = renderer.domElement.getBoundingClientRect(); return [((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1]; };
@@ -885,7 +911,7 @@ export async function mount(host, ui) {
     const cl = v => Math.max(0, Math.min(1, v));
     const inX = cl(Math.min(c.x + 0.15, RW + 0.15 - c.x) / 0.3), inZ = cl((0.15 - c.z) / 0.3) * cl((c.z - BZ + 0.15) / 0.3);
     const inside = inX * inZ * (c.y < CEIL ? 1 : 0), hot = inside * cl((PZ - 0.05 - c.z) / 0.35);
-    const far = Math.min(1, cl((c.y - CEIL) / 4) + (c.z > 0 ? cl((c.z - 1) / 8) : 0));
+    const far = Math.min(1, cl((c.y - CEIL) / 4) + (c.z > 0 ? cl((c.z - 1) / 8) : 0) + cl((-3 - c.x) / 4) + cl((c.x - RW - 3) / 4));
     camera.getWorldDirection(lookF); sound.listen(c, lookF, camera.up);
     sound.update({ out: 1 - inside, cold: inside - hot, hot, glassOpen: doorEase(doorState.glass.o), hotOpen: doorEase(doorState.hot.o), far, ai: typeof AI_ON !== 'undefined' && !!AI_ON });
   }
@@ -917,6 +943,8 @@ export async function mount(host, ui) {
     const g = built.doors.glass, h = built.doors.hot, od = built.doors.office;
     if (g) { const x = g.x0 + 0.9 * doorEase(doorState.glass.o); out.push({ ax: x, az: 0.045, bx: x + 0.9, bz: 0.045, t: 0.03, y0: 0, y1: g.top }); }
     [[h, 'hot'], [od, 'office']].forEach(([d, id]) => { if (!d) return; const a = doorEase(doorState[id].o) * Math.PI / 2, [hx, hz] = d.hinge; out.push({ ax: hx, az: hz, bx: hx + d.len * Math.cos(a), bz: hz - d.len * Math.sin(a), t: 0.03, y0: 0, y1: d.top }); });
+    // the building's doors: closed along a0, they swing by s × 90°
+    Object.entries(built.doors).forEach(([id, d]) => { if (d.a0 === undefined || !doorState[id]) return; const th = d.a0 + d.s * doorEase(doorState[id].o) * Math.PI / 2, [hx, hz] = d.hinge; out.push({ ax: hx, az: hz, bx: hx + d.len * Math.cos(th), bz: hz + d.len * Math.sin(th), t: 0.03, y0: 0, y1: d.top }); });
     return out;
   }
 
@@ -962,7 +990,7 @@ export async function mount(host, ui) {
   // Two ways to move. Look around (the default): the mouse orbits; W, A, S, D fly, Q and E go down and up.
   // Walk: first person at eye height. Click the view to hold the mouse like a game; Esc lets it go. W, A, S, D walk,
   // Shift runs, E or a click opens the door in front of you. Walls, racks, the glass and closed doors stop you.
-  const cv = renderer.domElement; cv.tabIndex = 0; cv.setAttribute('aria-label', '3D view of the server room');
+  const cv = renderer.domElement; cv.tabIndex = 0; cv.setAttribute('aria-label', '3D view of the building: the server room, the office, the hall and the rooms round it');
   const area = () => (ui.walkArea && ui.walkArea()) || host;
   const MOVE = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
   const keys = new Set(); let walkF = 0, last = 0, over = false, fast = false, bob = 0;
@@ -983,7 +1011,7 @@ export async function mount(host, ui) {
   function walkMode(on) {
     if (on && mode !== 'walk') {
       cancelAnimationFrame(anim); controls.enabled = false; mode = 'walk';
-      const c = camera.position, inRoom = c.x > 0 && c.x < plan.p.W / 100 && c.z < 0 && c.z > -plan.D / 100, outside = c.z >= 0 && c.z < 4.8 && c.x > -2.8 && c.x < plan.p.W / 100 + 2.8;
+      const c = camera.position, Lb = bldgLayout(plan.p.W, plan.D), inRoom = c.x > Lb.xW - 10 && c.x < Lb.xE + 10 && c.z > Lb.BZ - 10 && c.z < Lb.zS + 10, outside = false;
       camera.getWorldDirection(fwd);
       if (c.y < 3 && (inRoom || outside)) { yaw = Math.atan2(-fwd.x, -fwd.z); pitch = 0; }
       else { c.set(cm(plan.glassDoorX) + 0.45, EYE, 2.2); yaw = 0; pitch = 0; }
@@ -1061,9 +1089,9 @@ export async function mount(host, ui) {
       if (mv.lengthSq()) mv.normalize().multiplyScalar(sp);
       if (keys.has('KeyE')) mv.y += sp;
       if (keys.has('KeyQ')) mv.y -= sp;
-      const ny = Math.max(0.25, Math.min(12, c.y + mv.y));
+      const ny = Math.max(0.25, Math.min(34, c.y + mv.y));
       const p = { x: c.x, z: c.z }; moveBy(p, mv.x, mv.z, 0.2, ny - 0.1, ny + 0.1, false);
-      p.x = Math.max(-3, Math.min(RW + 3, p.x)); p.z = Math.max(BZ - 3, Math.min(8, p.z));
+      p.x = Math.max(-28, Math.min(RW + 18, p.x)); p.z = Math.max(BZ - 16, Math.min(BZ + 36, p.z));
       mv.set(p.x - c.x, ny - c.y, p.z - c.z);
       camera.position.add(mv); controls.target.add(mv);
       if (tl || tu) {
@@ -1373,12 +1401,14 @@ export async function mount(host, ui) {
     if (built.energyMon) { drawEnergy(built.energyMon.c, s, typeof AI_ON !== 'undefined' && !!AI_ON, econ()); built.energyMon.t.needsUpdate = true; }
   }
   // the electricity figures from the parts list, with the AI switch applied: the tariff, the kWh a month before solar,
-  // and what the solar costs: the roof kit (battery, inverter, panels, mounting) and the field with its battery (F lines)
+  // and what the solar costs: the roof kit (battery, inverter, panels, mounting), the field with its battery (F lines) and
+  // the rest of the building's roof (BR lines on the building's list)
   function econ() {
     const items = typeof bomItems === 'function' ? bomItems() : [], elec = items.filter(i => i.per === 'month' && /electricity/i.test(i.item || ''));
     const tariff = +((elec.find(i => i.ref === 'X1') || elec[0] || {}).unit) || 0.22;
     const kit = items.filter(i => ['P7', 'P8', 'P9', 'P10'].includes(i.ref) || /^F\d+$/.test(i.ref)).reduce((a, i) => a + (+i.qty || 0) * (+i.unit || 0), 0);
-    return { tariff, monthKwh: elec.reduce((a, i) => a + (+i.qty || 0), 0) || 6850, kit: kit || 82940 };
+    const roof = typeof bldgItems === 'function' ? bldgItems().filter(i => /^BR\d+$/.test(i.ref)).reduce((a, i) => a + (+i.qty || 0) * (+i.unit || 0), 0) : 0; // the rest of the roof, on the building's list
+    return { tariff, monthKwh: elec.reduce((a, i) => a + (+i.qty || 0), 0) || 6850, kit: (kit || 82940) + roof };
   }
   // the CCTV: each camera renders the scene into its feed, leaving out the feeds themselves and the floor's reflection
   function cctvTick() {
@@ -1397,6 +1427,7 @@ export async function mount(host, ui) {
   ro.observe(host);
 
   await build();
+  loadState.cb = null; if (ui.onProgress) ui.onProgress(1);
   setView('glass', true);
   simTick(); loadTick();
   return {
@@ -1411,12 +1442,14 @@ export async function mount(host, ui) {
     walk: on => walkMode(on),
     place: (x, z, y) => { if (mode !== 'walk') return; camera.position.set(x, EYE, z); yaw = y || 0; pitch = 0; const p = { x, z }; resolve(p, BODY, 0.1, 1.8, true); camera.position.x = p.x; camera.position.z = p.z; applyLook(); render(); centreTip(); }, // for tests
     walking: () => mode === 'walk',
+    move: (dx, dz) => { const c = camera.position, p = { x: c.x, z: c.z }; moveBy(p, dx, dz, BODY, 0.1, 1.8, true); c.x = p.x; c.z = p.z; render(); return [p.x, p.z]; }, // for tests: walk by (dx, dz) as W would
     door: (id, open) => { if (doorState[id] && !!doorState[id].want !== !!open) toggleDoor(id); },
     doorOpen: id => doorState[id] && doorState[id].o,
     setCut: on => { cut = on; render(); },
     setAir: on => { air = on; render(); },
     camera: () => ({ pos: camera.position.toArray(), target: controls.target.toArray(), mode }),
     snapshot: () => { renderer.render(scene, camera); return renderer.domElement.toDataURL('image/png'); },
+    stats: () => { const t0 = performance.now(); renderer.render(scene, camera); const ms = performance.now() - t0, i = renderer.info; return { calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, ms: Math.round(ms) }; }, // for tests
     render,
   };
 }

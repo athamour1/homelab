@@ -4,8 +4,9 @@
 
 | Figure | Value | Detail |
 | --- | --- | --- |
-| One-time (estimate) | € 1,573,953 |  |
+| Datacenter, one-time (estimate) | € 1,573,953 |  |
 | Recurring per month (estimate) | € 5,181 / mo |  |
+| Building and its rooms (estimate) | € 744,806 | The building in the field, the hall, theater, music room, kitchen and the roof solar. Not in the datacenter total |
 | RAM, racks 1 and 2 | 11.2 TB | Production 2.5 TB (2 TB with one node down), test cluster 1.25 TB, GPU servers 6 TB, everything else 1.4 TB |
 | GPU memory (VRAM) | 4.66 TB | 16 × B300 with 288 GB HBM3e (4.6 TB), plus 2 × RTX PRO 4000 with 24 GB in the media node |
 | Ceph usable (3× replica) | ~51 TB | 153.6 TB raw SSD. Fill to about 35 TB so Ceph can heal after losing a host |
@@ -16,9 +17,9 @@
 The top row has seven sections; the row under it holds the pages of the open section.
 
 - **Overview**: this page, and **Projects**: every setup in the plan as its own project in build order, plus extreme, stupid and «για μαλάκες» ideas that reuse the hardware, with effort, stupidity and extra cost.
-- **Hardware**: the **Racks**, rack 1 (production), rack 2 (test cluster, two HGX B300 GPU servers, a media node, 1 PB storage) and rack 3 (retro telco lab). Click a device for its specs, switch to Photos for real front photos to scale, or press Side by side to see all three racks in a row as they stand in the room. The **Bill of materials** has every part with a price check and a shop link; quantities and prices are editable, totals update, and it copies as CSV.
+- **Hardware**: the **Racks**, rack 1 (production), rack 2 (test cluster, two HGX B300 GPU servers, a media node, 1 PB storage) and rack 3 (retro telco lab). Click a device for its specs, switch to Photos for real front photos to scale, or press Side by side to see all three racks in a row as they stand in the room. The **Datacenter BoM** has every part with a price check and a shop link; quantities and prices are editable, totals update, and it copies as CSV. The **Building BoM** works the same way for the building in the field: the shell, the hall, home theater, music room, kitchen and the roof solar.
 - **Network**: **Logical**, the connections and tunnels plus the family, guest, IoT and CCTV networks with their SSIDs and rules. **Physical**, the planes, switches and the cable schedule. **IPs and ports**, every VLAN, every machine’s IP addresses and which switch port each cable lands on, searchable. **Remote sites**, Hetzner ingress, NetBird to family and friends, and the backups.
-- **Power and room**: **Power**, three-phase supply, inverter, batteries and solar, two UPS, the generator and calculators for runtime, solar, cooling and phase load. **Room**, the glass server room to scale with the ducted air conditioning; drag the units, racks and doors and the checks follow.
+- **Power and room**: **Power**, three-phase supply, inverter, batteries and solar, two UPS, the generator and calculators for runtime, solar, cooling and phase load. **Room**, the glass server room to scale with the ducted air conditioning; drag the units, racks and doors and the checks follow. **Building**, the floor plan of the work-and-play building round it. **3D view**, a walk through the whole building.
 - **Software**: **Services**, the software stack from Ceph and Proxmox to Talos, the platform services, sign-in, every app with where it runs, the GPU servers and the bulk storage. **Kubernetes**, all clusters node by node. **Encryption**, certificates and how every link is encrypted. **SIEM**, Security Onion with its log sources, mirror ports and sizing.
 - **Labs**: the **Retro lab**, rack 3 as your own phone company and ISP with the Arm and RISC-V corner, and the **Side quests**: weather, seismograph, ham shack, satellites and mesh radio, GNSS time, the observatory and the drone.
 - **Pitch**: the whole plan as slides to present it, with speaker notes, spending in phases and the open decisions, then an appendix with one slide per cluster or machine group, from Proxmox and Ceph to the network and its failover, sign-in, backups, power and cooling, the labs and the side quests, and at the end every side quest on its own slide, easiest first, climbing to the extreme, stupid and «για μαλάκες» ideas. The numbers come from the other pages, so they follow the AI switch and the BoM. Press Present, or F, for full screen.

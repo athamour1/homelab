@@ -5,8 +5,8 @@ const POWER = {
   labelOff: 'Power chain without the AI setup: grid, solar field and big battery, roof solar, generator, hybrid inverter, battery, bypass, two UPS, PDUs',
   nodes: [
     { id: 'grid', x: 20, y: 150, w: 200, h: 100, title: 'Utility supply', sub: '3-phase 400 V, main board with surge protection and the zero-export meter', color: 'ac' },
-    { id: 'fld', x: 20, y: 20, w: 170, h: 80, title: 'Solar field and battery', sub: '74.4 kWp and 215 kWh. Runs the site in a power cut', color: 'pv' },
-    { id: 'pv', x: 20, y: 600, w: 200, h: 80, title: 'Solar PV 13.5 kWp', sub: '30× 450 W, self-consumption only', color: 'pv' },
+    { id: 'fld', x: 20, y: 20, w: 170, h: 80, title: 'Solar field and battery', sub: '74.4 kWp field, 36 kWp roof array, 215 kWh. Runs the site in a power cut', color: 'pv' },
+    { id: 'pv', x: 20, y: 600, w: 200, h: 80, title: 'Solar PV 13.5 kWp', sub: '30× 450 W on the building’s roof, self-consumption only', color: 'pv' },
     { id: 'gen', x: 20, y: 380, w: 200, h: 80, title: 'Diesel generator 15 kVA', sub: 'Last resort. Started by the inverter, about 4 kW per phase', color: 'gen' },
     { id: 'hyb', x: 350, y: 360, w: 220, h: 110, title: 'Hybrid inverter 12 kW', sub: '3-phase, 48 V battery, generator port, 2 MPPT. Up to 6 kW on one phase', color: 'pv' },
     { id: 'bat', x: 350, y: 600, w: 220, h: 80, title: 'LiFePO4 10 kWh, 48 V', sub: 'On the inverter, not the UPS', color: 'bat' },
@@ -49,7 +49,7 @@ const POWER = {
 
 // The solar field on the land 50–200 m from the house, and the big battery: both on the main board, zero export
 const FIELD = {
-  key: 'field-v3', w: 1300, h: 530, label: 'Solar field and big battery: field inverters and the battery on the main board, with zero export at the supply',
+  key: 'field-v4', w: 1300, h: 540, label: 'Solar field, roof array and big battery: the field inverters, the roof inverter and the battery on the main board, with zero export at the supply',
   nodes: [
     { id: 'fpv', x: 20, y: 40, w: 240, h: 90, title: 'Solar field 74.4 kWp', sub: '120 × 620 W bifacial, east–west at about 10°, on the 500 m² field', color: 'pv' },
     { id: 'finv', x: 370, y: 40, w: 240, h: 90, title: 'Field inverters 2 × 30 kW', sub: 'Three-phase string inverters on the field, 2 MPPT each', color: 'pv' },
@@ -58,6 +58,8 @@ const FIELD = {
     { id: 'zexp', x: 370, y: 250, w: 240, h: 100, title: 'Meter and transfer switch', sub: 'Holds export at zero, and opens the grid side in a power cut', color: 'signal' },
     { id: 'main', x: 720, y: 250, w: 240, h: 100, title: 'Main board', sub: '3-phase 400 V, breakers for the field cable and the battery', color: 'ac' },
     { id: 'site', x: 1070, y: 250, w: 210, h: 100, title: 'Everything on site', sub: 'Hybrid inverter and the UPS chain, rack 3, cooling and the GPU circuits', off: { sub: 'Hybrid inverter and the UPS chain, rack 3, cooling' }, color: 'rack' },
+    { id: 'rpv', x: 20, y: 420, w: 240, h: 90, title: 'Roof array 36 kWp', sub: '58 × 620 W on the building’s roof, east–west tents at 10°', color: 'pv' },
+    { id: 'rinv', x: 370, y: 420, w: 240, h: 90, title: 'Roof inverter 25 kW', sub: 'Three-phase string inverter in the power room', color: 'pv' },
     { id: 'bess', x: 720, y: 420, w: 240, h: 90, title: 'Battery 215 kWh', sub: 'LFP outdoor cabinet with its own 100–125 kW inverter. Forms the site’s grid in a power cut', color: 'bat' },
   ],
   edges: [
@@ -68,6 +70,8 @@ const FIELD = {
     { a: 'zexp', b: 'main', plane: 'ac', label: '400 V', both: false },
     { a: 'main', b: 'site', plane: 'ac', label: 'all loads', both: false },
     { a: 'main', b: 'bess', plane: 'ac', label: 'charge and discharge' },
+    { a: 'rpv', b: 'rinv', plane: 'pv', label: 'DC strings', both: false },
+    { a: 'rinv', b: 'main', plane: 'ac', label: '400 V', both: false },
   ],
 };
 
@@ -114,40 +118,42 @@ function initPower() {
       AI_ON && ['changed', 'Ducted cooling for the whole room.', 'Rack 2 alone makes up to 34 kW of heat. A drywall partition at the rack fronts splits the room into a cold side in front and a hot side behind, so no hot air reaches the fronts. Six 14 kW ducted units above the hot side, five plus a spare, take the hot air and blow it back cold into the cold side. See the Room page.'],
       !AI_ON && ['ok', 'Your grid connection.', 'At full load the whole site draws about 16 kW: about 12 kW of IT plus 4 kW of cooling. A 25 kVA three-phase connection (ΔΕΔΔΗΕ No 2) covers it with room to spare.'],
       AI_ON && ['check', 'Your grid connection.', 'At full load the whole site draws about 56 kW: about 41 kW of IT, most of it the two B300 servers, plus about 15 kW of cooling. ΔΕΔΔΗΕ’s three-phase No 4 connection is 55 kVA, which is too small, so ask for No 5 (85 kVA) before buying the GPU servers. Above 55 kW the meter needs current transformers.'],
-      !AI_ON && ['changed', 'Solar share.', 'The 13.5 kWp roof array alone covers about a seventh of the year’s electricity. With the solar field and its 215 kWh battery (below) it is about nine tenths.'],
-      AI_ON && ['changed', 'Solar share.', 'The 13.5 kWp roof array alone covers about 5 % of the new load. With the solar field and its 215 kWh battery (below) it is a little over two fifths.'],
+      !AI_ON && ['changed', 'Solar share.', 'The 13.5 kWp roof array alone covers about a seventh of the year’s electricity. With the solar field and its 215 kWh battery (below) it is about nine tenths, and with the building’s roof array 98 %.'],
+      AI_ON && ['changed', 'Solar share.', 'The 13.5 kWp roof array alone covers about 5 % of the new load. With the solar field and its 215 kWh battery (below) it is a little over two fifths, and with the building’s roof array 56 %.'],
       ['check', 'Rack 1 is near the UPS limit.', 'At peak with one feed lost, one UPS carries about 5.1 kW against its 5.3 kW rating. If rack 1 grows, move to 8 kVA UPS units.'],
       ['check', 'Inverter datasheet.', 'Confirm the per-phase limit and the switchover time on the model you buy before ordering.'],
     ])}
 
-    <h2>Solar field and big battery</h2>
-    <p class="note">A 500 m² field on the same land, 50–200 m from the house: 74.4 kWp of panels in east–west rows, two 30 kW inverters on the field, and a 215 kWh battery by the house. Both connect to the main board, so they serve every load${ai(', the GPU servers included', '')}. Nothing is exported: a meter at the supply holds the flow to the grid at zero. In a power cut the battery runs the whole site.</p>
+    <h2>Solar field, roof array and big battery</h2>
+    <p class="note">A 500 m² field on the same land, 50–200 m from the house: 74.4 kWp of panels in east–west rows, two 30 kW inverters on the field, and a 215 kWh battery by the house. The rest of the building’s roof adds 36 kWp of the same panels on a 25 kW inverter in the power room (the <a class="lnk" href="#bldg">Building</a> page). Both connect to the main board, so they serve every load${ai(', the GPU servers included', '')}. Nothing is exported: a meter at the supply holds the flow to the grid at zero. In a power cut the battery runs the whole site.</p>
     <div id="field-diagram"></div>
     <div class="tools"><button type="button" id="field-reset">Reset layout</button></div>
     ${legendHTML([['AC', COL.ac], ['Solar DC', COL.pv]])}
     <ol class="flow">
-      <li><b>Day.</b> The field inverters feed the main board through the cable from the field. The site uses that power first.</li>
+      <li><b>Day.</b> The field inverters feed the main board through the cable from the field, and the roof inverter from the power room. The site uses that power first.</li>
       <li><b>Surplus.</b> What the site does not use charges the 215 kWh battery, up to its inverter’s power.</li>
-      <li><b>Battery full.</b> The zero-export meter throttles the field inverters, so nothing goes out to the grid.</li>
+      <li><b>Battery full.</b> The zero-export meter throttles the field and roof inverters, so nothing goes out to the grid.</li>
       <li><b>Evening and night.</b> The battery feeds the main board down to 20 %, then the grid takes over. ${ai('With the GPU servers on, the site draws about 29 kW, so a full battery lasts about 6 hours.', 'Without the GPU servers the site draws about 9 kW, so from March to October a full battery carries the whole night.')}</li>
       <li><b>Power cut.</b> The transfer switch opens the grid side and the battery forms the site’s own grid in under 20 ms. The field inverters keep running in it and recharge the battery by day; when it is full, its inverter raises the frequency a little and the field inverters throttle back, as every EU grid inverter must. ${ai('The GPU servers shut down first. ', '')}With about 9 kW on site, a full battery lasts about 21 hours without sun, and even at its 20 % floor it gives over 3 hours. In summer the field refills it every day; in December it covers about half of each day. If it runs out, the hybrid inverter, its 10 kWh battery and the generator keep rack 1 and air conditioner 1 running.</li>
     </ol>
-    <h3>A year with the field</h3>
+    <h3>A year with the field and the roof</h3>
     <div class="scroll"><table class="stack">
       <thead><tr><th>Setup</th><th>From the grid</th><th>Solar share</th><th>Unused solar</th></tr></thead>
       <tbody>${ai(`
         <tr><td>Roof only (now)</td><td>243,000 kWh</td><td>5 %</td><td>6,000 kWh</td></tr>
         <tr><td>Roof and field</td><td>162,000 kWh</td><td>37 %</td><td>25,000 kWh</td></tr>
-        <tr><td>Roof, field and battery</td><td>145,000 kWh</td><td>43 %</td><td>6,000 kWh, all of it the roof’s</td></tr>`, `
+        <tr><td>Roof, field and battery</td><td>145,000 kWh</td><td>43 %</td><td>6,000 kWh, all of it the roof’s</td></tr>
+        <tr><td>All of it, with the building’s roof array</td><td>112,000 kWh</td><td>56 %</td><td>19,000 kWh</td></tr>`, `
         <tr><td>Roof only (now)</td><td>71,000 kWh</td><td>14 %</td><td>6,000 kWh</td></tr>
         <tr><td>Roof and field</td><td>45,000 kWh</td><td>46 %</td><td>80,000 kWh</td></tr>
-        <tr><td>Roof, field and battery</td><td>7,000 kWh, almost all November to February</td><td>91 %</td><td>39,000 kWh</td></tr>`)}
+        <tr><td>Roof, field and battery</td><td>7,000 kWh, almost all November to February</td><td>91 %</td><td>39,000 kWh</td></tr>
+        <tr><td>All of it, with the building’s roof array</td><td>1,300 kWh, in winter</td><td>98 %</td><td>81,000 kWh</td></tr>`)}
       </tbody>
     </table></div>
-    <p class="note">${ai('The site uses about 255,000 kWh a year. The field and battery save about €21,700 a year at €0.22 per kWh, so the €74,700 for both pays back in about three and a half years. The battery alone saves about €3,800 a year: with this load, the field’s power is mostly used as it comes.', 'The site uses about 82,000 kWh a year. The field and battery save about €14,000 a year at €0.22 per kWh, so the €74,700 for both pays back in a little over five years. The battery alone saves about €8,200 a year: without it, most of a summer day’s field power would go unused.')} The transfer switch (P18) buys backup, not savings, so it is not in these figures. An hour-by-hour model of a year: the field at about 1,350 kWh per kWp, a steady load, the battery kept above 20 %. Check the yield for your field with the EU PVGIS tool.</p>
+    <p class="note">${ai('The site uses about 255,000 kWh a year. The field and battery save about €21,700 a year at €0.22 per kWh, so the €74,700 for both pays back in about three and a half years. The battery alone saves about €3,800 a year: with this load, the field’s power is mostly used as it comes.', 'The site uses about 82,000 kWh a year. The field and battery save about €14,000 a year at €0.22 per kWh, so the €74,700 for both pays back in a little over five years. The battery alone saves about €8,200 a year: without it, most of a summer day’s field power would go unused.')} ${ai('The roof array saves about €7,200 a year more, so its €15,900 (on the Building BoM) pays back in a little over two years.', 'The roof array saves only about €1,300 a year more on this load, about twelve years for its €15,900 (on the Building BoM); its real job is the building’s own use, the cooling, kitchen and theater, which this model leaves out.')} The transfer switch (P18) buys backup, not savings, so it is not in these figures. An hour-by-hour model of a year: the field at about 1,350 kWh per kWp, a steady load, the battery kept above 20 %. Check the yield for your field with the EU PVGIS tool.</p>
     ${checksHTML('Field check', [
       ['changed', 'East–west, not south.', 'East–west rows sit back to back with only walkways between them, so 500 m² takes 120 panels, 74.4 kWp. South-facing rows need gaps so they do not shade each other in winter, which leaves room for about 42 kWp. East–west yields less per panel but more from the land, and spreads the output over the day.'],
-      ['check', 'Contracted power.', `The 2026 rules size self-consumption inverters against the supply’s contracted power, and cap self-consumption at 100 kW per connection for businesses and farms. ${ai('The 85 kVA supply holds the 60 kW of field inverters; set the battery inverter to the limit HEDNO gives.', 'With the AI setup off the supply is 25 kVA, too small for 60 kW of field inverters: ask HEDNO for No 5 (85 kVA) with the application.')} Check the limits for a home connection with the installer.`],
+      ['check', 'Contracted power.', `The 2026 rules size self-consumption inverters against the supply’s contracted power, and cap self-consumption at 100 kW per connection for businesses and farms. ${ai('The 85 kVA supply holds the 60 kW of field inverters. With the roof’s 25 kW and the hybrid’s 12 kW the solar inverters come to 97 kW: under the 100 kW cap, but above 85 kVA. Ask HEDNO whether zero export lets them exceed the contracted power, or cap the roof inverter in its settings; set the battery inverter to the limit HEDNO gives.', 'With the AI setup off the supply is 25 kVA, too small for 60 kW of field inverters, let alone the roof’s 25 kW: ask HEDNO for No 5 (85 kVA) with the application, and whether zero export lets the 97 kW of solar inverters exceed it.')} Check the limits for a home connection with the installer.`],
       ['check', 'Island mode in the application.', 'The transfer switch must open the grid side before the battery forms its own grid, so nothing reaches the grid lines while HEDNO works on them. Name it in the application, use field inverters the battery maker lists for island mode, and test a power cut at commissioning.'],
       ['check', 'Zero export is enforced.', 'HEDNO can disconnect a zero feed-in installation that exports. The meter at the supply must throttle the field and the battery fast enough; ask for it to be tested at commissioning.'],
       ['check', 'The land.', 'If the field is farmland, check the land-use rules for solar on it, and whether the ground mounting needs a small-works permit.'],

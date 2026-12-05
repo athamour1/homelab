@@ -43,8 +43,9 @@
   <p class="aibanner" data-ai="off">The AI setup is off. The GPU servers and everything that exists only for them (their power circuits, the extra cooling, cables, electricity and local AI apps) are left out of every page and total.</p>
   <section id="overview" class="view" hidden>
     <div class="cards">
-      <div class="card"><div class="k">One-time (estimate)</div><div class="v" id="ov-once">–</div></div>
+      <div class="card"><div class="k">Datacenter, one-time (estimate)</div><div class="v" id="ov-once">–</div></div>
       <div class="card"><div class="k">Recurring per month (estimate)</div><div class="v" id="ov-month">–</div></div>
+      <div class="card"><div class="k">Building and its rooms (estimate)</div><div class="v" id="ov-bldg">–</div><div class="s">The building in the field, the hall, theater, music room, kitchen and the roof solar. Not in the datacenter total</div></div>
       <div class="card"><div class="k">RAM, racks 1 and 2</div><div class="v"><span data-ai="on">11.2 TB</span><span data-ai="off">5.2 TB</span></div><div class="s">Production 2.5 TB (2 TB with one node down), test cluster 1.25 TB<span data-ai="on">, GPU servers 6 TB</span>, everything else 1.4 TB</div></div>
       <div class="card"><div class="k">GPU memory (VRAM)</div><div class="v"><span data-ai="on">4.66 TB</span><span data-ai="off">48 GB</span></div><div class="s"><span data-ai="on">16 × B300 with 288 GB HBM3e (4.6 TB), plus 2 × RTX PRO 4000 with 24 GB in the media node</span><span data-ai="off">2 × RTX PRO 4000 with 24 GB in the media node. The GPU servers are off</span></div></div>
       <div class="card"><div class="k">Ceph usable (3× replica)</div><div class="v">~51 TB</div><div class="s">153.6 TB raw SSD. Fill to about 35 TB so Ceph can heal after losing a host</div></div>
@@ -55,9 +56,9 @@
       <p class="note">The top row has seven sections; the row under it holds the pages of the open section.</p>
       <ul>
         <li><b>Overview</b>: this page, and <b>Projects</b>: every setup in the plan as its own project in build order, plus extreme, stupid and «για μαλάκες» ideas that reuse the hardware, with effort, stupidity and extra cost.</li>
-        <li><b>Hardware</b>: the <b>Racks</b>, rack 1 (production), rack 2 (test cluster, <span data-ai="on">two HGX B300 GPU servers, </span>a media node, 1 PB storage) and rack 3 (retro telco lab). Click a device for its specs, switch to Photos for real front photos to scale, or press Side by side to see all three racks in a row as they stand in the room. The <b>Bill of materials</b> has every part with a price check and a shop link; quantities and prices are editable, totals update, and it copies as CSV.</li>
+        <li><b>Hardware</b>: the <b>Racks</b>, rack 1 (production), rack 2 (test cluster, <span data-ai="on">two HGX B300 GPU servers, </span>a media node, 1 PB storage) and rack 3 (retro telco lab). Click a device for its specs, switch to Photos for real front photos to scale, or press Side by side to see all three racks in a row as they stand in the room. The <b>Datacenter BoM</b> has every part with a price check and a shop link; quantities and prices are editable, totals update, and it copies as CSV. The <b>Building BoM</b> works the same way for the building in the field: the shell, the hall, home theater, music room, kitchen and the roof solar.</li>
         <li><b>Network</b>: <b>Logical</b>, the connections and tunnels plus the family, guest, IoT and CCTV networks with their SSIDs and rules. <b>Physical</b>, the planes, switches and the cable schedule. <b>IPs and ports</b>, every VLAN, every machine’s IP addresses and which switch port each cable lands on, searchable. <b>Remote sites</b>, Hetzner ingress, NetBird to family and friends, and the backups.</li>
-        <li><b>Power and room</b>: <b>Power</b>, three-phase supply, inverter, batteries and solar, two UPS, the generator and calculators for runtime, solar, cooling and phase load. <b>Room</b>, the glass server room to scale with the ducted air conditioning; drag the units, racks and doors and the checks follow.</li>
+        <li><b>Power and room</b>: <b>Power</b>, three-phase supply, inverter, batteries and solar, two UPS, the generator and calculators for runtime, solar, cooling and phase load. <b>Room</b>, the glass server room to scale with the ducted air conditioning; drag the units, racks and doors and the checks follow. <b>Building</b>, the floor plan of the work-and-play building round it. <b>3D view</b>, a walk through the whole building.</li>
         <li><b>Software</b>: <b>Services</b>, the software stack from Ceph and Proxmox to Talos, the platform services, sign-in, every app with where it runs<span data-ai="on">, the GPU servers</span> and the bulk storage. <b>Kubernetes</b>, all clusters node by node. <b>Encryption</b>, certificates and how every link is encrypted. <b>SIEM</b>, Security Onion with its log sources, mirror ports and sizing.</li>
         <li><b>Labs</b>: the <b>Retro lab</b>, rack 3 as your own phone company and ISP with the Arm and RISC-V corner, and the <b>Side quests</b>: weather, seismograph, ham shack, satellites and mesh radio, GNSS time, the observatory and the drone.</li>
         <li><b>Pitch</b>: the whole plan as slides to present it, with speaker notes, spending in phases and the open decisions, then an appendix with one slide per cluster or machine group, from Proxmox and Ceph to the network and its failover, sign-in, backups, power and cooling, the labs and the side quests, and at the end every side quest on its own slide, easiest first, climbing to the extreme, stupid and «για μαλάκες» ideas. The numbers come from the other pages, so they follow the AI switch and the BoM. Press Present, or F, for full screen.</li>
@@ -92,6 +93,7 @@
   </section>
 
   <section id="bom" class="view" hidden></section>
+  <section id="bldgbom" class="view" hidden></section>
   <section id="rack" class="view" hidden></section>
   <section id="net" class="view" hidden></section>
   <section id="phys" class="view" hidden></section>
@@ -99,6 +101,7 @@
   <section id="sites" class="view" hidden></section>
   <section id="power" class="view" hidden></section>
   <section id="room" class="view" hidden></section>
+  <section id="bldg" class="view" hidden></section>
   <section id="room3d" class="view" hidden></section>
   <section id="specs" class="view" hidden></section>
   <section id="k8s" class="view" hidden></section>
@@ -121,6 +124,7 @@
 <script src="ipam.js"></script>
 <script src="power.js"></script>
 <script src="room.js"></script>
+<script src="building.js"></script>
 <script src="room3d.js"></script>
 <script src="specs.js"></script>
 <script src="k8s.js"></script>

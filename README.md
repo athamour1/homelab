@@ -6,6 +6,7 @@ A full plan and build guide for a home datacenter: three racks, a 5-node Proxmox
 | --- | --- | --- |
 | One-time cost (prices checked December 2026) | € 1,573,953 | € 438,113 |
 | Recurring per month (estimate) | € 5,181 | € 2,014 |
+| The building in the field and its rooms, one-time (separate list) | € 744,806 | € 727,031 |
 | RAM, racks 1 and 2 | 11.2 TB | 5.2 TB |
 | GPU memory | 4.66 TB | 48 GB |
 | Ceph usable (3× replica) | ~51 TB | ~51 TB |
@@ -17,7 +18,7 @@ A full plan and build guide for a home datacenter: three racks, a 5-node Proxmox
 
 ![The three racks drawn to scale with real front photos: rack 1 production, rack 2 GPU, storage and test, rack 3 retro lab](docs/img/racks-photos.jpg)
 
-Rack 1 (production), rack 2 (GPU, storage, test) and rack 3 (retro lab), drawn to scale with real front photos. This is the **Photos** view of the Rack page in the [interactive plan](site/README.md); [Racks](docs/plan/rack.md) lists every device by position. Photo sources are in [`site/img/racks/CREDITS.md`](site/img/racks/CREDITS.md). The 3D view's models (office chair, floor speakers, PC case, keyboard, mouse) and the music from its speakers are credited in [`site/models/CREDITS.txt`](site/models/CREDITS.txt); the PC case and the mouse are licensed for non-commercial use only.
+Rack 1 (production), rack 2 (GPU, storage, test) and rack 3 (retro lab), drawn to scale with real front photos. This is the **Photos** view of the Rack page in the [interactive plan](site/README.md); [Racks](docs/plan/rack.md) lists every device by position. Photo sources are in [`site/img/racks/CREDITS.md`](site/img/racks/CREDITS.md). The 3D view's models (the office, the building's furniture, speakers and consoles) and the music from its speakers are credited in [`site/models/CREDITS.txt`](site/models/CREDITS.txt); the PC case, the mouse, the music room's desk and its screens are licensed for non-commercial use only.
 
 ## What is in this repo
 

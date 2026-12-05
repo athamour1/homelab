@@ -33,3 +33,113 @@ mouse.json (+ mouse-basecolor.jpg)
   by danish_blends (https://sketchfab.com/danish_blends) licensed under CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)
   Non-commercial use only. Changes: simplified to about an eighth of its triangles and quantized with gltfpack.
   The 3D view scales it to 12.9 cm long, the size of an MX Master 4.
+
+pool-table.json
+  This work is based on "Pool Table" (https://sketchfab.com/3d-models/pool-table-4dcb0e9d6802443fb4f8ea8ff79c2dc4)
+  by Pieter Ferreira (https://sketchfab.com/Badboy17Aiden) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Changes: the legs shortened to bring the rails to about 78 cm (the body and balls keep their shape), the floating cue
+  removed, quantized with gltfpack, textures scaled down to 512 px. The 3D view scales it evenly to an 8 ft table.
+
+corner-sofa.json
+  This work is based on "Sofa 48" (https://sketchfab.com/3d-models/sofa-48-fcf3d141539245969e78026f2d70d6f3)
+  by Augusto.Angulo (https://sketchfab.com/Augusto.Angulo) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Changes: unpacked from the .glb, simplified to about 6 % of its triangles with gltfpack (positions kept as floats),
+  texture scaled down to 1024 px. The 3D view places it in the hall facing the TV.
+
+piano.json
+  This work is based on "Dusty old piano" (https://sketchfab.com/3d-models/dusty-old-piano-abdb095ac525489a92236227f72631c4)
+  by Fredrik (https://sketchfab.com/kird3rf) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Changes: simplified to about 30 % of its triangles with gltfpack, textures scaled down to 512 px.
+
+acoustic-foam.json
+  This work is based on "Vicoustic acoustic Foam" (https://sketchfab.com/3d-models/vicoustic-acoustic-foam-af13c72f66514d9aaa07a0c0974d63b3)
+  by Surub (https://sketchfab.com/Surub) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Changes: quantized with gltfpack. The 3D view scales it to 60 cm tiles and repeats it on the music room walls.
+
+oak-table.json
+  This work is based on "Oak dinner table" (https://sketchfab.com/3d-models/oak-dinner-table-5b8c378e63f04df7b344298e638562f5)
+  by kursive (https://sketchfab.com/kursive) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Changes: quantized with gltfpack, textures scaled down to 512 px. The 3D view stretches it to a 2.4 m games table.
+
+wc.json
+  This work is based on "WC Lowpoly" (https://sketchfab.com/3d-models/wc-lowpoly-5e87752d56cd45bebaeac48ba934aaa4)
+  by sskjellestad (https://sketchfab.com/sskjellestad) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Changes: unpacked from the .glb, quantized with gltfpack, textures scaled down to 256 px.
+
+washbasin.json
+  This work is based on "LAVABO WC 04" (https://sketchfab.com/3d-models/lavabo-wc-04-fe86f71fab284dceb778d8a85268a461)
+  by kimlong070809 (https://sketchfab.com/kimlong070809) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Changes: simplified to about 5 % of its triangles with gltfpack, textures scaled down to 512 px.
+
+kitchen.json
+  This work is based on "Kitchen" (https://sketchfab.com/3d-models/kitchen-cb9adc6839ba42b09cbc34aa89410e43)
+  by 3DDomino (https://sketchfab.com/3DDomino) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Changes: simplified to about 6 % of its triangles with gltfpack, texture scaled down to 512 px. The 3D view scales it from millimetres to metres.
+
+leather-sofa.json
+  This work is based on "Leather Black Sofa" (https://sketchfab.com/3d-models/leather-black-sofa-312d1d36a2624d0594d282828f562d9e)
+  by DimitraPe (https://sketchfab.com/dimipe) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Changes: the floor and the cushions left out, quantized with gltfpack, textures scaled down to 1024 px. Two of them in the theater.
+
+shelves.json
+  This work is based on "Square shelves single" (https://sketchfab.com/3d-models/square-shelves-single-650d03e7e33c4de09c577f573c8cca86)
+  by Sousinho (https://sketchfab.com/sousinho) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Changes: quantized with gltfpack, textures scaled down to 1024 px. The drawn books on its shelves are not part of it.
+
+monitor.json
+  This work is based on "Near Future Computer Monitor" (https://sketchfab.com/3d-models/near-future-computer-monitor-87efc29297c944c6b2dac7b30b4e2084)
+  by Pricey1600 (https://sketchfab.com/Pricey1600) licensed under CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)
+  Non-commercial use only. Changes: unpacked from the .glb, quantized with gltfpack. The picture on its screen is drawn by the 3D view.
+
+ps5.json
+  This work is based on "Ps5 & Gta VI -" (https://sketchfab.com/3d-models/ps5-gta-vi-67f69f32bfeb4c45935683bf09bd12a9)
+  by Roberto Domínguez (https://sketchfab.com/vmmaniac) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Changes: simplified to about 5 % of its triangles with gltfpack, textures scaled down to 512 px. On the TV console in the hall.
+
+steam-machine.json
+  This work is based on "Steam Machine + Controller" (https://sketchfab.com/3d-models/steam-machine-controller-c1fcf77d71984c11818a5e2412816705)
+  by dark_igorek (https://sketchfab.com/dark_igorek) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Changes: unpacked from the .glb, simplified to about 3 % of its triangles with gltfpack, textures scaled down to 512 px.
+
+mac-studio.json
+  This work is based on "Mac Studio" (https://sketchfab.com/3d-models/mac-studio-8ada33e4b51649b9a996e9e630caeb6e)
+  by Ibrahim.Bhl (https://sketchfab.com/Ibrahim.Bhl) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Changes: unpacked from the .glb, simplified to about 4 % of its triangles with gltfpack, textures scaled down to 512 px.
+
+corner-desk.json
+  This work is based on "Office desk" (https://sketchfab.com/3d-models/office-desk-f63cfecaf29244a286a39c7180aa1329)
+  by Jinhong Jeong (https://sketchfab.com/JinhongJeong) licensed under CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)
+  Changes: unpacked from the .glb, quantized with gltfpack, textures scaled down to 512 px. Non-commercial use only.
+
+denon.json
+  This work is based on "Denon AVR-X3400H" (https://sketchfab.com/3d-models/denon-avr-x3400h-93c8fd6ec4794bc39dff457cd2a4268b)
+  by Polysprite (https://sketchfab.com/polysprite) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Changes: simplified to about 15 % of its triangles with gltfpack, textures scaled down to 512 px. On a shelf in the AV rack.
+
+yamaha-ns6490.json
+  This work is based on "Yamaha NS-6490 Speaker" (https://sketchfab.com/3d-models/yamaha-ns-6490-speaker-13aaf4c3c9a14e10945f554ebd3f416a)
+  by Ivan_WSK (https://sketchfab.com/ivan-wsk) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Changes: unpacked from the .glb, one speaker of the pair kept (the 3D view places two), simplified with gltfpack, textures scaled down to 512 px.
+
+headphones.json
+  This work is based on "Headphone with stand" (https://sketchfab.com/3d-models/headphone-with-stand-4ffedc9bffad4a549f6e0a46b0f92b05)
+  by Halil Kantarci (https://sketchfab.com/halilkantarci) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Changes: unpacked from the .glb, simplified to about 10 % of its triangles with gltfpack, textures scaled down to 512 px.
+
+ac-outdoor.json
+  This work is based on "A14_air_conditioners" (https://sketchfab.com/3d-models/a14-air-conditioners-4195a384e97447519d2af48dc116a8b1)
+  by PVE-visp (https://sketchfab.com/PVE-visp) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Changes: unpacked from the .glb, simplified to about 15 % of its triangles with gltfpack, textures scaled down to 512 px. Repeated for each outdoor unit.
+
+spk-tower.json, spk-center.json, spk-shelf.json, spk-small.json
+  This work is based on "Part 1 - Optimized Speakers Pack" (https://sketchfab.com/3d-models/part-1-optimized-speakers-pack-1e0403a0e5044a0395e4b4fa9325a872)
+  by Daneiix (https://sketchfab.com/DaneiixSkibidi) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Changes: unpacked from the .glb and split into its four speakers, quantized with gltfpack, textures scaled down to 512 px.
+
+subwoofer.json
+  This work is based on "Sub Ported Speaker" (https://sketchfab.com/3d-models/sub-ported-speaker-896e1cb66ca042a8b3504792c9008a29)
+  by Skibidi maker (https://sketchfab.com/whutdaheckisgoingononyouon) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Changes: unpacked from the .glb, simplified to about 6 % of its triangles with gltfpack, textures scaled down to 512 px.
+
+Not used: "Digital Cinema Projector" by Connor Wassall is under the Sketchfab Standard licence, which does not allow
+sharing the file itself in a public repository or page, so the 3D view draws the projector instead.

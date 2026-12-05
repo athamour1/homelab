@@ -229,7 +229,7 @@ More: [Power page](power.md)
 
 *In the plan · step 17* · 74 kWp and 215 kWh
 
-120 panels in east–west rows on the 500 m² field, two 30 kW inverters and a 215 kWh battery by the house, all on the main board with zero export; in a power cut it runs the whole site. About 43 % of the year’s electricity.
+120 panels in east–west rows on the 500 m² field, two 30 kW inverters and a 215 kWh battery by the house, all on the main board with zero export; in a power cut it runs the whole site. About 43 % of the year’s electricity, 56 % with the building’s roof array.
 
 - **Uses:** Power page
 - **Effort:** 4 of 5

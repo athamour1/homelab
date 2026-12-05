@@ -5,7 +5,8 @@ One page per tab of the [interactive plan](../../site/README.md), exported with 
 | Page | What is on it |
 | --- | --- |
 | [Overview](overview.md) | Totals, what is on each page, the rules, open decisions |
-| [Bill of materials](bill-of-materials.md) | Every line with quantity, price and status |
+| [Datacenter bill of materials](bill-of-materials.md) | Every line with quantity, price and status |
+| [Building bill of materials](building-bill-of-materials.md) | The building in the field: shell, fit-out, hall, theater and AV room, music room, WC, kitchen and storage, roof solar |
 | [Racks](rack.md) | Racks 1, 2 and 3: elevations, facts and every device |
 | [Logical network](logical-network.md) | ISP, OPNsense, HAProxy, Proxmox, Ceph, PDM, house networks and firewall rules |
 | [Physical network](physical-network.md) | Switches and the cable schedule |
@@ -13,6 +14,7 @@ One page per tab of the [interactive plan](../../site/README.md), exported with 
 | [Remote sites](remote-sites.md) | Hetzner, NetBird, the parents' and friend's sites, backups |
 | [Power and cooling](power.md) | Supply path, UPS, battery, solar, generator, cooling and phase load |
 | [Server room](server-room.md) | The glass room to scale: drywall partition, ducted units over the hot side, ducts, grilles and outdoor units |
+| [The building](building.md) | Floor plan and roof plan of the work-and-play building, every room and what is in it |
 | [Services](specs.md) | Software picks, Ceph, Proxmox, Talos, platform services, directory and sign-in, every app |
 | [Kubernetes](kubernetes.md) | All three clusters node by node, pools, failure behaviour |
 | [Encryption](encryption.md) | Certificates, who renews what, every link |

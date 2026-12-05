@@ -24,7 +24,8 @@ from playwright.sync_api import sync_playwright
 VIEWS = [
     # id, file name, title
     ('overview', 'overview', 'Overview'),
-    ('bom', 'bill-of-materials', 'Bill of materials'),
+    ('bom', 'bill-of-materials', 'Datacenter bill of materials'),
+    ('bldgbom', 'building-bill-of-materials', 'Building bill of materials'),
     ('rack', 'rack', 'Racks'),
     ('net', 'logical-network', 'Logical network'),
     ('phys', 'physical-network', 'Physical network'),
@@ -32,6 +33,7 @@ VIEWS = [
     ('sites', 'remote-sites', 'Remote sites'),
     ('power', 'power', 'Power and cooling'),
     ('room', 'server-room', 'Server room'),
+    ('bldg', 'building', 'The building'),
     ('specs', 'specs', 'Services: software and specs'),
     ('k8s', 'kubernetes', 'Kubernetes'),
     ('tls', 'encryption', 'Encryption'),
@@ -201,6 +203,23 @@ BOM = r"""
 }
 """
 
+BBOM = r"""
+() => {
+  const esc = s => String(s).replace(/\|/g, '\\|').replace(/</g, '&lt;').replace(/\*/g, '\\*');
+  const L = bldgDefault(), out = [], items = bldgItems();
+  out.push(`| Total | Amount |\n| --- | --- |\n| One-time | ${eur(BLDG_TOTALS.once)} |`);
+  BCAT_ORDER.forEach(ci => {
+    const inCat = items.filter(i => i.cat === ci);
+    if (!inCat.length) return;
+    const sum = inCat.reduce((s, i) => s + i.qty * i.unit, 0);
+    out.push(`## ${esc(BCATS[ci])}\n\nSubtotal ${eur(sum)}`);
+    out.push(['| Ref | Item | Spec | Qty | Unit € | Line € | Status | Buy | Room |', '| --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |',
+      ...inCat.map(i => `| ${i.ref} | **${esc(i.item)}** | ${esc(i.spec)}${i.pnote ? '<br>*Price check: ' + esc(i.pnote) + '*' : ''} | ${i.qty} | ${i.unit.toLocaleString('en-GB')} | ${eur(i.qty * i.unit).replace('€ ', '')} | ${i.status} | ${i.url ? '[' + esc(i.src || 'Link') + '](' + encodeURI(decodeURI(i.url)).replace(/\)/g, '%29') + ')' : ''} | ${esc((L.room(i.room) || {}).name || BLDG_ROOM_NAMES[i.room] || '')} |`)].join('\n'));
+  });
+  return out.join('\n\n');
+}
+"""
+
 RACKDEV = r"""
 (r) => {
   const esc = s => String(s).replace(/\|/g, '\\|').replace(/</g, '&lt;').replace(/\*/g, '\\*');
@@ -258,6 +277,10 @@ def main():
                 pg.evaluate("bomTotals()")
                 body = pg.evaluate(BOM)
                 note = pg.evaluate("document.querySelector('#bom p.note').textContent")
+                md = '\n'.join(head) + '\n' + body + '\n\n' + note + '\n'
+            elif view == 'bldgbom':
+                body = pg.evaluate(BBOM)
+                note = pg.evaluate("document.querySelector('#bldgbom p.note:last-of-type').textContent")
                 md = '\n'.join(head) + '\n' + body + '\n\n' + note + '\n'
             elif view == 'rack':
                 parts = []

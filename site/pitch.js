@@ -663,7 +663,7 @@ function pkAppendix() {
         ['Every server', 'Two power supplies on two PDUs; in rack 1 also two UPS and two phases'],
         ['The room', roomS ? `${(roomS.p.W / 100).toFixed(1)} × ${(roomD(roomS.p) / 100).toFixed(1)} m behind glass: the cold side in front of the racks, the hot side behind them` : 'A glass room with a cold side in front of the racks and a hot side behind them'],
         ['Airflow', 'The units hang above the hot side and blow cold air through the partition to the rack fronts'],
-        ['Electricity', `About ${eur(bomItems().filter(i => i.per === 'month' && /electricity/i.test(i.item)).reduce((t, i) => t + i.qty * i.unit, 0))} a month before solar; the 74 kWp field and its 215 kWh battery cover ${ai('about 43 %', 'about 91 %')} of it`],
+        ['Electricity', `About ${eur(bomItems().filter(i => i.per === 'month' && /electricity/i.test(i.item)).reduce((t, i) => t + i.qty * i.unit, 0))} a month before solar; the 74 kWp field, the 36 kWp roof array and the 215 kWh battery cover ${ai('about 56 %', 'about 98 %')} of it`],
       ],
       strip: ai('<b>Rack 2 is the hard part:</b> about 800 kg and up to 34 kW of heat in one rack.', '<b>Rack 2 weighs about 560 kg</b> when full: check the floor before filling it.'),
       notes: 'The Power and Room pages have the calculators: battery runtime, solar, cooling and the load per phase.',
@@ -877,7 +877,7 @@ function pkRisksHTML() {
     ['Hetzner 10G uplink', `${up ? '€ ' + up.unit : '€ 43'} per server per month`, 'Confirm in Robot that the AX42 can take it before ordering'],
     ['NetBird access', 'Family and friends reach home through Hetzner HAProxy', 'Decide which services each person can reach'],
     ['Cameras and access points', `The BoM assumes ${cam ? cam.qty : 8} cameras and ${ap ? ap.qty : 4} access points`, 'Count the house and set the numbers on the BoM page'],
-    ['Solar sizing', '13.5 kWp on the roof and 74.4 kWp on the field; the yields are estimates', 'Check both with PVGIS, and the contracted power with HEDNO, before buying'],
+    ['Solar sizing', '49.5 kWp on the building’s roof and 74.4 kWp on the field; the yields are estimates', 'Check both with PVGIS, and the contracted power with HEDNO, before buying'],
   ]);
   return `<div class="pk-risk pk-c" role="table">
       <div class="pk-krow pk-khead pk-in" role="row"><span role="columnheader">Decision</span><span role="columnheader">Why it matters</span><span role="columnheader">Next step</span></div>
