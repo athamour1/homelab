@@ -216,7 +216,7 @@ More: [SIEM page](siem.md)
 
 *In the plan · step 16* · Grid, sun, battery, diesel
 
-Two UPS on day one; then 13.5 kWp of solar on the roof, a 12 kW hybrid inverter, 10 kWh of LiFePO4 and a 10 kVA generator.
+Two UPS on day one; then 13.5 kWp of solar on the roof, a 12 kW hybrid inverter, 10 kWh of LiFePO4 and a 15 kVA generator.
 
 - **Uses:** Power page
 - **Effort:** 4 of 5
@@ -229,7 +229,7 @@ More: [Power page](power.md)
 
 *In the plan · step 17* · 74 kWp and 215 kWh
 
-120 panels in east–west rows on the 500 m² field, two 30 kW inverters and a 215 kWh battery by the house, all on the main board with zero export. About 43 % of the year’s electricity.
+120 panels in east–west rows on the 500 m² field, two 30 kW inverters and a 215 kWh battery by the house, all on the main board with zero export; in a power cut it runs the whole site. About 43 % of the year’s electricity.
 
 - **Uses:** Power page
 - **Effort:** 4 of 5

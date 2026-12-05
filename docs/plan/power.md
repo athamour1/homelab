@@ -6,20 +6,21 @@
 
 Rack 1 draws about 2.7 kW on average and 4.8 kW at peak, and the house network gear in it about 0.3 kW more. Rack 2 without its GPU servers draws about 3.4 kW on average and 4.9 kW at peak, including the SIEM heavy node and the media node. The two B300 servers add up to 29 kW, rack 3 about 1.8 kW when everything is on, including the Arm server and the RISC-V boards. Each rack 1 server has two power supplies, one on each feed. Drag a box and its lines re-route around the others. Hover a box to highlight its lines. Your layout is kept in this browser.
 
-![Power chain: grid, solar, generator, hybrid inverter, battery, bypass, two UPS, two PDUs](../img/power-1.png)
+![Power chain: grid, solar field and big battery, roof solar, generator, hybrid inverter, battery, bypass, two UPS, two PDUs](../img/power-1.png)
 
 Line colours: AC, DC / battery, Solar, Generator, Control signal (dashed), Rack feed.
 
 ## How the supply works
 
 1. **Normal.** The grid feeds the hybrid inverter. The inverter passes power through to its backup output, which feeds UPS A on L1 and UPS B on L2. Solar covers the load first and charges the battery. Nothing is exported.
-2. **Grid down.** The inverter switches to the battery within a few milliseconds. The online UPS units bridge that switch, so the servers see nothing. At 2.7 kW, the 10 kWh pack lasts about 3 hours (see the calculator).
-3. **Last resort.** When the battery reaches its low threshold and the grid is still down, the inverter starts the generator through a relay and charges from it.
-4. **One feed fails.** If a UPS, a PDU or a phase fails, every server keeps running on its other power supply. The surviving feed then carries the whole load.
-5. **Inverter service.** The manual bypass switch feeds both UPS units and PDU C straight from the grid.
-6. **Rack 2.** PDUs C and D take phase L3 straight from the inverter, with no UPS. On battery, the test cluster, bulk storage and media node shut down after a few minutes, so the battery serves rack 1 and the SIEM heavy node. They stay off until the grid is back: one generator phase gives about 3.3 kVA, less than they draw.
-7. **GPU servers.** They run straight from the grid on their own circuits and go off with it. The battery, inverter and generator are not sized for them.
-8. **Rack 3.** Two 16 A grid circuits feed UPS C and UPS D, which feed PDUs G and H. A short cut is a non-event and the house phones keep working; in a long one the UPS run the lab for a few minutes and shut it down cleanly. It is not on the inverter.
+2. **Grid down.** The transfer switch at the supply opens the grid side, and the 215 kWh battery forms the site’s own grid in under 20 ms. Everything on the main board keeps running, cooling included, except the GPU servers, which shut down cleanly through their BMCs. With about 9 kW on site, a full battery lasts about 21 hours without sun (see the solar field below).
+3. **Big battery empty.** If the grid is still down, the main board goes dark. The hybrid inverter switches to its 10 kWh battery within a few milliseconds and the online UPS units bridge the switch, so the servers see nothing. A changeover switch moves air conditioner 1 to the inverter’s output, so the room stays cool. Rack 1, the SIEM node and the air conditioner draw about 5 kW, so the pack lasts about 1½ hours.
+4. **Last resort.** When the 10 kWh battery reaches its low threshold, the inverter starts the 15 kVA generator through a relay. It carries rack 1, the SIEM node and air conditioner 1 and recharges the battery, with nearly 4 kW per phase.
+5. **One feed fails.** If a UPS, a PDU or a phase fails, every server keeps running on its other power supply. The surviving feed then carries the whole load.
+6. **Inverter service.** The manual bypass switch feeds both UPS units and PDU C straight from the grid.
+7. **Rack 2.** PDUs C and D take phase L3 straight from the inverter, with no UPS. On the 10 kWh battery, the test cluster, bulk storage and media node shut down after a few minutes, so the battery serves rack 1 and the SIEM heavy node. They stay off until the main board is back: the generator’s power goes to rack 1 and the cooling.
+8. **GPU servers.** They run from the main board on their own circuits, outside the inverter. In a power cut they shut down cleanly, so the big battery is kept for the rest of the site. The 10 kWh battery, the inverter and the generator are not sized for them.
+9. **Rack 3.** Two 16 A circuits from the main board feed UPS C and UPS D, which feed PDUs G and H. The big battery keeps it running in a power cut; if that runs out, the UPS run the lab for a few minutes and shut it down cleanly. It is not on the inverter.
 
 ## Concept check
 
@@ -30,10 +31,12 @@ Line colours: AC, DC / battery, Solar, Generator, Control signal (dashed), Rack 
 - *Changed* · **PDUs 16 A → 32 A.** When one feed fails, the other carries the whole 4.8 kW peak, which is about 21 A at 230 V. A 16 A PDU would trip.
 - *Changed* · **The ATS is replaced by the inverter’s generator port.** The inverter switches to the generator and starts it. A manual bypass switch is added for inverter maintenance.
 - *Changed* · **Cooling added.** All 2.7 kW ends up as heat in the room. See the cooling calculator below.
-- *Check* · **Generator per phase.** A 10 kVA three-phase set gives about 3.3 kVA per phase. Limit the inverter’s generator charge current so no phase is overloaded.
+- *Changed* · **Cooling in a long power cut.** The air conditioners run from the main board, so in a cut they stopped while the servers kept running in a closed room. Now the big battery runs them, and when it is empty a changeover switch moves air conditioner 1 to the inverter’s output. At about 4 kW of heat it draws about 1.5 kW.
+- *Changed* · **Generator 10 → 15 kVA.** With air conditioner 1 on the inverter, the last-resort load is about 5 kW. A 10 kVA set gives about 2.7 kW per phase, which leaves almost nothing to recharge the battery; a 15 kVA set gives nearly 4 kW per phase, and costs less than the silent 10 kVA set planned before. Still limit the inverter’s generator charge current so no phase is overloaded.
+- *Check* · **Fuel.** The generator’s 38 L tank lasts most of a day at this load. Keep spare diesel for longer cuts, and run it under load for half an hour a month.
 - *Check* · **House network load.** The Wi-Fi and CCTV switches, PoE devices and the NVR add roughly 0.3 kW to rack 1. With the SIEM heavy node kept on, about 3.7 kW, the battery lasts about 2.1 hours; set the calculators to your measured load.
 - *Changed* · **Rack 2 on phase L3 without a UPS.** Each UPS must carry all of rack 1 on its own, and that already uses most of its 5.3 kW. Rack 2 therefore runs from the inverter directly. Server power supplies usually ride through a switchover of a few milliseconds; if one does not, only rack 2 restarts.
-- *Changed* · **GPU servers on their own grid feeds.** Sixteen 1.1 kW B300 GPUs and their servers draw up to about 29 kW, more than twice the whole inverter. They get two three-phase 63 A circuits, one per PDU, and skip the battery entirely. With one feed lost, the other carries both servers at about 42 A per phase.
+- *Changed* · **GPU servers on their own grid feeds.** Sixteen 1.1 kW B300 GPUs and their servers draw up to about 29 kW, more than twice the whole inverter. They get two three-phase 63 A circuits, one per PDU, and skip the inverter and its battery. With one feed lost, the other carries both servers at about 42 A per phase.
 - *Check* · **Power supply inlets.** Each B300 server has six 6.6 kW power supplies. With one feed lost, three of them carry the server at about 21 A each, more than the 16 A a C19/C20 cord is rated for. Get the inlet type and cord set from the server vendor, and buy PDUs E and F with matching outlets.
 - *Changed* · **Ducted cooling for the whole room.** Rack 2 alone makes up to 34 kW of heat. A drywall partition at the rack fronts splits the room into a cold side in front and a hot side behind, so no hot air reaches the fronts. Six 14 kW ducted units above the hot side, five plus a spare, take the hot air and blow it back cold into the cold side. See the Room page.
 - *Check* · **Your grid connection.** At full load the whole site draws about 56 kW: about 41 kW of IT, most of it the two B300 servers, plus about 15 kW of cooling. ΔΕΔΔΗΕ’s three-phase No 4 connection is 55 kVA, which is too small, so ask for No 5 (85 kVA) before buying the GPU servers. Above 55 kW the meter needs current transformers.
@@ -43,7 +46,7 @@ Line colours: AC, DC / battery, Solar, Generator, Control signal (dashed), Rack 
 
 ## Solar field and big battery
 
-A 500 m² field on the same land, 50–200 m from the house: 74.4 kWp of panels in east–west rows, two 30 kW inverters on the field, and a 215 kWh battery by the house. Both connect to the main board, so they serve every load, the GPU servers included. Nothing is exported: a meter at the supply holds the flow to the grid at zero.
+A 500 m² field on the same land, 50–200 m from the house: 74.4 kWp of panels in east–west rows, two 30 kW inverters on the field, and a 215 kWh battery by the house. Both connect to the main board, so they serve every load, the GPU servers included. Nothing is exported: a meter at the supply holds the flow to the grid at zero. In a power cut the battery runs the whole site.
 
 ![Solar field and big battery: field inverters and the battery on the main board, with zero export at the supply](../img/power-2.png)
 
@@ -53,7 +56,7 @@ Line colours: AC, Solar DC.
 2. **Surplus.** What the site does not use charges the 215 kWh battery, up to its inverter’s power.
 3. **Battery full.** The zero-export meter throttles the field inverters, so nothing goes out to the grid.
 4. **Evening and night.** The battery feeds the main board down to 20 %, then the grid takes over. With the GPU servers on, the site draws about 29 kW, so a full battery lasts about 6 hours.
-5. **Power cut.** The field inverters and the battery stop with the grid, as the grid rules require. The hybrid inverter, its 10 kWh battery and the generator keep rack 1 running, exactly as above.
+5. **Power cut.** The transfer switch opens the grid side and the battery forms the site’s own grid in under 20 ms. The field inverters keep running in it and recharge the battery by day; when it is full, its inverter raises the frequency a little and the field inverters throttle back, as every EU grid inverter must. The GPU servers shut down first. With about 9 kW on site, a full battery lasts about 21 hours without sun, and even at its 20 % floor it gives over 3 hours. In summer the field refills it every day; in December it covers about half of each day. If it runs out, the hybrid inverter, its 10 kWh battery and the generator keep rack 1 and air conditioner 1 running.
 
 ### A year with the field
 
@@ -63,12 +66,13 @@ Line colours: AC, Solar DC.
 | Roof and field | 162,000 kWh | 37 % | 25,000 kWh |
 | Roof, field and battery | 145,000 kWh | 43 % | 6,000 kWh, all of it the roof’s |
 
-The site uses about 255,000 kWh a year. The field and battery save about €21,700 a year at €0.22 per kWh, so the €74,700 for both pays back in about three and a half years. The battery alone saves about €3,800 a year: with this load, the field’s power is mostly used as it comes. An hour-by-hour model of a year: the field at about 1,350 kWh per kWp, a steady load, the battery kept above 20 %. Check the yield for your field with the EU PVGIS tool.
+The site uses about 255,000 kWh a year. The field and battery save about €21,700 a year at €0.22 per kWh, so the €74,700 for both pays back in about three and a half years. The battery alone saves about €3,800 a year: with this load, the field’s power is mostly used as it comes. The transfer switch (P18) buys backup, not savings, so it is not in these figures. An hour-by-hour model of a year: the field at about 1,350 kWh per kWp, a steady load, the battery kept above 20 %. Check the yield for your field with the EU PVGIS tool.
 
 ## Field check
 
 - *Changed* · **East–west, not south.** East–west rows sit back to back with only walkways between them, so 500 m² takes 120 panels, 74.4 kWp. South-facing rows need gaps so they do not shade each other in winter, which leaves room for about 42 kWp. East–west yields less per panel but more from the land, and spreads the output over the day.
 - *Check* · **Contracted power.** The 2026 rules size self-consumption inverters against the supply’s contracted power, and cap self-consumption at 100 kW per connection for businesses and farms. The 85 kVA supply holds the 60 kW of field inverters; set the battery inverter to the limit HEDNO gives. Check the limits for a home connection with the installer.
+- *Check* · **Island mode in the application.** The transfer switch must open the grid side before the battery forms its own grid, so nothing reaches the grid lines while HEDNO works on them. Name it in the application, use field inverters the battery maker lists for island mode, and test a power cut at commissioning.
 - *Check* · **Zero export is enforced.** HEDNO can disconnect a zero feed-in installation that exports. The meter at the supply must throttle the field and the battery fast enough; ask for it to be tested at commissioning.
 - *Check* · **The land.** If the field is farmland, check the land-use rules for solar on it, and whether the ground mounting needs a small-works permit.
 - *Check* · **Battery placement.** About 2.4 t outdoors on a concrete pad, at the distance from the house the cabinet maker and the fire rules ask for. It has its own air conditioning; shade it from the summer sun.

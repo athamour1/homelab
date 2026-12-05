@@ -234,7 +234,7 @@ function pitchSlides() {
     {
       id: 'power', kick: 'Power', title: 'Grid, sun, battery, diesel',
       body: `<svg class="pk-svg pk-in pk-c" viewBox="0 0 1136 290" role="img" aria-label="Grid, solar, generator and battery feed a hybrid inverter, then two UPS, two PDUs and the servers' two power supplies">
-        ${[['Grid', ai('three-phase, 85 kVA', 'three-phase, 25 kVA'), COL.ac], ['Solar', '13.5 kWp, 30 panels', COL.pv], ['Battery', '10 kWh LiFePO4', COL.bat], ['Generator', '10 kVA diesel, last resort', COL.gen]]
+        ${[['Grid', ai('three-phase, 85 kVA', 'three-phase, 25 kVA'), COL.ac], ['Solar', '13.5 kWp, 30 panels', COL.pv], ['Battery', '10 kWh LiFePO4', COL.bat], ['Generator', '15 kVA diesel, last resort', COL.gen]]
           .map(([t, s, c], k) => pkLine([[210, 34 + k * 74], [270, 34 + k * 74]], c, true) + pkBox(0, 4 + k * 74, 210, 60, c, t, s)).join('')}
         ${pkBox(270, 4, 200, 282, COL.pv, 'Hybrid inverter', '12 kW, three-phase')}
         ${pkLine([[470, 75], [540, 75]], COL.ac, true)}${pkLine([[470, 215], [540, 215]], COL.ac, true)}
@@ -244,8 +244,8 @@ function pitchSlides() {
         ${pkLine([[910, 75], [970, 75]], COL.rack, true)}${pkLine([[910, 215], [970, 215]], COL.rack, true)}
         ${pkBox(970, 40, 166, 210, COL.rack, 'Rack 1', 'PSU 1 and PSU 2')}
       </svg>
-      <p class="pk-strip pk-in">Rack 2 runs on the inverter through its own PDUs; rack 3 has two UPS of its own on two 16 A circuits. ${ai('The GPU servers run on two 63 A grid circuits with no battery. Peak site draw is about 56 kW, so ask ΔΕΔΔΗΕ for an 85 kVA connection first.', 'Peak site draw is about 16 kW, well inside a 25 kVA three-phase connection.')}</p>`,
-      notes: 'A power cut is a non-event for rack 1: the UPS bridge the switchover, the battery and sun carry the day, the generator starts itself if it lasts.',
+      <p class="pk-strip pk-in">Rack 2 runs on the inverter through its own PDUs; rack 3 has two UPS of its own on two 16 A circuits. ${ai('The GPU servers run on two 63 A circuits outside the inverter. Peak site draw is about 56 kW, so ask ΔΕΔΔΗΕ for an 85 kVA connection first.', 'Peak site draw is about 16 kW, well inside a 25 kVA three-phase connection.')}</p>`,
+      notes: 'A power cut is a non-event: the 215 kWh battery takes over the whole site in under 20 ms and the field refills it by day. If it ever runs out, the inverter, its battery and the generator keep rack 1 running and cooled.',
     },
     {
       id: 'fun', kick: 'The fun part', title: 'A phone company, an ISP and an observatory',
@@ -659,7 +659,7 @@ function pkAppendix() {
       ].filter(Boolean)),
       facts: [
         ['Grid', ai('Three-phase; about 56 kW at full load, so an 85 kVA connection', 'Three-phase; about 16 kW at full load, inside 25 kVA, but 85 kVA for the solar field')],
-        ['Behind the grid', 'A 12 kW hybrid inverter with a 10 kWh LiFePO4 battery and 13.5 kWp on the roof; it starts the 10 kVA generator itself'],
+        ['Behind the grid', 'A 12 kW hybrid inverter with a 10 kWh LiFePO4 battery and 13.5 kWp on the roof; it starts the 15 kVA generator itself'],
         ['Every server', 'Two power supplies on two PDUs; in rack 1 also two UPS and two phases'],
         ['The room', roomS ? `${(roomS.p.W / 100).toFixed(1)} × ${(roomD(roomS.p) / 100).toFixed(1)} m behind glass: the cold side in front of the racks, the hot side behind them` : 'A glass room with a cold side in front of the racks and a hot side behind them'],
         ['Airflow', 'The units hang above the hot side and blow cold air through the partition to the rack fronts'],
@@ -840,7 +840,7 @@ function pkPhases() {
     { t: 'Proxmox and Ceph', s: 'Five Proxmox nodes and five Ceph hosts with their SSDs', f: i => i.cat === 0 || i.cat === 1 },
     { t: 'Wi-Fi and cameras', s: 'Wi-Fi mesh, cameras and the NVR', f: i => i.cat === 5 },
     { t: 'Rack 2: test, storage, SIEM', s: 'Test cluster, bulk storage, media node, SIEM', f: i => i.cat === 6 && i.ai !== 'on' },
-    { t: 'Server room and power island', s: ai('Cooling for the GPUs, solar roof and field, batteries, generator', 'Cooling, solar roof and field, batteries, generator'), f: i => ['P6', 'P7', 'P8', 'P9', 'P10', 'P15', 'P16', 'P17'].includes(i.ref) || /^F\d+$/.test(i.ref) },
+    { t: 'Server room and power island', s: ai('Cooling for the GPUs, solar roof and field, batteries, generator', 'Cooling, solar roof and field, batteries, generator'), f: i => ['P6', 'P7', 'P8', 'P9', 'P10', 'P15', 'P16', 'P17', 'P18', 'P19'].includes(i.ref) || /^F\d+$/.test(i.ref) },
     { t: 'Family and friends sites', s: 'NetBird routers and backup NAS', f: i => i.cat === 9 },
     { ai: 'on', t: 'Local AI: two B300 servers', s: 'Two HGX B300 servers, their cables and circuits', f: i => i.ai === 'on' },
     { t: 'Retro lab, Arm and RISC-V', s: 'Rack 3', f: i => i.cat === 7 },

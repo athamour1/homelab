@@ -1,12 +1,13 @@
 // Power page: three-phase supply, hybrid inverter with LiFePO4 and solar, generator, two UPS (one per phase), PDUs,
 // plus runtime, solar, phase and cooling calculators, and the solar field with its big battery on the main board.
 const POWER = {
-  key: 'power-v11', w: 1300, h: 840, label: 'Power chain: grid, solar, generator, hybrid inverter, battery, bypass, two UPS, two PDUs',
-  labelOff: 'Power chain without the AI setup: grid, solar, generator, hybrid inverter, battery, bypass, two UPS, PDUs',
+  key: 'power-v13', w: 1300, h: 840, label: 'Power chain: grid, solar field and big battery, roof solar, generator, hybrid inverter, battery, bypass, two UPS, two PDUs',
+  labelOff: 'Power chain without the AI setup: grid, solar field and big battery, roof solar, generator, hybrid inverter, battery, bypass, two UPS, PDUs',
   nodes: [
-    { id: 'grid', x: 20, y: 150, w: 200, h: 100, title: 'Utility supply', sub: '3-phase 400 V, main board with surge protection. The solar field and its battery feed in here', color: 'ac' },
+    { id: 'grid', x: 20, y: 150, w: 200, h: 100, title: 'Utility supply', sub: '3-phase 400 V, main board with surge protection and the zero-export meter', color: 'ac' },
+    { id: 'fld', x: 20, y: 20, w: 170, h: 80, title: 'Solar field and battery', sub: '74.4 kWp and 215 kWh. Runs the site in a power cut', color: 'pv' },
     { id: 'pv', x: 20, y: 600, w: 200, h: 80, title: 'Solar PV 13.5 kWp', sub: '30× 450 W, self-consumption only', color: 'pv' },
-    { id: 'gen', x: 20, y: 380, w: 200, h: 80, title: 'Diesel generator 10 kVA', sub: 'Last resort. Started by the inverter', color: 'gen' },
+    { id: 'gen', x: 20, y: 380, w: 200, h: 80, title: 'Diesel generator 15 kVA', sub: 'Last resort. Started by the inverter, about 4 kW per phase', color: 'gen' },
     { id: 'hyb', x: 350, y: 360, w: 220, h: 110, title: 'Hybrid inverter 12 kW', sub: '3-phase, 48 V battery, generator port, 2 MPPT. Up to 6 kW on one phase', color: 'pv' },
     { id: 'bat', x: 350, y: 600, w: 220, h: 80, title: 'LiFePO4 10 kWh, 48 V', sub: 'On the inverter, not the UPS', color: 'bat' },
     { id: 'byp', x: 670, y: 370, w: 170, h: 90, title: 'Bypass switch', sub: 'Manual. Feeds the UPS from the grid while the inverter is serviced', color: 'ac' },
@@ -19,9 +20,11 @@ const POWER = {
     { id: 'rack2', off: { title: 'Rack 2' }, x: 1130, y: 730, w: 160, h: 80, title: 'Rack 2 without GPUs', sub: 'Test cluster, bulk storage, SIEM, media node. 3.4 kW average, 4.9 kW peak', color: 'gen' },
     { id: 'pdue', ai: 'on', x: 560, y: 20, w: 220, h: 80, title: 'PDUs E and F · 3-phase 63 A', sub: 'Two grid circuits, one per PDU, no battery', color: 'rack' },
     { id: 'gpus', ai: 'on', x: 850, y: 20, w: 330, h: 80, title: 'GPU servers ×2 · HGX B300', sub: '16 × 1.1 kW GPUs. Up to 29 kW, about 14.5 kW on average', color: 'gen' },
+    { id: 'ac1', x: 600, y: 560, w: 180, h: 90, title: 'Air conditioner 1', sub: 'Main board normally; a changeover moves it here when the main board is dead', color: 'ac' },
     { id: 'r3p', x: 250, y: 20, w: 250, h: 80, title: 'Rack 3 · retro lab', sub: 'UPS C and D, PDUs G and H, about 1.8 kW', color: 'retro' },
   ],
   edges: [
+    { a: 'fld', b: 'grid', plane: 'ac', label: '400 V', both: false },
     { a: 'grid', b: 'hyb', plane: 'ac', label: 'grid port', both: false },
     { a: 'grid', b: 'byp', plane: 'ac', label: 'service bypass', both: false, dash: true },
     { a: 'pv', b: 'hyb', plane: 'pv', label: 'DC', both: false },
@@ -36,8 +39,9 @@ const POWER = {
     { a: 'pdua', b: 'load', plane: 'rack', label: 'PSU 1', both: false },
     { a: 'pdub', b: 'load', plane: 'rack', label: 'PSU 2', both: false },
     { a: 'byp', b: 'pduc', plane: 'ac', label: 'L3', both: false },
+    { a: 'byp', b: 'ac1', plane: 'ac', label: 'long cut', both: false, dash: true },
     { a: 'pduc', b: 'rack2', plane: 'rack', label: '230 V', both: false },
-    { a: 'grid', b: 'pdue', plane: 'ac', label: '2 × 63 A, grid only', both: false },
+    { a: 'grid', b: 'pdue', plane: 'ac', label: '2 × 63 A, main board', both: false },
     { a: 'pdue', b: 'gpus', plane: 'ac', label: '400 V', both: false },
     { a: 'grid', b: 'r3p', plane: 'ac', label: '2 × 16 A', both: false },
   ],
@@ -45,16 +49,16 @@ const POWER = {
 
 // The solar field on the land 50–200 m from the house, and the big battery: both on the main board, zero export
 const FIELD = {
-  key: 'field-v2', w: 1300, h: 530, label: 'Solar field and big battery: field inverters and the battery on the main board, with zero export at the supply',
+  key: 'field-v3', w: 1300, h: 530, label: 'Solar field and big battery: field inverters and the battery on the main board, with zero export at the supply',
   nodes: [
     { id: 'fpv', x: 20, y: 40, w: 240, h: 90, title: 'Solar field 74.4 kWp', sub: '120 × 620 W bifacial, east–west at about 10°, on the 500 m² field', color: 'pv' },
     { id: 'finv', x: 370, y: 40, w: 240, h: 90, title: 'Field inverters 2 × 30 kW', sub: 'Three-phase string inverters on the field, 2 MPPT each', color: 'pv' },
     { id: 'fbrd', x: 720, y: 40, w: 240, h: 90, title: 'Field board', sub: 'Breakers, surge protection and an isolator, by the inverters', color: 'ac' },
     { id: 'ugrid', x: 20, y: 250, w: 240, h: 100, title: 'Utility supply', sub: '3-phase 400 V from HEDNO', color: 'ac' },
-    { id: 'zexp', x: 370, y: 250, w: 240, h: 100, title: 'Zero-export meter', sub: 'At the supply: throttles the field and the battery so nothing goes out', color: 'signal' },
+    { id: 'zexp', x: 370, y: 250, w: 240, h: 100, title: 'Meter and transfer switch', sub: 'Holds export at zero, and opens the grid side in a power cut', color: 'signal' },
     { id: 'main', x: 720, y: 250, w: 240, h: 100, title: 'Main board', sub: '3-phase 400 V, breakers for the field cable and the battery', color: 'ac' },
     { id: 'site', x: 1070, y: 250, w: 210, h: 100, title: 'Everything on site', sub: 'Hybrid inverter and the UPS chain, rack 3, cooling and the GPU circuits', off: { sub: 'Hybrid inverter and the UPS chain, rack 3, cooling' }, color: 'rack' },
-    { id: 'bess', x: 720, y: 420, w: 240, h: 90, title: 'Battery 215 kWh', sub: 'LFP outdoor cabinet with its own 100–125 kW inverter, by the house', color: 'bat' },
+    { id: 'bess', x: 720, y: 420, w: 240, h: 90, title: 'Battery 215 kWh', sub: 'LFP outdoor cabinet with its own 100–125 kW inverter. Forms the site’s grid in a power cut', color: 'bat' },
   ],
   edges: [
     { a: 'fpv', b: 'finv', plane: 'pv', label: 'DC strings', both: false },
@@ -81,13 +85,14 @@ function initPower() {
     <h2>How the supply works</h2>
     <ol class="flow">
       <li><b>Normal.</b> The grid feeds the hybrid inverter. The inverter passes power through to its backup output, which feeds UPS A on L1 and UPS B on L2. Solar covers the load first and charges the battery. Nothing is exported.</li>
-      <li><b>Grid down.</b> The inverter switches to the battery within a few milliseconds. The online UPS units bridge that switch, so the servers see nothing. At 2.7 kW, the 10 kWh pack lasts about 3 hours (see the calculator).</li>
-      <li><b>Last resort.</b> When the battery reaches its low threshold and the grid is still down, the inverter starts the generator through a relay and charges from it.</li>
+      <li><b>Grid down.</b> The transfer switch at the supply opens the grid side, and the 215 kWh battery forms the site’s own grid in under 20 ms. Everything on the main board keeps running, cooling included${ai(', except the GPU servers, which shut down cleanly through their BMCs', '')}. With about 9 kW on site, a full battery lasts about 21 hours without sun (see the solar field below).</li>
+      <li><b>Big battery empty.</b> If the grid is still down, the main board goes dark. The hybrid inverter switches to its 10 kWh battery within a few milliseconds and the online UPS units bridge the switch, so the servers see nothing. A changeover switch moves air conditioner 1 to the inverter’s output, so the room stays cool. Rack 1, the SIEM node and the air conditioner draw about 5 kW, so the pack lasts about 1½ hours.</li>
+      <li><b>Last resort.</b> When the 10 kWh battery reaches its low threshold, the inverter starts the 15 kVA generator through a relay. It carries rack 1, the SIEM node and air conditioner 1 and recharges the battery, with nearly 4 kW per phase.</li>
       <li><b>One feed fails.</b> If a UPS, a PDU or a phase fails, every server keeps running on its other power supply. The surviving feed then carries the whole load.</li>
       <li><b>Inverter service.</b> The manual bypass switch feeds both UPS units and PDU C straight from the grid.</li>
-      <li><b>Rack 2.</b> PDUs C and D take phase L3 straight from the inverter, with no UPS. On battery, the test cluster, bulk storage and media node shut down after a few minutes, so the battery serves rack 1 and the SIEM heavy node. They stay off until the grid is back: one generator phase gives about 3.3 kVA, less than they draw.</li>
-      ${ai('<li><b>GPU servers.</b> They run straight from the grid on their own circuits and go off with it. The battery, inverter and generator are not sized for them.</li>', '')}
-      <li><b>Rack 3.</b> Two 16 A grid circuits feed UPS C and UPS D, which feed PDUs G and H. A short cut is a non-event and the house phones keep working; in a long one the UPS run the lab for a few minutes and shut it down cleanly. It is not on the inverter.</li>
+      <li><b>Rack 2.</b> PDUs C and D take phase L3 straight from the inverter, with no UPS. On the 10 kWh battery, the test cluster, bulk storage and media node shut down after a few minutes, so the battery serves rack 1 and the SIEM heavy node. They stay off until the main board is back: the generator’s power goes to rack 1 and the cooling.</li>
+      ${ai('<li><b>GPU servers.</b> They run from the main board on their own circuits, outside the inverter. In a power cut they shut down cleanly, so the big battery is kept for the rest of the site. The 10 kWh battery, the inverter and the generator are not sized for them.</li>', '')}
+      <li><b>Rack 3.</b> Two 16 A circuits from the main board feed UPS C and UPS D, which feed PDUs G and H. The big battery keeps it running in a power cut; if that runs out, the UPS run the lab for a few minutes and shut it down cleanly. It is not on the inverter.</li>
     </ol>
 
     ${checksHTML('Concept check', [
@@ -98,10 +103,12 @@ function initPower() {
       ['changed', 'PDUs 16 A → 32 A.', 'When one feed fails, the other carries the whole 4.8 kW peak, which is about 21 A at 230 V. A 16 A PDU would trip.'],
       ['changed', 'The ATS is replaced by the inverter’s generator port.', 'The inverter switches to the generator and starts it. A manual bypass switch is added for inverter maintenance.'],
       ['changed', 'Cooling added.', 'All 2.7 kW ends up as heat in the room. See the cooling calculator below.'],
-      ['check', 'Generator per phase.', 'A 10 kVA three-phase set gives about 3.3 kVA per phase. Limit the inverter’s generator charge current so no phase is overloaded.'],
+      ['changed', 'Cooling in a long power cut.', 'The air conditioners run from the main board, so in a cut they stopped while the servers kept running in a closed room. Now the big battery runs them, and when it is empty a changeover switch moves air conditioner 1 to the inverter’s output. At about 4 kW of heat it draws about 1.5 kW.'],
+      ['changed', 'Generator 10 → 15 kVA.', 'With air conditioner 1 on the inverter, the last-resort load is about 5 kW. A 10 kVA set gives about 2.7 kW per phase, which leaves almost nothing to recharge the battery; a 15 kVA set gives nearly 4 kW per phase, and costs less than the silent 10 kVA set planned before. Still limit the inverter’s generator charge current so no phase is overloaded.'],
+      ['check', 'Fuel.', 'The generator’s 38 L tank lasts most of a day at this load. Keep spare diesel for longer cuts, and run it under load for half an hour a month.'],
       ['check', 'House network load.', 'The Wi-Fi and CCTV switches, PoE devices and the NVR add roughly 0.3 kW to rack 1. With the SIEM heavy node kept on, about 3.7 kW, the battery lasts about 2.1 hours; set the calculators to your measured load.'],
       ['changed', 'Rack 2 on phase L3 without a UPS.', 'Each UPS must carry all of rack 1 on its own, and that already uses most of its 5.3 kW. Rack 2 therefore runs from the inverter directly. Server power supplies usually ride through a switchover of a few milliseconds; if one does not, only rack 2 restarts.'],
-      AI_ON && ['changed', 'GPU servers on their own grid feeds.', 'Sixteen 1.1 kW B300 GPUs and their servers draw up to about 29 kW, more than twice the whole inverter. They get two three-phase 63 A circuits, one per PDU, and skip the battery entirely. With one feed lost, the other carries both servers at about 42 A per phase.'],
+      AI_ON && ['changed', 'GPU servers on their own grid feeds.', 'Sixteen 1.1 kW B300 GPUs and their servers draw up to about 29 kW, more than twice the whole inverter. They get two three-phase 63 A circuits, one per PDU, and skip the inverter and its battery. With one feed lost, the other carries both servers at about 42 A per phase.'],
       AI_ON && ['check', 'Power supply inlets.', 'Each B300 server has six 6.6 kW power supplies. With one feed lost, three of them carry the server at about 21 A each, more than the 16 A a C19/C20 cord is rated for. Get the inlet type and cord set from the server vendor, and buy PDUs E and F with matching outlets.'],
       !AI_ON && ['changed', 'Ducted cooling.', 'Without the GPU servers the peak heat is about 13 kW. A drywall partition at the rack fronts splits the room into a cold and a hot side, and three 12.5 kW ducted units above the hot side, two plus a spare, cover all three racks. See the Room page.'],
       AI_ON && ['changed', 'Ducted cooling for the whole room.', 'Rack 2 alone makes up to 34 kW of heat. A drywall partition at the rack fronts splits the room into a cold side in front and a hot side behind, so no hot air reaches the fronts. Six 14 kW ducted units above the hot side, five plus a spare, take the hot air and blow it back cold into the cold side. See the Room page.'],
@@ -114,7 +121,7 @@ function initPower() {
     ])}
 
     <h2>Solar field and big battery</h2>
-    <p class="note">A 500 m² field on the same land, 50–200 m from the house: 74.4 kWp of panels in east–west rows, two 30 kW inverters on the field, and a 215 kWh battery by the house. Both connect to the main board, so they serve every load${ai(', the GPU servers included', '')}. Nothing is exported: a meter at the supply holds the flow to the grid at zero.</p>
+    <p class="note">A 500 m² field on the same land, 50–200 m from the house: 74.4 kWp of panels in east–west rows, two 30 kW inverters on the field, and a 215 kWh battery by the house. Both connect to the main board, so they serve every load${ai(', the GPU servers included', '')}. Nothing is exported: a meter at the supply holds the flow to the grid at zero. In a power cut the battery runs the whole site.</p>
     <div id="field-diagram"></div>
     <div class="tools"><button type="button" id="field-reset">Reset layout</button></div>
     ${legendHTML([['AC', COL.ac], ['Solar DC', COL.pv]])}
@@ -123,7 +130,7 @@ function initPower() {
       <li><b>Surplus.</b> What the site does not use charges the 215 kWh battery, up to its inverter’s power.</li>
       <li><b>Battery full.</b> The zero-export meter throttles the field inverters, so nothing goes out to the grid.</li>
       <li><b>Evening and night.</b> The battery feeds the main board down to 20 %, then the grid takes over. ${ai('With the GPU servers on, the site draws about 29 kW, so a full battery lasts about 6 hours.', 'Without the GPU servers the site draws about 9 kW, so from March to October a full battery carries the whole night.')}</li>
-      <li><b>Power cut.</b> The field inverters and the battery stop with the grid, as the grid rules require. The hybrid inverter, its 10 kWh battery and the generator keep rack 1 running, exactly as above.</li>
+      <li><b>Power cut.</b> The transfer switch opens the grid side and the battery forms the site’s own grid in under 20 ms. The field inverters keep running in it and recharge the battery by day; when it is full, its inverter raises the frequency a little and the field inverters throttle back, as every EU grid inverter must. ${ai('The GPU servers shut down first. ', '')}With about 9 kW on site, a full battery lasts about 21 hours without sun, and even at its 20 % floor it gives over 3 hours. In summer the field refills it every day; in December it covers about half of each day. If it runs out, the hybrid inverter, its 10 kWh battery and the generator keep rack 1 and air conditioner 1 running.</li>
     </ol>
     <h3>A year with the field</h3>
     <div class="scroll"><table class="stack">
@@ -137,10 +144,11 @@ function initPower() {
         <tr><td>Roof, field and battery</td><td>7,000 kWh, almost all November to February</td><td>91 %</td><td>39,000 kWh</td></tr>`)}
       </tbody>
     </table></div>
-    <p class="note">${ai('The site uses about 255,000 kWh a year. The field and battery save about €21,700 a year at €0.22 per kWh, so the €74,700 for both pays back in about three and a half years. The battery alone saves about €3,800 a year: with this load, the field’s power is mostly used as it comes.', 'The site uses about 82,000 kWh a year. The field and battery save about €14,000 a year at €0.22 per kWh, so the €74,700 for both pays back in a little over five years. The battery alone saves about €8,200 a year: without it, most of a summer day’s field power would go unused.')} An hour-by-hour model of a year: the field at about 1,350 kWh per kWp, a steady load, the battery kept above 20 %. Check the yield for your field with the EU PVGIS tool.</p>
+    <p class="note">${ai('The site uses about 255,000 kWh a year. The field and battery save about €21,700 a year at €0.22 per kWh, so the €74,700 for both pays back in about three and a half years. The battery alone saves about €3,800 a year: with this load, the field’s power is mostly used as it comes.', 'The site uses about 82,000 kWh a year. The field and battery save about €14,000 a year at €0.22 per kWh, so the €74,700 for both pays back in a little over five years. The battery alone saves about €8,200 a year: without it, most of a summer day’s field power would go unused.')} The transfer switch (P18) buys backup, not savings, so it is not in these figures. An hour-by-hour model of a year: the field at about 1,350 kWh per kWp, a steady load, the battery kept above 20 %. Check the yield for your field with the EU PVGIS tool.</p>
     ${checksHTML('Field check', [
       ['changed', 'East–west, not south.', 'East–west rows sit back to back with only walkways between them, so 500 m² takes 120 panels, 74.4 kWp. South-facing rows need gaps so they do not shade each other in winter, which leaves room for about 42 kWp. East–west yields less per panel but more from the land, and spreads the output over the day.'],
       ['check', 'Contracted power.', `The 2026 rules size self-consumption inverters against the supply’s contracted power, and cap self-consumption at 100 kW per connection for businesses and farms. ${ai('The 85 kVA supply holds the 60 kW of field inverters; set the battery inverter to the limit HEDNO gives.', 'With the AI setup off the supply is 25 kVA, too small for 60 kW of field inverters: ask HEDNO for No 5 (85 kVA) with the application.')} Check the limits for a home connection with the installer.`],
+      ['check', 'Island mode in the application.', 'The transfer switch must open the grid side before the battery forms its own grid, so nothing reaches the grid lines while HEDNO works on them. Name it in the application, use field inverters the battery maker lists for island mode, and test a power cut at commissioning.'],
       ['check', 'Zero export is enforced.', 'HEDNO can disconnect a zero feed-in installation that exports. The meter at the supply must throttle the field and the battery fast enough; ask for it to be tested at commissioning.'],
       ['check', 'The land.', 'If the field is farmland, check the land-use rules for solar on it, and whether the ground mounting needs a small-works permit.'],
       ['check', 'Battery placement.', 'About 2.4 t outdoors on a concrete pad, at the distance from the house the cabinet maker and the fire rules ask for. It has its own air conditioning; shade it from the summer sun.'],
