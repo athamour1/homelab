@@ -4,6 +4,15 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+// a copy of a loaded model. A skinned mesh's plain clone still follows the original's bones, which are not in the
+// scene, so it draws at the origin whatever its position: bind each copy to its own copied bones
+export function cloneModel(src) {
+  const m = src.clone(true), byName = {};
+  m.traverse(o => { if (o.isBone) byName[o.name] = o; });
+  m.traverse(o => { if (o.isSkinnedMesh) o.bind(new THREE.Skeleton(o.skeleton.bones.map(b => byName[b.name] || b), o.skeleton.boneInverses), o.bindMatrix); });
+  return m;
+}
+
 export async function buildBuilding(ctx) {
   const { sc, keep, mat, box, plane, tex, noise, loadModel, plan, CEIL, doorNames } = ctx;
   const L = bldgLayout(plan.p.W, plan.D), { RW, BZ, zS, xW, xE } = L, R = id => L.room(id);
@@ -32,11 +41,16 @@ export async function buildBuilding(ctx) {
 
   // ---------- the ground and the floors ----------
   const cx = (xW + xE) / 2, cz = (BZ + zS) / 2;
-  plane(140, 140, mat(0xffffff, 1, 0, { map: rep(grassT, 40, 40) }), cx, -0.02, cz, -Math.PI / 2);
+  // the grass in four pieces round a hole where the hall's lounge is sunk below it, its texture lined up across them
+  { const k = 40 / 140, X0 = cx - 70, X1 = cx + 70, Z0 = cz - 70, Z1 = cz + 70, h = L.pit;
+    const piece = (x0, x1, z0, z1) => { const t = rep(grassT.clone(), (x1 - x0) * k, (z1 - z0) * k); t.offset.set((x0 - X0) * k, (Z1 - z1) * k);
+      plane(x1 - x0, z1 - z0, mat(0xffffff, 1, 0, { map: t }), (x0 + x1) / 2, -0.02, (z0 + z1) / 2, -Math.PI / 2); };
+    piece(X0, X1, Z0, h.z0); piece(X0, X1, h.z1, Z1); piece(X0, h.x0, h.z0, h.z1); piece(h.x1, X1, h.z0, h.z1); }
   const floor = (rm, m) => plane(rm.x1 - rm.x0 + 0.12, rm.z1 - rm.z0 + 0.12, m, (rm.x0 + rm.x1) / 2, 0.003, (rm.z0 + rm.z1) / 2, -Math.PI / 2);
   const ceiling = (rm, m) => keep.slab.push(plane(rm.x1 - rm.x0 + 0.12, rm.z1 - rm.z0 + 0.12, m, (rm.x0 + rm.x1) / 2, CEIL, (rm.z0 + rm.z1) / 2, Math.PI / 2));
   const ceilM = mat(0xf1f1ee, 0.9, 0, { side: THREE.DoubleSide });
-  floor(R('hall'), mat(0xffffff, 0.45, 0, { map: rep(concT.clone(), 6, 6) }));
+  { const h = R('hall'), p = L.pit, conc = (x0, x1, z0, z1) => plane(x1 - x0, z1 - z0, mat(0xffffff, 0.45, 0, { map: rep(concT.clone(), (x1 - x0) / 2, (z1 - z0) / 2) }), (x0 + x1) / 2, 0.003, (z0 + z1) / 2, -Math.PI / 2);
+    conc(h.x0 - 0.06, h.x1 + 0.06, h.z0 - 0.06, p.z0); conc(h.x0 - 0.06, p.x0, p.z0, h.z1 + 0.06); } // the hall's floor, round the sunken lounge
   floor(R('hallway'), oakM([1, 6]));
   floor(R('music'), oakM([2, 1.4]));
   floor(R('av'), mat(0xffffff, 1, 0, { map: rep(carpetT.clone(), 6, 2) }));
@@ -50,10 +64,10 @@ export async function buildBuilding(ctx) {
   ['hall', 'hallway', 'av', 'music', 'wc', 'pass', 'kitchen', 'storage', 'power'].forEach(id => ceiling(R(id), ceilM));
 
   // ---------- walls, painted room by room ----------
-  // A palette from the office's sage: sand and a terracotta accent in the hall, sage in the hallway, teal in the music
+  // A palette from the office's sage: sand and a terracotta TV wall in the hall, sage in the hallway, teal in the music
   // room, cream in the kitchen (its units are red), olive in the WC, charcoal in the theater and the AV room, warm greys for storage and power
-  const PAINT = { hall: 0xd8ccb5, 'hall:E': 0xc27e5c, hallway: 0xa9b59b, pass: 0xa9b59b, music: 0x6f8f8a, theater: 0x23262c, av: 0x454b54,
-    wc: 0x97a184, kitchen: 0xe4d7c0, storage: 0xb9b1a3, power: 0xc3c9bd };
+  const PAINT = { hall: 0xd8ccb5, 'hall:S': 0xc27e5c, hallway: 0xa9b59b, pass: 0xa9b59b, music: 0x6f8f8a, theater: 0x23262c, av: 0x454b54,
+    wc: 0x97a184, kitchen: 0xe4d7c0, storage: 0xb9b1a3, power: 0xc3c9bd, office: 0x8e9c88, radio: 0x8e9c88 };
   const paintMs = {}, paintM2 = key => paintMs[key] || (paintMs[key] = mat(PAINT[key], 0.9));
   const roomAt = (x, z) => { const r = L.rooms.find(q => x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1); if (r) return r.id;
     return x < xW - 0.02 || x > xE + 0.02 || z < BZ - 0.02 || z > zS + 0.02 ? 'out' : null; };
@@ -74,7 +88,7 @@ export async function buildBuilding(ctx) {
     }
   }
   const edges = along => [...new Set(L.rooms.flatMap(r => along === 'z' ? [r.z0, r.z1] : [r.x0, r.x1]))].sort((u, v) => u - v);
-  // a wall along z (at x = at, from z = a to b) or along x (at z = at, from x = a to b), with openings [p, q, top];
+  // a wall along z (at x = at, from z = a to b) or along x (at z = at, from x = a to b), with openings [p, q, top, sill];
   // m is a material for both faces, or 'paint' for each face in its room's colour
   function wall(along, at, a, b, t, m, openings = [], h = CEIL, block = true) {
     const cuts = m === 'paint' ? edges(along) : [];
@@ -84,7 +98,7 @@ export async function buildBuilding(ctx) {
       if (along === 'z') box(t, hy, q - p, m, at, (y0 + y1) / 2, mid); else box(q - p, hy, t, m, mid, (y0 + y1) / 2, at); };
     const blocker = (p, q) => { if (block && q - p > 0.01) { if (along === 'z') seg(at, p, at, q, t / 2); else seg(p, at, q, at, t / 2); } };
     let s = a;
-    for (const [p, q, top = 2.1] of openings.slice().sort((u, v) => u[0] - v[0])) { piece(s, p, 0, h); blocker(s, p); piece(p, q, top, h); s = q; }
+    for (const [p, q, top = 2.1, sill = 0] of openings.slice().sort((u, v) => u[0] - v[0])) { piece(s, p, 0, h); blocker(s, p); piece(p, q, top, h); if (sill) { piece(p, q, 0, sill); blocker(p, q); } s = q; }
     piece(s, b, 0, h); blocker(s, b);
   }
   const door = id => { const d = L.doors.find(q => q.id === id); return [d.a, d.b, d.kind === 'open' ? 2.4 : 2.1]; };
@@ -101,7 +115,8 @@ export async function buildBuilding(ctx) {
     [-0.03, 0.03].forEach(o => plane(pt.b - pt.a, pt.y1 - pt.y0, pane, (pt.a + pt.b) / 2, (pt.y0 + pt.y1) / 2, pt.at + o));
   }
   wall('z', -3.06, BZ, 0, T, 'paint', [door('yard')]);
-  wall('z', -3.06, 5.0, zS, T, 'paint', [door('hallopen')]);
+  wall('z', RW + 0.06, 0.12, 5.0, T, 'paint', [door('radio')]);           // the office and the radio shack
+  wall('x', 0.06, RW, xE, T, 'paint', [door('radiopower')]);               // the radio shack and the power room
   wall('z', -0.07, BZ, 0, T, extM, [], CEIL, false);         // the server room's walls, seen from the courtyard
   wall('z', RW + 0.07, BZ, 0, T, 'paint', [], CEIL, false); // and from the power room
   wall('x', BZ - 0.135, xW - X, -3.0, X, 'paint', [], TOPX);
@@ -111,15 +126,16 @@ export async function buildBuilding(ctx) {
   wall('z', xE + X / 2, BZ - 0.26, 0, X, 'paint', [door('power')], TOPX);
   wall('z', xE + 0.185, 0, 5.12, 0.13, extM, [], TOPX, false); // the office's outside skin
   wall('z', xE + X / 2, 5.0, zS + X, X, 'paint', [door('entry')], TOPX);
-  box(xE + X + 3.0, TOPX - CEIL, X, extM, (-3.0 + xE + X) / 2, (CEIL + TOPX) / 2, zS + X / 2); // over the hall's glass
-  // the hall's south side: glass from the floor to the ceiling, aluminium mullions
-  {
-    const glass = new THREE.MeshPhysicalMaterial({ color: 0xdfece8, roughness: 0.05, transparent: true, opacity: 0.1, envMapIntensity: 0.7, depthWrite: false, side: THREE.DoubleSide });
-    const w = xE + 3.0, n = Math.round(w / 1.5);
-    plane(w, CEIL, glass, (-3.0 + xE) / 2, CEIL / 2, zS + 0.06);
-    for (let k = 0; k <= n; k++) box(0.06, CEIL, 0.12, alu, -3.0 + k * w / n, CEIL / 2, zS + 0.06);
-    box(w, 0.06, 0.12, alu, (-3.0 + xE) / 2, 0.03, zS + 0.06); box(w, 0.06, 0.12, alu, (-3.0 + xE) / 2, CEIL - 0.03, zS + 0.06);
-    seg(-3.0, zS + 0.06, xE, zS + 0.06, 0.06);
+  // the hall's south wall, with its windows: a pane in an aluminium frame and a sill board inside
+  { const { sill, head, at } = L.win;
+    wall('x', zS + X / 2, -3.0, xE + X, X, 'paint', at.map(([a, b]) => [a, b, head, sill]), TOPX);
+    const glass = new THREE.MeshPhysicalMaterial({ color: 0xdfece8, roughness: 0.05, transparent: true, opacity: 0.12, envMapIntensity: 0.7, depthWrite: false, side: THREE.DoubleSide });
+    const sillM = mat(0xf3f1ec, 0.6), zc = zS + X / 2;
+    at.forEach(([a, b]) => { const w = b - a, h = head - sill, mx = (a + b) / 2, my = (sill + head) / 2;
+      plane(w, h, glass, mx, my, zc);
+      box(w, 0.06, 0.08, alu, mx, sill + 0.03, zc); box(w, 0.06, 0.08, alu, mx, head - 0.03, zc);
+      [a + 0.03, mx, b - 0.03].forEach(x => box(0.06, h, 0.08, alu, x, my, zc));
+      box(w + 0.1, 0.03, 0.16, sillM, mx, sill - 0.01, zS + 0.05); });
   }
   // the courtyard: open to the sky, screened to the north by timber louvres
   {
@@ -150,9 +166,9 @@ export async function buildBuilding(ctx) {
   // ---------- lights: a few real ones, the downlights you see, and hidden LED coves, switched room by room ----------
   // Each room's lights belong to a group with its own light panel by the door (the scene keeps the switches): the
   // ceiling lights and downlights, and the LED strips in a cove round the top of the walls with their colour.
-  const LNAME = { hall: 'Hall', hallway: 'Hallway', theater: 'Theater', av: 'AV room', music: 'Music room', wc: 'WC', kitchen: 'Kitchen', storage: 'Storage', power: 'Power room' };
+  const LNAME = { radio: 'Radio shack', hall: 'Hall', hallway: 'Hallway', theater: 'Theater', av: 'AV room', music: 'Music room', wc: 'WC', kitchen: 'Kitchen', storage: 'Storage', power: 'Power room' };
   const LDEF = { hall: [true, true, [255, 150, 60]], hallway: [true, true, [255, 196, 140]], theater: [false, true, [120, 80, 255]], av: [true, true, [0, 120, 255]],
-    music: [true, true, [0, 200, 160]], wc: [true, true, [255, 196, 140]], kitchen: [true, true, [255, 170, 90]], storage: [true, false, [220, 230, 255]], power: [true, false, [200, 220, 255]] };
+    radio: [true, true, [255, 120, 40]], music: [true, true, [0, 200, 160]], wc: [true, true, [255, 196, 140]], kitchen: [true, true, [255, 170, 90]], storage: [true, false, [220, 230, 255]], power: [true, false, [200, 220, 255]] };
   const LGROUP = id => (id === 'pass' ? 'hallway' : id);
   // the glow a hidden strip throws: a soft band, brightest at its edge, added on top of whatever it falls on
   const bandT = cnv(8, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
@@ -180,10 +196,10 @@ export async function buildBuilding(ctx) {
   const lamp = (x, z, I = 1.3, dist = 9, color = 0xffd2a0, y = CEIL - 0.4) => { const l = new THREE.PointLight(color, I, dist, 1.6); l.position.set(x, y, z); sc.add(l); keep.bldgLights.push(l);
     const r = lightRoom(roomAt(x, z) || ''); if (r) { r.lamps.push(l); r.base.push(I); } return l; };
   const grid = (rm, nx, nz) => { for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) disc(rm.x0 + (i + 0.5) * (rm.x1 - rm.x0) / nx, rm.z0 + (j + 0.5) * (rm.z1 - rm.z0) / nz); };
-  grid(R('hall'), 4, 4); grid(R('hallway'), 1, 8); grid(R('wc'), 1, 1); grid(R('pass'), 2, 1); grid(R('kitchen'), 1, 2); grid(R('storage'), 1, 3); grid(R('power'), 1, 2); grid(R('music'), 2, 1); grid(R('av'), 2, 1);
+  grid(R('hall'), 4, 4); grid(R('hallway'), 1, 8); grid(R('wc'), 1, 1); grid(R('pass'), 2, 1); grid(R('kitchen'), 1, 2); grid(R('storage'), 1, 3); grid(R('power'), 1, 2); grid(R('music'), 2, 1); grid(R('av'), 2, 1); grid(R('radio'), 1, 2);
   { const h = R('hall'); lamp(h.x0 + (h.x1 - h.x0) * 0.3, (h.z0 + h.z1) / 2, 1.6, 11); lamp(h.x0 + (h.x1 - h.x0) * 0.75, (h.z0 + h.z1) / 2, 1.6, 11); }
   { const h = R('hallway'); lamp((h.x0 + h.x1) / 2, h.z0 + 5, 0.7, 7); lamp((h.x0 + h.x1) / 2, h.z1 - 5, 0.7, 7); }
-  [['music', 1.1], ['av', 0.5], ['wc', 0.6], ['kitchen', 0.7], ['storage', 0.7, 0xeef3ff], ['power', 0.7, 0xeef3ff]].forEach(([id, I, col]) => { const m = R(id); lamp((m.x0 + m.x1) / 2, (m.z0 + m.z1) / 2, I, 7, col); });
+  [['radio', 0.9], ['music', 1.1], ['av', 0.5], ['wc', 0.6], ['kitchen', 0.7], ['storage', 0.7, 0xeef3ff], ['power', 0.7, 0xeef3ff]].forEach(([id, I, col]) => { const m = R(id); lamp((m.x0 + m.x1) / 2, (m.z0 + m.z1) / 2, I, 7, col); });
   // the cove: a strip behind a lip 10 cm off the wall, so you see its glow on the ceiling and down the wall, not the strip
   const lipM = mat(0xf3f1ec, 0.6);
   function cove(id, rm, sides = 'NSEW', y = CEIL, lip = lipM) {
@@ -202,8 +218,10 @@ export async function buildBuilding(ctx) {
     if (sides.includes('N')) run(lx, true, mx, rm.z0, 1); if (sides.includes('S')) run(lx, true, mx, rm.z1, -1);
     if (sides.includes('W')) run(lz, false, rm.x0, mz, 1); if (sides.includes('E')) run(lz, false, rm.x1, mz, -1);
   }
-  ['hallway', 'pass', 'av', 'music', 'wc', 'kitchen', 'storage', 'power'].forEach(id => cove(id, R(id)));
-  cove('hall', R('hall'), 'NWE');
+  ['pass', 'av', 'music', 'wc', 'kitchen', 'storage', 'power', 'radio'].forEach(id => cove(id, R(id)));
+  // the hallway is open to the hall south of the office: no cove on that side, nor on the hall's west
+  cove('hallway', R('hallway'), 'NSW'); cove('hallway', { ...R('hallway'), z1: 5.06 }, 'E');
+  cove('hall', R('hall'), 'NES');
   // a light panel on the wall by each door, like the office's: it opens that room's lights and LED strips
   function panel(id, x, z, face) { // face: the direction the panel looks, '+x' or '-x'
     const c = document.createElement('canvas'); c.width = 180; c.height = 252; const g = c.getContext('2d');
@@ -222,7 +240,8 @@ export async function buildBuilding(ctx) {
   { const dr = id => L.doors.find(q => q.id === id);
     [['theater', -5.256], ['av', -5.246], ['music', -5.246], ['wc', -5.246], ['kitchen', -5.246]].forEach(([id, x]) => panel(id, x, dr(id).a - 0.28, '-x'));
     panel('storage', -7.866, dr('storage').b + 0.28, '-x');
-    panel('hallway', -3.126, dr('hallopen').b + 0.3, '-x');
+    panel('hallway', -5.114, dr('kitchen').b + 0.3, '+x');
+    panel('radio', RW + 0.126, dr('radio').b + 0.28, '+x');
     panel('hall', xE - 0.006, dr('entry').b + 0.3, '-x');
     panel('power', xE - 0.006, dr('power').b + 0.3, '-x'); }
 
@@ -239,8 +258,11 @@ export async function buildBuilding(ctx) {
     doorNames[id] = L.doors.find(d => d.id === id).name;
   }
   const H = Math.PI / 2;
-  ['theater', 'av', 'music', 'wc', 'kitchen'].forEach(id => { const d = L.doors.find(q => q.id === id); hinged(id, -5.24, d.a, d.b - d.a, H, 1); });
-  { const d = L.doors.find(q => q.id === 'storage'); hinged('storage', -7.86, d.a, d.b - d.a, H, 1); }
+  // into the rooms off the hallway; hb: hinged at the south jamb instead of the north
+  ['theater', 'av', 'music', 'wc', 'kitchen', 'pass'].forEach(id => { const d = L.doors.find(q => q.id === id); if (d.hb) hinged(id, -5.24, d.b, d.b - d.a, -H, -1); else hinged(id, -5.24, d.a, d.b - d.a, H, 1); });
+  // the radio shack's doors, hinged on the left as you go through: in from the office, on into the power room
+  { const d = L.doors.find(q => q.id === 'radio'); hinged('radio', RW + 0.12, d.a, d.b - d.a, H, -1); }
+  { const d = L.doors.find(q => q.id === 'radiopower'); hinged('radiopower', d.a, 0, d.b - d.a, 0, -1, 'steel'); }
   { const d = L.doors.find(q => q.id === 'yard'); hinged('yard', -3.0, d.a, d.b - d.a, H, -1, 'steel'); }
   { const d = L.doors.find(q => q.id === 'exit'); hinged('exit', d.a, zS + X, d.b - d.a, 0, 1, 'glass'); }
   { const d = L.doors.find(q => q.id === 'entry'); hinged('entry', xE, d.a, d.b - d.a, H, 1, 'glass'); }
@@ -249,7 +271,7 @@ export async function buildBuilding(ctx) {
   // ---------- models ----------
   // a copy of a model scaled to w × h × d metres (after turning it by `turn`), on the floor at (x, z), turned by ry
   async function placeSized(name, size, turn, x, z, ry = 0, y0 = 0) {
-    let m; try { m = (await loadModel(name)).clone(true); } catch (e) { return null; }
+    let m; try { m = cloneModel(await loadModel(name)); } catch (e) { return null; }
     m.traverse(o => { if (o.isMesh) o.userData.shared = true; });
     m.rotation.y = turn;
     const fit = new THREE.Group(); fit.add(m); fit.updateMatrixWorld(true);
@@ -262,7 +284,11 @@ export async function buildBuilding(ctx) {
   const sizeOf = o => { o.updateMatrixWorld(true); return new THREE.Box3().setFromObject(o); };
   // a wooden dining chair, its seat facing +z before turning by ry
   const chairM = mat(0x5b3d22, 0.6), seatM = mat(0x2d2a27, 0.85);
-  function diningChair(x, z, ry) { const g = grp(x, 0, z, ry);
+  // somewhere to sit: the point over the seat at floor height y, facing (dx, dz); the 3D view's E sits you there
+  keep.seats = keep.seats || []; keep.floors = L.floors;
+  // out: -1 for a chair pulled up to a desk, which you get up from backwards; or [dx, dz], where you stand up
+  const seat = (x, z, y, dx, dz, name, out) => keep.seats.push({ x, z, y, yaw: Math.atan2(-dx, -dz), name, out });
+  function diningChair(x, z, ry) { const g = grp(x, 0, z, ry); seat(x, z, 0, Math.sin(ry), Math.cos(ry), 'Chair');
     gbox(g, 0.44, 0.05, 0.44, seatM, 0, 0.46, 0); gbox(g, 0.44, 0.42, 0.04, chairM, 0, 0.7, -0.2);
     [[-0.19, -0.19], [0.19, -0.19], [-0.19, 0.19], [0.19, 0.19]].forEach(([a, b]) => gbox(g, 0.04, 0.44, 0.04, chairM, a, 0.22, b)); return g; }
 
@@ -271,64 +297,137 @@ export async function buildBuilding(ctx) {
   {
     // the pool table: an 8 ft table, its long side along the hall. The model's legs were shortened when it was packed
     // (its body and balls kept their shape) and its floating cue left out, so it scales evenly: balls stay round
-    const px = hall.x0 + 3.1, pz = hall.z0 + 5.3;
-    const pt = await placeSized('pool-table', [2.54, 'x'], 0, px, pz);
+    const { x: px, z: pz } = L.fit.pool;
+    const pt = await placeSized('pool-table', [2.54, 'x'], 0, px, pz, H); // turned: its long side north–south
     if (pt) info(pt, 'Pool table, 8 ft', 'Slate bed, with 1.4 m of cue space all round');
-    else box(2.54, 0.8, 1.42, mat(0x7a1f1f, 0.8), px, 0.4, pz);
-    rect(px - 1.27, px + 1.27, pz - 0.71, pz + 0.71, 0.82);
+    else box(1.42, 0.8, 2.54, mat(0x7a1f1f, 0.8), px, 0.4, pz);
+    rect(px - 0.71, px + 0.71, pz - 1.27, pz + 1.27, 0.82);
     // a long lamp over it
     const lampM = mat(0x1d1e21, 0.4, 0.6), glowM = mat(0xffffff, 0.4, 0, { emissive: 0xfff0d8, emissiveIntensity: 2.5 });
-    box(1.8, 0.08, 0.22, lampM, px, 1.75, pz); box(1.76, 0.01, 0.18, glowM, px, 1.705, pz);
-    [-0.7, 0.7].forEach(dx => box(0.01, CEIL - 1.79, 0.01, lampM, px + dx, (CEIL + 1.79) / 2, pz));
+    box(0.22, 0.08, 1.8, lampM, px, 1.75, pz); box(0.18, 0.01, 1.76, glowM, px, 1.705, pz);
+    [-0.7, 0.7].forEach(dz => box(0.01, CEIL - 1.79, 0.01, lampM, px, (CEIL + 1.79) / 2, pz + dz));
     lamp(px, pz, 1.4, 5, 0xfff0d8, 1.55);
 
-    // the games table: the oak table stretched to 2.4 × 1.2 m, eight chairs
-    const gx = hall.x1 - 3.2, gz = hall.z0 + 2.9;
-    const gt = await placeSized('oak-table', [2.4, 0.76, 1.2], Math.PI / 2, gx, gz);
-    if (gt) info(gt, 'Games table', 'D&D and board games, eight seats'); else box(2.4, 0.76, 1.2, oakM([1, 1]), gx, 0.38, gz);
-    rect(gx - 1.2, gx + 1.2, gz - 0.6, gz + 0.6, 0.8);
+    // the games table: the oak table stretched to 2.4 × 1.2 m, its long side north–south, eight chairs
+    const { x: gx, z: gz } = L.fit.games;
+    const gt = await placeSized('oak-table', [2.4, 0.76, 1.2], Math.PI / 2, gx, gz, H);
+    if (gt) info(gt, 'Games table', 'D&D and board games, eight seats'); else box(1.2, 0.76, 2.4, oakM([1, 1]), gx, 0.38, gz);
+    rect(gx - 0.6, gx + 0.6, gz - 1.2, gz + 1.2, 0.8);
+    // a board game set out in the middle of it: the "Ventis Mare Boardgame" model, 43 × 60 cm as modelled
+    const bg = await placeSized('boardgame', [0.6, 'z'], 0, gx, gz, 0, 0.76);
+    if (bg) info(bg, 'Board game', 'Ventis Mare, set out for the next session');
     const chair = diningChair;
-    [-0.8, 0, 0.8].forEach(dx => { chair(gx + dx, gz - 0.95, 0); chair(gx + dx, gz + 0.95, Math.PI); });
-    chair(gx - 1.55, gz, Math.PI / 2); chair(gx + 1.55, gz, -Math.PI / 2);
-    rect(gx - 1.8, gx + 1.8, gz - 1.2, gz + 1.2, 0.6);
+    [-0.8, 0, 0.8].forEach(dz => { chair(gx - 0.95, gz + dz, H); chair(gx + 0.95, gz + dz, -H); });
+    chair(gx, gz - 1.55, 0); chair(gx, gz + 1.55, Math.PI);
+    rect(gx - 1.2, gx + 1.2, gz - 1.8, gz + 1.8, 0.6);
 
-    // the corner sofa facing the TV on the east wall; its chaise points at the TV
-    const tz = hall.z0 + 7.9, sx = hall.x1 - 3.4;
-    const sofa = await placeSized('corner-sofa', [3.34, 'z'], Math.PI, sx, tz);
-    if (sofa) info(sofa, 'Corner sofa', 'Faces the TV, with room for eight'); else box(1.0, 0.8, 3.3, mat(0x77736c, 0.9), sx - 0.75, 0.4, tz);
-    rect(sx - 1.25, sx - 0.25, tz - 1.67, tz + 1.67, 0.8, ['x0']); rect(sx - 0.25, sx + 1.25, tz + 0.67, tz + 1.67, 0.6, ['x1', 'z0']);
-    // the rug and a low coffee table
-    plane(3.4, 3.0, mat(0x6b6157, 0.95), sx + 0.6, 0.006, tz - 0.1, -Math.PI / 2);
-    box(1.1, 0.35, 0.6, mat(0x4a3424, 0.55), sx + 0.55, 0.175, tz - 0.45); rect(sx, sx + 1.1, tz - 0.75, tz - 0.15, 0.4);
-    // the TV: an 85" panel on the east wall, a long low console under it with the PS5 and the Steam Machine
-    const tvx = hall.x1 - 0.04, tvW = 1.89, tvH = 1.08;
+    // the lounge, sunk 40 cm (building.js: L.pit): two corner sofas, the second the mirror of the first, their chaises
+    // pointing at the TV on the south wall; cube bookshelves behind the backs and down the west side
+    const { P } = L.lounge, pit = L.pit, Y = pit.y;
+    const lrect = (a0, a1, d0, d1, y1, exits) => { const [xa, za] = P(a1, d1), [xb, zb] = P(a0, d0); rect(xa, xb, za, zb, y1, exits); };
+    for (const sd of [1, -1]) { // +1: the west sofa; -1: its mirror image to the east
+      const [sx, sz] = P(sd * 1.67, 3.4);
+      const sofa = await placeSized('corner-sofa', [3.34, 'z'], Math.PI, sx, sz, -H, Y);
+      if (sofa) { if (sd < 0) { sofa.rotation.y = H; sofa.scale.x = -1; } info(sofa, 'Corner sofa', sd > 0 ? 'One of two, mirrored; facing the TV' : 'The mirror of the west one; facing the TV'); }
+      else { const [fx, fz] = P(sd * 1.67, 4.15); box(3.3, 0.8, 1.0, mat(0x77736c, 0.9), fx, Y + 0.4, fz); }
+      lrect(Math.min(0, sd * 3.34), Math.max(0, sd * 3.34), 3.65, 4.65, 0.8, ['z1']);
+      lrect(Math.min(sd * 2.34, sd * 3.34), Math.max(sd * 2.34, sd * 3.34), 2.15, 3.65, 0.6, ['z1', sd > 0 ? 'x1' : 'x0']);
+      [0.6, 1.6].forEach(a => seat(...P(sd * a, 4.15), Y, 0, 1, 'Corner sofa'));
+      seat(...P(sd * 2.84, 3.4), Y, 0, 1, 'Chaise');
+    }
+    // the pit: its floor, its sides below the hall floor, and the two steps down at its south-west corner
+    { const pm = paintM2('hall'), st = pit.step;
+      plane(pit.x1 - pit.x0, pit.z1 - pit.z0, oakM([3, 3]), (pit.x0 + pit.x1) / 2, Y + 0.003, (pit.z0 + pit.z1) / 2, -Math.PI / 2);
+      box(pit.x1 - pit.x0 + 0.12, -Y, 0.12, pm, (pit.x0 + pit.x1) / 2 - 0.06, Y / 2, pit.z0 - 0.06);
+      box(0.12, -Y, pit.z1 - pit.z0, pm, pit.x0 - 0.06, Y / 2, (pit.z0 + pit.z1) / 2);
+      box(0.06, -Y, pit.z1 - pit.z0, pm, pit.x1 + 0.03, Y / 2, (pit.z0 + pit.z1) / 2);
+      box(pit.x1 - pit.x0, -Y, 0.06, paintM2('hall:S'), (pit.x0 + pit.x1) / 2, Y / 2, pit.z1 + 0.03);
+      box(st.x1 - st.x0, st.y - Y, st.z1 - st.z0, oakM([0.3, 2]), (st.x0 + st.x1) / 2, (Y + st.y) / 2, (st.z0 + st.z1) / 2); }
+    // the rug and a low coffee table between the chaises
+    { const [rx, rz] = P(0, 3.0); plane(4.4, 3.2, mat(0x6b6157, 0.95), rx, Y + 0.006, rz, -Math.PI / 2); }
+    { const [cx, cz] = P(0, 2.7), ct = await placeSized('coffee-table', [1.4, 0.4, 0.8], 0, cx, cz, 0, Y); // the model, made low: 1.4 × 0.8 m, 40 cm
+      if (ct) info(ct, 'Coffee table', 'Between the two chaises'); else box(1.4, 0.35, 0.8, mat(0x4a3424, 0.55), cx, Y + 0.175, cz);
+      lrect(-0.7, 0.7, 2.3, 3.1, 0.45); }
+    // the TV: an 85" panel on the south wall at the pit's eye height, a long low console under it with the PS5 and the Steam Machine
+    const [tvx, tvz] = P(0, 0.04), tvW = 1.89, tvH = 1.08;
     const game = cnv(1280, 720, (g, w, h) => {
       const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#2b4b7a'); sky.addColorStop(0.55, '#e28b52'); sky.addColorStop(1, '#3a2a2a'); g.fillStyle = sky; g.fillRect(0, 0, w, h);
       g.fillStyle = '#1d2433'; for (let i = 0; i < 9; i++) { const bx = i * 150 - 20, bh = 140 + (i * 53) % 160; g.fillRect(bx, h * 0.62 - bh, 120, bh + 400); }
       g.fillStyle = '#ffd27a'; g.beginPath(); g.arc(w * 0.72, h * 0.42, 46, 0, 7); g.fill();
       g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(40, 40, 220, 14); g.fillStyle = '#7ee787'; g.fillRect(40, 40, 160, 14); g.fillStyle = '#fff'; g.font = 'bold 30px sans-serif'; g.fillText('PRESS ANY BUTTON', w / 2 - 150, h - 60);
     });
-    const tv = grp(tvx, 1.35, tz, -Math.PI / 2);
+    const tv = grp(tvx, Y + 1.15, tvz, Math.PI);
     tv.add(new THREE.Mesh(new THREE.PlaneGeometry(tvW, tvH), new THREE.MeshBasicMaterial({ map: game, toneMapped: false, color: 0xd6dade })));
     gbox(tv, tvW + 0.02, tvH + 0.02, 0.035, mat(0x0c0c0d, 0.4, 0.3), 0, 0, -0.02);
     info(tv, 'TV, 85"', 'PS5 and Steam Machine in the console under it');
-    box(0.42, 0.45, 2.2, mat(0x3c2e22, 0.55), hall.x1 - 0.22, 0.225, tz); rect(hall.x1 - 0.45, hall.x1, tz - 1.1, tz + 1.1, 0.5);
+    // the TV stand (the "TV Stand" model, 2 m wide) under it, and a floor-standing speaker either side, as in the
+    // office, turned in towards the middle of the sofas
+    const SH = 0.41; // the stand's height
+    { const [kx, kz] = P(0, 0.3), st = await placeSized('tv-stand', [2.0, 'x'], 0, kx, kz, Math.PI, Y);
+      if (st) info(st, 'TV stand', 'The PS5 and the Steam Machine on it'); else box(2.0, SH, 0.5, mat(0x3c2e22, 0.55), kx, Y + SH / 2, kz);
+      lrect(-1.0, 1.0, 0.04, 0.56, SH + 0.05); }
+    { const [ex, ez] = P(0, 4.0);
+      for (const sd of [-1, 1]) { const [sx, sz] = P(sd * 1.45, 0.45), ry = Math.atan2(ex - sx, ez - sz);
+        const sp = await placeSized('floor-speaker', [1.09], 0, sx, sz, ry, Y);
+        if (sp) info(sp, 'Floor-standing speaker', 'One of a pair either side of the TV, the same as in the office');
+        lrect(sd * 1.45 - 0.2, sd * 1.45 + 0.2, 0.25, 0.65, 1.09); } }
     // the consoles on the console: the "Ps5 & Gta VI" model (with its controller and a game) and the Steam Machine
-    const ps5 = await placeSized('ps5', [0.39], 0, hall.x1 - 0.24, tz - 0.55, -H, 0.45);
+    const ps5 = await placeSized('ps5', [0.39], 0, ...P(-0.55, 0.3), Math.PI, Y + SH);
     if (ps5) info(ps5, 'PlayStation 5 Pro', 'With a DualSense and a game');
-    else { const g = grp(hall.x1 - 0.25, 0.45, tz - 0.5); gbox(g, 0.26, 0.39, 0.1, mat(0xf2f2f0, 0.35), 0, 0.195, 0); info(g, 'PlayStation 5 Pro', 'Two controllers'); }
-    const sm = await placeSized('steam-machine', [0.16], 0, hall.x1 - 0.22, tz + 0.55, -H, 0.45);
+    else { const g = grp(P(-0.5, 0.3)[0], Y + SH, P(-0.5, 0.3)[1]); gbox(g, 0.26, 0.39, 0.1, mat(0xf2f2f0, 0.35), 0, 0.195, 0); info(g, 'PlayStation 5 Pro', 'Two controllers'); }
+    const sm = await placeSized('steam-machine', [0.16], 0, ...P(0.55, 0.3), Math.PI, Y + SH);
     if (sm) info(sm, 'Steam Machine', 'Valve’s living-room PC, with a Steam Controller');
-    else { const g = grp(hall.x1 - 0.25, 0.45, tz + 0.5); gbox(g, 0.16, 0.156, 0.16, mat(0x17181b, 0.5, 0.2), 0, 0.078, 0); info(g, 'Steam Machine', 'Valve’s living-room PC, with a Steam Controller'); }
+    else { const g = grp(P(0.5, 0.3)[0], Y + SH, P(0.5, 0.3)[1]); gbox(g, 0.16, 0.156, 0.16, mat(0x17181b, 0.5, 0.2), 0, 0.078, 0); info(g, 'Steam Machine', 'Valve’s living-room PC, with a Steam Controller'); }
   }
 
-  // ---------- cube bookshelves: an L that closes the lounge off from the pool and games tables, one in the office ----------
+  // ---------- the home bar, on the hall's east wall between the front door and the lounge ----------
+  // shortcut: drawn counter, back bar, bottles and stools until its model arrives
   {
-    const nsX = hall.x1 - 4.9, ewZ = hall.z0 + 5.0, U = 1.47;
-    const units = [];
-    for (let k = 0; k < 2; k++) units.push([nsX - 0.2 + U / 2 + k * U, ewZ, 0]);      // east–west, behind the games table
-    for (let k = 0; k < 2; k++) units.push([nsX, ewZ + 0.2 + U / 2 + k * U, H]);      // north–south, behind the sofa
-    const of = R('office'); units.push([of.x0 + 0.21, (of.z0 + of.z1) / 2, H]);           // the office's west wall
+    const b = L.fit.bar, len = b.len;
+    const wood = mat(0x3b2a1e, 0.5), topM = mat(0x1d1e21, 0.3, 0.2), steel = mat(0x8c9196, 0.3, 0.8), seatTop = mat(0x2d2a27, 0.7);
+    const bottleM = [0x3e6b2e, 0x7a3a12, 0xd9d2c0, 0x2a4a7a, 0x6b1f2a].map(c => mat(c, 0.15, 0.1));
+    const at = (u, n) => [b.x + u * b.u[0] + n * b.n[0], b.z + u * b.u[1] + n * b.n[1]]; // u along the counter, n towards the stools
+    const bar = grp(b.x, 0, b.z, Math.atan2(-b.u[1], b.u[0])); // its local x runs along u, local z along n
+    gbox(bar, len, 1.0, 0.55, wood, 0, 0.5, 0); gbox(bar, len + 0.06, 0.04, 0.64, topM, 0, 1.02, 0.03);
+    gbox(bar, len, 0.9, 0.45, wood, 0, 0.45, -1.1); gbox(bar, len, 2.1, 0.04, wood, 0, 1.05, -1.35); // the back bar and its panel
+    [1.5, 1.9].forEach((y, r) => { gbox(bar, len, 0.03, 0.24, wood, 0, y, -1.2);
+      for (let k = 0; k < 14; k++) gbox(bar, 0.07, 0.26 + (k % 3) * 0.03, 0.07, bottleM[(k + r * 2) % bottleM.length], -len / 2 + 0.15 + k * (len - 0.3) / 13, y + 0.15 + (k % 3) * 0.015, -1.2); });
+    info(bar, 'Home bar', 'Counter and back bar, three stools; a placeholder until its model');
+    for (const n of [0, -1.1, -1.35]) { const [ax, az] = at(-len / 2, n), [bx, bz] = at(len / 2, n); seg(ax, az, bx, bz, n === 0 ? 0.3 : 0.24); }
+    [-0.8, 0, 0.8].forEach(u => { const [x, z] = at(u, 0.6), st = grp(x, 0, z);
+      gbox(st, 0.36, 0.06, 0.36, seatTop, 0, 0.75, 0); gbox(st, 0.05, 0.72, 0.05, steel, 0, 0.36, 0); gbox(st, 0.4, 0.02, 0.4, steel, 0, 0.01, 0); gbox(st, 0.3, 0.02, 0.3, steel, 0, 0.3, 0);
+      rect(x - 0.18, x + 0.18, z - 0.18, z + 0.18, 0.8); seat(x, z, 0.3, -b.n[0], -b.n[1], 'Bar stool'); });
+  }
+
+  // ---------- a sim racing rig with its PC, two arcade cabinets behind it, west of the lounge ----------
+  {
+    for (const [x, z] of L.fit.arcades) {
+      const a = await placeSized('arcade', [1.8], 0, x, z, H); // the model's front is its +x side: turned to face north
+      if (a) info(a, 'Arcade cabinet', 'Defender-style upright, one of two'); else box(0.72, 1.8, 0.86, mat(0x202124, 0.5), x, 0.9, z);
+      rect(x - 0.36, x + 0.36, z - 0.43, z + 0.43, 1.8);
+    }
+    const { rig, pc } = L.fit;
+    const r = await placeSized('sim-rig', [1.65, 'x'], 0, rig.x, rig.z, Math.PI); // the model's seat is at its -z end
+    if (r) info(r, 'Sim racing rig', 'Cockpit, wheel, pedals and screens; its PC beside it'); else box(1.65, 1.2, 1.9, mat(0x202124, 0.5), rig.x, 0.6, rig.z);
+    rect(rig.x - 0.83, rig.x + 0.83, rig.z - 0.95, rig.z + 0.95, 1.4);
+    seat(rig.x, rig.z + 0.35, 0, 0, -1, 'Sim racing seat', [1.1, 0]); // out to its east side
+    const t = await placeSized('pc-case', [0.47], Math.PI, pc.x, pc.z, -H);
+    if (t) info(t, 'Gaming PC', 'Runs the sim rig'); else box(0.66, 0.47, 0.2, mat(0x2a2c30, 0.4, 0.7), pc.x, 0.235, pc.z);
+    rect(pc.x - 0.33, pc.x + 0.33, pc.z - 0.1, pc.z + 0.1, 0.5);
+  }
+
+  // ---------- the office sofa, on its east wall facing the room ----------
+  {
+    const { x, z } = L.fit.sofa;
+    const so = await placeSized('leather-sofa', [2.3, 'x'], Math.PI, x, z, H);
+    if (so) info(so, 'Sofa', 'Three seats, for a break from the desk'); else box(0.95, 0.85, 2.3, mat(0x161616, 0.5), x, 0.425, z);
+    rect(x - 0.48, x + 0.48, z - 1.15, z + 1.15, 0.9, ['x0']);
+    [-0.7, 0, 0.7].forEach(o => seat(x - 0.05, z + o, 0, -1, 0, 'Sofa'));
+  }
+
+  // ---------- cube bookshelves round the lounge, three on the office's west wall (building.js: L.shelves) ----------
+  {
+    const U = L.U, units = L.shelves.map(([x, z, turned]) => [x, z, turned ? H : 0]);
     for (const [x, z, ry] of units) {
       const sh = await placeSized('shelves', [U], 0, x, z, ry);
       const wx = ry ? 0.4 : U, wz = ry ? U : 0.4;
@@ -398,6 +497,7 @@ export async function buildBuilding(ctx) {
     const floorM = addM(soft), rimM = addM(soft);
     for (const [z, y0] of [[th.z0 + 4.7, 0], [th.z0 + 6.6, 0.3]]) for (const dx of [-1.3, 1.3]) {
       const so = await placeSized('leather-sofa', [2.3, 'x'], Math.PI, mx + dx, z, 0, y0);
+      [-0.7, 0, 0.7].forEach(o => seat(mx + dx + o, z, y0, 0, -1, 'Theater seat'));
       if (so) { info(so, 'Black leather sofa', 'Three seats, facing the screen'); const b = sizeOf(so); rect(b.min.x, b.max.x, b.min.z, b.max.z, y0 + 0.9); }
       else { box(2.3, 0.85, 0.95, mat(0x161616, 0.5), mx + dx, y0 + 0.425, z); rect(mx + dx - 1.15, mx + dx + 1.15, z - 0.48, z + 0.48, y0 + 0.9); }
       plane(2.9, 1.6, floorM, mx + dx, y0 + 0.012, z, -H); // a glow on the floor from under it
@@ -483,30 +583,14 @@ export async function buildBuilding(ctx) {
     // the piano against the wall to the AV room, its keys towards the room
     const pn = await placeSized('piano', [1.3], -H, mr.x1 - 2.2, mr.z0 + 0.6);
     if (pn) { info(pn, 'Upright piano', 'Acoustic, with a silent mode into headphones or the Mac'); const b = sizeOf(pn); rect(b.min.x, b.max.x, b.min.z, b.max.z, 1.3); }
-    // the corner desk: its long side on the outside wall, its return along the south wall; you sit facing the wall
-    const top = 0.75, wz = mr.z1 - 1.33, ex = mr.x0 + 0.6; // where you sit along the long side, and the desk's front edge
-    const dk = await placeSized('corner-desk', [top], 0, mr.x0 + 0.62, mr.z1 - 1.145, H);
-    if (dk) info(dk, 'Corner desk', '225 × 120 cm: screens on the long side, the Mac and the headphones on the return');
-    else { box(0.6, 0.04, 2.25, oakM([1, 1]), mr.x0 + 0.31, top - 0.02, mr.z1 - 1.145); box(0.6, 0.04, 0.6, oakM([1, 1]), mr.x0 + 0.91, top - 0.02, mr.z1 - 0.31); }
-    rect(mr.x0, ex, mr.z1 - 2.27, mr.z1, top + 0.05); rect(ex, mr.x0 + 1.22, mr.z1 - 0.62, mr.z1, top + 0.05);
-    const daw = cnv(1280, 720, (g, w, h) => { g.fillStyle = '#1e1f22'; g.fillRect(0, 0, w, h); const cols = ['#e2725b', '#5b9be2', '#7ee787', '#e3b341', '#bb9af7']; for (let t = 0; t < 10; t++) { g.fillStyle = '#2a2c30'; g.fillRect(0, 60 + t * 60, 180, 56); g.fillStyle = cols[t % 5]; for (let k = 0; k < 6; k++) { const x0 = 200 + Math.random() * 900; g.globalAlpha = 0.7; g.fillRect(x0, 64 + t * 60, 60 + Math.random() * 200, 48); } g.globalAlpha = 1; } g.fillStyle = '#e2725b'; g.fillRect(640, 40, 2, h); });
-    // two 27" screens: the "Near-future computer monitor" model on its own stand, turned in a little towards the chair
-    for (const sd of [-1, 1]) {
-      const mo = await placeSized('monitor', [0.615, 'x'], H, mr.x0 + 0.24, wz + sd * 0.325, H + sd * 0.1, top);
-      if (mo) { screenOn(mo, daw); info(mo, '27" monitor', 'One of two, 4K, on its own stand'); }
-      else { const s = grp(mr.x0 + 0.2, 1.08, wz + sd * 0.31, H); s.add(new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.34), new THREE.MeshBasicMaterial({ map: daw, toneMapped: false, color: 0xd6dade }))); gbox(s, 0.62, 0.36, 0.02, mat(0x0c0c0d, 0.4), 0, 0, -0.012); }
-    }
-    // the Yamaha speakers on the desk either side of the screens, turned in to the chair
-    for (const sd of [-1, 1]) { const sp = await placeSized('yamaha-ns6490', [0.42], 0, mr.x0 + 0.24, wz + sd * 0.79, H + sd * 0.25, top); if (sp) info(sp, 'Yamaha NS-6490', 'One of a pair, on the desk, turned in to the chair'); }
-    // the office's keyboard and mouse, the Mac Studio and the headphones on the return
-    await placeSized('keyboard', [0.44, 'x'], H, ex - 0.2, wz + 0.03, -H, top);
-    await placeSized('mouse', [0.129, 'z'], H, ex - 0.18, wz - 0.4, -H - 0.12, top);
-    const mac = await placeSized('mac-studio', [0.197, 'x'], H, mr.x0 + 1.0, mr.z1 - 0.3, Math.PI, top);
-    if (mac) info(mac, 'Mac Studio', 'Runs Logic Pro; the screens, the speakers and the piano plug into it');
-    const hp = await placeSized('headphones', [0.3], 0, mr.x0 + 0.45, mr.z1 - 0.3, H, top);
-    if (hp) info(hp, 'Headphones', 'Closed-back, on their stand, for the piano at night');
-    // the same chair as at your desk in the office, pulled up to the desk the same way
-    const ch = await placeModelUniform('office-chair', 1.2, H, ex + 0.42, wz, -H);
+    // the studio desk (the "Home Studio Desk 2023" model) against the outside wall, facing into the room: its screens,
+    // KRK monitors, 88-key controller, MIDI mixer and rack bays come with it; the office's chair pulled up to it
+    const wz = (mr.z0 + mr.z1) / 2, ex = mr.x0 + 1.02; // the desk's middle along the wall, and its front edge
+    const dk = await placeSized('studio-desk', [2.46, 'x'], 0, mr.x0 + 0.52, wz, H);
+    if (dk) info(dk, 'Studio desk', 'Screens, KRK monitors, an 88-key controller, a MIDI mixer and rack bays');
+    else box(1.0, 0.75, 2.46, oakM([1, 1]), mr.x0 + 0.52, 0.375, wz);
+    rect(mr.x0, ex, wz - 1.23, wz + 1.23, 1.0);
+    const ch = await placeModelUniform('office-chair', 1.2, H, ex + 0.42, wz, -H); seat(ex + 0.42, wz, 0, -1, 0, 'Office chair', -1);
     if (ch) { info(ch, 'Office chair', 'The same chair as at your desk'); rect(ex + 0.16, ex + 0.68, wz - 0.27, wz + 0.27, 1.1); }
     // acoustic foam: behind the screens, above the piano, on the south wall's free part and on the east wall
     const tiles = [];
@@ -590,6 +674,104 @@ export async function buildBuilding(ctx) {
     cab(0.3, 0.42, 0.15, p.x0 + 0.08, p.z0 + 2.8, H, ['BYPASS'], 'Bypass switch', 'Feeds the UPS chain straight from the grid while the inverter is serviced').position.y = 1.25;
   }
 
+  // ---------- the radio shack: two workbenches in an L in the south-east corner, the radios on the one along the east
+  // wall, the electronics bench along the south wall ----------
+  // shortcut: plain boxes for the radios and the bench's tools until their models arrive
+  {
+    const rd = R('radio'), BD = 0.7, BLS = rd.x1 - BD - rd.x0, BL = rd.z1 - rd.z0, BH = 0.92, top = BH, kitM = mat(0x1b1c1f, 0.45, 0.3), topM = oakM([1, 1]);
+    // the "Workbench Low-poly" model, stretched to len × BD, BH tall; both wall to wall: the radio bench the whole east
+    // wall (BL), the electronics bench from the west wall to it (BLS)
+    const bench = async (x, z, along, len, label, sub) => {
+      const w = await placeSized('workbench', along === 'z' ? [BD, BH, len] : [len, BH, BD], along === 'z' ? 0 : H, x, z);
+      if (w) info(w, label, sub); else box(along === 'z' ? BD : len, BH, along === 'z' ? len : BD, topM, x, BH / 2, z);
+      if (along === 'z') rect(x - BD / 2, x + BD / 2, z - len / 2, z + len / 2, BH + 0.4); else rect(x - len / 2, x + len / 2, z - BD / 2, z + BD / 2, BH + 0.3);
+    };
+    const ex = rd.x1 - BD, ez = rd.z1 - BL / 2;          // the radio bench along the east wall
+    await bench(rd.x1 - BD / 2, ez, 'z', BL, 'Radio bench', 'The transceivers and their supply, a shelf of them over it');
+    await bench(ex - BLS / 2, rd.z1 - BD / 2, 'x', BLS, 'Electronics bench', 'Building and repairing: scope, soldering station, power supply');
+    // the transceivers and their power supply, a shelf of them on the wall; a scope and a soldering station on the other bench
+    const kit = grp(0, 0, 0);
+    const cz0 = ez - 0.2; // the chair's place along the bench: the two screens in front of it, the radios either side
+    gbox(kit, 0.6, 0.02, 2.4, topM, rd.x1 - 0.3, top + 0.78, cz0);
+    // the radios, drawn: a box with a lit front panel facing the chair and a real VFO knob. No brand: an HF rig, a
+    // VHF/UHF rig, the 13.8 V supply on the bench; an antenna tuner and an SWR meter on the shelf
+    const bodyM = mat(0x24262a, 0.45, 0.35), knobM = mat(0x111214, 0.35, 0.5);
+    const face = draw => { const t = cnv(512, 200, (g, w, h) => { g.fillStyle = '#1d1f23'; g.fillRect(0, 0, w, h); g.strokeStyle = '#3a3d42'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6); draw(g, w, h); }); return mat(0xffffff, 0.4, 0.2, { map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.35 }); };
+    const knob = (g, x, y, r) => { const gr = g.createRadialGradient(x - r / 3, y - r / 3, 2, x, y, r); gr.addColorStop(0, '#5a5d63'); gr.addColorStop(1, '#0d0e10'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+    const buttons = (g, x0, y0, n, m) => { g.fillStyle = '#3b3e44'; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) g.fillRect(x0 + i * 30, y0 + j * 22, 24, 14); };
+    const spectrum = (g, x, y, w, h, col) => { g.fillStyle = '#020409'; g.fillRect(x, y, w, h); g.strokeStyle = col; g.lineWidth = 2; g.beginPath();
+      for (let i = 0; i <= w; i += 3) { const pk = [0.25, 0.45, 0.7].reduce((a, c) => a + Math.exp(-(((i / w) - c) ** 2) / 0.0008), 0); g.lineTo(x + i, y + h * 0.55 - pk * h * 0.4 - Math.random() * 4); } g.stroke();
+      for (let r = y + h * 0.6; r < y + h; r += 2) for (let i = 0; i < w; i += 3) { const pk = [0.25, 0.45, 0.7].reduce((a, c) => a + Math.exp(-(((i / w) - c) ** 2) / 0.0005), 0), v = Math.min(1, pk + Math.random() * 0.3); g.fillStyle = `rgb(${v * 220 | 0},${v * 170 | 0},${40 + v * 160 | 0})`; g.fillRect(x + i, r, 3, 2); } };
+    const hf = face((g, w, h) => { spectrum(g, 150, 22, 210, 120, '#ffd86b'); g.fillStyle = '#9fe0ff'; g.font = 'bold 22px monospace'; g.fillText('14.074.00', 160, 46); buttons(g, 20, 30, 4, 5); knob(g, 430, 100, 62); knob(g, 60, 165, 16); knob(g, 110, 165, 16); g.fillStyle = '#c9ccd1'; g.font = '14px sans-serif'; g.fillText('HF / 50 MHz  100 W', 160, 172); });
+    const vu = face((g, w, h) => { spectrum(g, 140, 22, 230, 120, '#7ee7ff'); g.fillStyle = '#ffd86b'; g.font = 'bold 20px monospace'; g.fillText('145.500  433.500', 148, 46); buttons(g, 20, 30, 4, 5); knob(g, 440, 100, 58); g.fillStyle = '#c9ccd1'; g.font = '14px sans-serif'; g.fillText('VHF / UHF / 1.2 GHz  satellite', 150, 172); });
+    const psu = face((g, w, h) => { [[60, 'V', '13.8'], [260, 'A', ' 6.2']].forEach(([x, u, v]) => { g.fillStyle = '#0b0c0e'; g.fillRect(x, 30, 180, 90); g.fillStyle = '#ff5a3c'; g.font = 'bold 54px monospace'; g.fillText(v, x + 10, 96); g.fillStyle = '#c9ccd1'; g.font = '18px sans-serif'; g.fillText(u, x + 150, 112); }); knob(g, 470, 80, 22); g.fillStyle = '#7ee787'; g.beginPath(); g.arc(470, 160, 8, 0, 7); g.fill(); });
+    const tuner = face((g, w, h) => { g.fillStyle = '#e9e2c8'; g.fillRect(150, 25, 210, 120); g.strokeStyle = '#222'; g.lineWidth = 2; g.beginPath(); g.arc(255, 150, 95, Math.PI * 1.2, Math.PI * 1.8); g.stroke(); g.beginPath(); g.moveTo(255, 150); g.lineTo(220, 62); g.stroke(); knob(g, 70, 95, 45); knob(g, 440, 95, 45); });
+    const rig = (z, y, w, h, d, m, label, sub, vfo) => { const g = grp(rd.x1 - 0.06 - d / 2, y, z, -H); // its front, local +z, faces the chair
+      gbox(g, w, h, d, [bodyM, bodyM, bodyM, bodyM, m, bodyM], 0, h / 2, 0);
+      if (vfo) { const k = new THREE.Mesh(new THREE.CylinderGeometry(vfo, vfo, 0.025, 32), knobM); k.rotation.x = H; k.position.set(w * (430 / 512 - 0.5), h * (0.5 - 100 / 200) + h / 2, d / 2 + 0.012); g.add(k); }
+      [-1, 1].forEach(sd => gbox(g, 0.02, 0.012, 0.02, knobM, sd * (w / 2 - 0.03), -0.006, d / 2 - 0.04)); // feet
+      info(g, label, sub); return g; };
+    rig(cz0 - 1.0, top + 0.012, 0.36, 0.13, 0.3, hf, 'HF transceiver', 'HF and 6 m, 100 W, a spectrum scope; the CW key in front of it');
+    rig(cz0 + 0.95, top + 0.012, 0.36, 0.13, 0.3, vu, 'VHF/UHF transceiver', '2 m, 70 cm and 23 cm, for satellites; the microphone in front of it');
+    rig(cz0 + 1.45, top, 0.3, 0.13, 0.32, psu, 'Power supply, 13.8 V', '50 A, switching, for the radios');
+    rig(cz0 - 0.6, top + 0.8, 0.3, 0.14, 0.26, tuner, 'Antenna tuner', 'Matches the HF antennas to the rig');
+    rig(cz0 + 0.6, top + 0.8, 0.26, 0.12, 0.2, face((g, w, h) => { [140, 370].forEach(x => { g.fillStyle = '#e9e2c8'; g.fillRect(x - 100, 25, 200, 110); g.strokeStyle = '#222'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, 130); g.lineTo(x - 50 + Math.random() * 40, 50); g.stroke(); }); }), 'SWR and power meter', 'Forward and reflected power, cross-needle');
+    // the free models: a Morse key (Smithsonian scan), a desk microphone and a handheld
+    const key = await placeSized('morse-key', [0.075], H, rd.x1 - 0.5, cz0 - 0.95, -H, top); // the scan's height: its base is about 25 cm long
+    if (key) info(key, 'Morse key', 'A straight key for CW, in front of the HF rig');
+    const mic = await placeSized('radio-mic', [0.28], 0, rd.x1 - 0.55, cz0 + 0.95, -H, top);
+    if (mic) info(mic, 'Desk microphone', 'For the VHF/UHF rig');
+    const ht = await placeSized('radio-handheld', [0.22, 'z'], 0, rd.x1 - 0.3, cz0 + 1.85, -H, top); // the model lies on its back: 22 cm long
+    if (ht) info(ht, 'Handheld', 'Dual-band, for the local repeaters and walking about');
+    gbox(kit, 0.4, 0.2, 0.15, kitM, rd.x0 + 0.45, top + 0.1, rd.z1 - 0.2);
+    gbox(kit, 0.2, 0.1, 0.15, mat(0x2f5f8f, 0.5, 0.3), rd.x0 + 0.95, top + 0.05, rd.z1 - 0.2);
+    info(kit, 'Bench tools', 'Placeholders: a scope and a soldering station');
+    // two screens for the radios: an SDR waterfall and the log with a map, turned in a little towards the chair
+    const sdr = cnv(1280, 720, (g, w, h) => { g.fillStyle = '#05070c'; g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#3fd0ff'; g.lineWidth = 2; g.beginPath(); for (let x = 0; x < w; x += 4) { const pk = [300, 520, 860, 1010].reduce((a, c) => a + 90 * Math.exp(-((x - c) ** 2) / 300), 0); g.lineTo(x, 250 - pk - Math.random() * 18); } g.stroke();
+      for (let y = 270; y < h; y += 3) for (let x = 0; x < w; x += 4) { const pk = [300, 520, 860, 1010].reduce((a, c) => a + Math.exp(-((x - c) ** 2) / 200), 0), r = Math.min(1, pk + Math.random() * 0.25); g.fillStyle = `rgb(${r * 255 | 0},${r * 200 | 0},${60 + r * 120 | 0})`; g.fillRect(x, y, 4, 3); }
+      g.fillStyle = '#e3b341'; g.font = 'bold 26px monospace'; g.fillText('14.074.000  USB-D   FT8', 20, 36); });
+    const log = cnv(1280, 720, (g, w, h) => { g.fillStyle = '#0d1117'; g.fillRect(0, 0, w, h); g.fillStyle = '#163a2a'; g.fillRect(640, 0, 640, h);
+      g.fillStyle = '#2e6b4a'; [[700, 120, 220, 140], [960, 180, 200, 160], [820, 380, 160, 220], [1080, 420, 140, 120]].forEach(([x, y, a, b]) => g.fillRect(x, y, a, b));
+      g.font = '20px monospace'; g.fillStyle = '#58a6ff'; g.fillText('UTC    CALL     BAND  MODE  RST', 20, 40);
+      ['0912  JA1XYZ   20m   FT8   -08', '0915  VK2ABC   20m   FT8   -12', '0921  K1TTT    17m   SSB   59', '0933  ZL3QQ    15m   FT8   -15', '0940  PY2AA    10m   CW    599', '0952  OH2BH    40m   SSB   57'].forEach((t, i) => { g.fillStyle = '#e6edf3'; g.fillText(t, 20, 80 + i * 34); });
+      g.fillStyle = '#ffcc00'; [[760, 200], [1010, 250], [890, 470], [1130, 470], [700, 300]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 7, 0, 7); g.fill(); }); });
+    // the same keyboard and mouse as at your desk, at the bench's front edge in front of the screens
+    await placeSized('keyboard', [0.44, 'x'], H, rd.x1 - BD + 0.2, cz0 + 0.03, H, top);
+    await placeSized('mouse', [0.129, 'z'], H, rd.x1 - BD + 0.22, cz0 + 0.4, H + 0.12, top);
+    for (const [sd, map] of [[-1, sdr], [1, log]]) {
+      const mo = await placeSized('monitor', [0.615, 'x'], H, rd.x1 - 0.22, cz0 + sd * 0.33, -H - sd * 0.1, top);
+      if (mo) { screenOn(mo, map); info(mo, '27" monitor', sd < 0 ? 'The SDR’s waterfall' : 'The log and a map of the contacts'); }
+      else { const s = grp(rd.x1 - 0.22, top + 0.33, cz0 + sd * 0.33, -H); s.add(new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.34), new THREE.MeshBasicMaterial({ map, toneMapped: false, color: 0xd6dade }))); }
+    }
+    // a tall chair at the radio bench, facing the wall
+    const cx = ex - 0.45, cz = ez - 0.2;
+    const ch = await placeModelUniform('office-chair', 1.2, H, cx, cz, H); seat(cx, cz, 0, 1, 0, 'Office chair', -1);
+    if (ch) { info(ch, 'Office chair', 'At the radio bench'); rect(cx - 0.26, cx + 0.26, cz - 0.27, cz + 0.27, 1.1, ['x0', 'z0', 'z1']); }
+  }
+
+  // ---------- comfort AC: a wall split high in each room; the big black ones in the hall and the theater ----------
+  {
+    const blackM = new Map(), blk = m => blackM.get(m) || blackM.set(m, Object.assign(m.clone(), { color: new THREE.Color(0x1c1d20) })).get(m);
+    // the unit blows towards `face` ('+x', '-x', '+z' or '-z'); its back is on the wall at (x, z)
+    async function split(x, z, face, big, where) {
+      const ry = { '+z': 0, '-z': Math.PI, '+x': H, '-x': -H }[face], w = big ? 1.1 : 0.8;
+      const g = await placeSized('ac-indoor', [w, 'x'], 0, x, z, ry, CEIL - (big ? 0.64 : 0.55));
+      if (!g) return;
+      const b = sizeOf(g), ax = face[1], sg = face[0] === '+' ? 1 : -1;
+      g.position[ax] += sg * ((b.max[ax] - b.min[ax]) / 2 + 0.01);
+      if (big) g.traverse(o => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(blk) : blk(o.material); });
+      info(g, big ? 'Air conditioner, large' : 'Air conditioner', `Wall split in ${where}; its outdoor unit in the courtyard`);
+    }
+    const th = R('theater'), av = R('av'), mr = R('music'), of = R('office'), rd = R('radio'), hl = R('hall');
+    await split(th.x0, th.z0 + 6.75, '+x', true, 'the home theater');
+    await split(hl.x0 + 5.2, hl.z0, '+z', true, 'the hall');
+    await split(av.x1 - 1.3, av.z1, '-z', false, 'the AV room');
+    await split(mr.x0 + 1.6, mr.z0, '+z', false, 'the music room');
+    await split(of.x0, 2.5, '+x', false, 'the office');
+    await split(rd.x1 - 0.65, rd.z0, '+z', false, 'the radio shack');
+  }
+
   // ---------- the server room's outdoor AC units: outside its north wall, behind the hot side, three to a row ----------
   {
     const n = plan.units.length, cols = Math.min(3, n), rows = Math.ceil(n / 3), wz = BZ - 0.26, uz = wz - 0.23;
@@ -613,7 +795,9 @@ export async function buildBuilding(ctx) {
     const bm = mat(0xe9ebec, 0.5, 0.2), bf = mat(0xffffff, 0.5, 0.2, { map: vent });
     const bess = grp(ox, 0.15, BZ + 1.2, -H); gbox(bess, 1.1, 2.35, 1.4, [bm, bm, bm, bm, bf, bm], 0, 1.175, 0);
     info(bess, 'Battery, 215 kWh', 'Outdoor LFP cabinet with its own 125 kW inverter; runs the building in a power cut');
-    const gen = grp(ox, 0.15, BZ + 4.3, -H); gbox(gen, 0.95, 1.2, 1.9, mat(0x2f5f8f, 0.5, 0.3), 0, 0.6, 0); gbox(gen, 0.6, 0.3, 0.02, mat(0x14161a, 0.5), 0, 0.85, 0.96);
+    // the generator: the "Power Generator thing" model, 1.9 m long; a drawn box if it will not load
+    let gen = await placeSized('generator', [1.9, 'x'], 0, ox, BZ + 4.3, 0, 0.15);
+    if (!gen) { gen = grp(ox, 0.15, BZ + 4.3, -H); gbox(gen, 0.95, 1.2, 1.9, mat(0x2f5f8f, 0.5, 0.3), 0, 0.6, 0); gbox(gen, 0.6, 0.3, 0.02, mat(0x14161a, 0.5), 0, 0.85, 0.96); }
     info(gen, 'Diesel generator, 15 kVA', 'Last resort, started by the hybrid inverter');
     rect(ox - 0.75, ox + 0.75, BZ + 0.6, BZ + 1.8, 2.5); rect(ox - 1.0, ox + 1.0, BZ + 3.8, BZ + 4.8, 1.4);
   }

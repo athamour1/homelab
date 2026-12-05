@@ -143,3 +143,60 @@ subwoofer.json
 
 Not used: "Digital Cinema Projector" by Connor Wassall is under the Sketchfab Standard licence, which does not allow
 sharing the file itself in a public repository or page, so the 3D view draws the projector instead.
+
+ac-indoor.json
+  This work is based on "conditioner Slide DC" (https://sketchfab.com/3d-models/conditioner-slide-dc-09ac70d323694899b9ac9133f2e1e64d)
+  by rk_m (https://sketchfab.com/rk_m) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Changes: buffer embedded in the .json, base colour texture scaled down to 512 px, metal/roughness map dropped. A wall split in six rooms; scaled up and tinted black for the hall and the theater.
+
+arcade.json
+  This work is based on "Defender Arcade" (https://sketchfab.com/3d-models/defender-arcade-9e656531a0ea4b6595d2337a4006a552)
+  by Delinx (https://sketchfab.com/delinx) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Changes: unpacked from the .glb and quantized with gltfpack, base colour texture scaled down to 512 px, normal and metal/roughness maps dropped. Two in the hall.
+
+sim-rig.json
+  This work is based on "racing simulator 4" (https://sketchfab.com/3d-models/racing-simulator-4-f240273fec7745dda163a96728667fdb)
+  by daffa.padrih (https://sketchfab.com/daffa.padrih) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Changes: unpacked from the .glb, simplified to about 10 % of its triangles with gltfpack, base colour texture scaled down to 512 px, normal and metal/roughness maps dropped.
+
+studio-desk.json
+  This work is based on "La Jarre à Son - Home Studio Desk 2023" (Sketchfab). The download carried no licence file:
+  check the model's page for its author and licence before publishing.
+  Changes: quantized with gltfpack, base colour and emissive textures scaled down to 512 px, other maps, lights and the camera dropped.
+
+workbench.json
+  This work is based on "Workbench Low-poly" (https://sketchfab.com/3d-models/workbench-low-poly-01c0b5991ad448ed917845df202867c2)
+  by MaX3Dd (https://sketchfab.com/MaX3Dd) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Changes: unpacked from the .glb and quantized with gltfpack, base colour texture scaled down to 512 px, other maps dropped. Stretched to bench height; two in the radio shack.
+
+morse-key.json
+  This work is based on "Morse-Vail Telegraph Key", a 3D scan by the Smithsonian Institution, National Museum of American History
+  (Smithsonian Open Access, CC0; archive.org copy https://archive.org/details/morse-telegraph-key-150k-4096-obj).
+  Changes: simplified to about 8 % of its triangles with gltfpack, base colour texture scaled down to 512 px, other maps dropped.
+
+radio-handheld.json
+  This work is based on "Walkie talkie" (https://poly.pizza/m/3ti6jnq4VAJ) by Poly by Google, licensed under CC-BY 3.0
+  (https://creativecommons.org/licenses/by/3.0/). Changes: quantized with gltfpack, resized.
+
+radio-mic.json
+  This work is based on "Mic" (https://poly.pizza/m/yqbacXdPsg) by iPoly3D, CC0. Changes: quantized with gltfpack, resized.
+
+boardgame.json
+  This work is based on "Ventis Mare Boardgame" (https://sketchfab.com/3d-models/ventis-mare-boardgame-22162e99dc814a14a084c61898053395)
+  by DIStudios (https://sketchfab.com/distudios_) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Changes: quantized with gltfpack, base colour textures scaled down to 512 px. On the games table in the hall.
+
+coffee-table.json
+  This work is based on "Coffee Table" (https://sketchfab.com/3d-models/coffee-table-664a3190da6b4ee08c4f1d5d79e2a20e)
+  by JrMadMan (https://sketchfab.com/JrMadMan) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Changes: quantized with gltfpack, base colour texture scaled down to 512 px, other maps dropped; made lower in the 3D view.
+
+tv-stand.json
+  This work is based on "TV Stand" (https://sketchfab.com/3d-models/tv-stand-f6b71d3807d74be69b46cb7b2f2743ad)
+  by Blaž Mraz (https://sketchfab.com/Mraz3D) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Changes: quantized with gltfpack, resized.
+
+generator.json
+  This work is based on "Power Generator thing" (https://sketchfab.com/3d-models/power-generator-thing-0fd0fdbd068d45ff9fd076ba5bf36a9f)
+  by tboiston (https://sketchfab.com/tboiston) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Changes: quantized with gltfpack, base colour texture scaled down to 512 px, other maps dropped; resized to 1.9 m.

@@ -14,7 +14,7 @@ const SIDED = {
     { id: 'dome', x: 840, y: 45, w: 230, h: 105, title: 'Observatory dome', sub: 'NexDome 2.2 m, GM1000 HPS, refractor, INDI PC', color: 'tunnel' },
     { id: 'drone', x: 1110, y: 45, w: 230, h: 105, title: 'Drone dock', sub: 'ArduPilot drone, RTK landing, automatic charging', color: 'edge' },
     { id: 'cab', x: 300, y: 225, w: 1040, h: 80, title: 'Roof cabinet', sub: 'PoE switch, SDRs and Pi 5 boards, surge arresters, small UPS', color: 'rack' },
-    { id: 'shack', x: 30, y: 430, w: 200, h: 110, title: 'Ham shack', sub: 'ANAN-G2, IC-9700, at your desk', color: 'phone' },
+    { id: 'shack', x: 30, y: 430, w: 200, h: 110, title: 'Ham shack', sub: 'ANAN-G2, IC-9700, in the radio shack', color: 'phone' },
     { id: 'seis', x: 250, y: 430, w: 200, h: 110, title: 'Seismograph', sub: 'Raspberry Shake RS4D, ground-floor slab', color: 'gen' },
     { id: 'swb', x: 480, y: 430, w: 210, h: 110, title: 'Switch B · VLAN 80', sub: 'OPNsense filters what leaves', color: 'mgmt' },
     { id: 'svc', x: 730, y: 430, w: 370, h: 110, title: 'Kubernetes services', sub: 'Mosquitto, Home Assistant, WeeWX, Ekos and INDI, SatNOGS, ChirpStack, NTRIP, Prometheus', color: 'compute' },

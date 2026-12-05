@@ -6,7 +6,8 @@
 const BLDG_WALL = 0.12, BLDG_EXT = 0.25;
 
 function bldgLayout(Wcm, Dcm) {
-  const RW = Wcm / 100, BZ = -Dcm / 100, zS = BZ + 20.5, xW = -12.24, xE = RW + 3.0;
+  // a deeper server room makes the west rooms longer, never the hall shorter than the 11.4 m its furniture is laid out for
+  const RW = Wcm / 100, BZ = -Dcm / 100, zS = Math.max(BZ + 20.5, 16.5), xW = -12.24, xE = RW + 3.0;
   const r = (id, name, x0, x1, z0, z1, kind) => ({ id, name, x0, x1, z0, z1, kind });
   const rooms = [
     r('theater', 'Home theater', xW, -5.24, BZ, BZ + 7.94, 'play'),
@@ -20,20 +21,22 @@ function bldgLayout(Wcm, Dcm) {
     r('yard', 'Courtyard', -3.0, -0.12, BZ, 0, 'outside'),
     r('dc', 'Datacenter', 0, RW, BZ, 0, 'work'),
     r('power', 'Power room', RW + 0.12, xE, BZ, 0, 'work'),
-    r('office', 'Office', -3.0, xE, 0.12, 5.0, 'work'),
+    r('office', 'Office', -3.0, RW, 0.12, 5.0, 'work'),
+    r('radio', 'Radio shack', RW + 0.12, xE, 0.12, 5.0, 'work'),
     r('hall', 'Hall', -3.0, xE, 5.12, zS, 'play'),
   ];
-  // doors: on a wall along z (at x) or along x (at z), from a to b. 'open' is a doorway with no leaf.
-  const d = (id, name, along, at, a, b, kind = 'door') => ({ id, name, along, at, a, b, kind });
+  // doors: on a wall along z (at x) or along x (at z), from a to b. 'open' is a doorway with no leaf. hb: hinged at b, not a.
+  const d = (id, name, along, at, a, b, kind = 'door', hb = false) => ({ id, name, along, at, a, b, kind, hb });
   const doors = [
-    d('theater', 'Theater door', 'z', -5.18, BZ + 6.4, BZ + 7.3),
-    d('av', 'AV room door', 'z', -5.18, BZ + 8.6, BZ + 9.5),
-    d('music', 'Music room door', 'z', -5.18, BZ + 12.6, BZ + 13.5),
+    d('theater', 'Theater door', 'z', -5.18, BZ + 6.4, BZ + 7.3, 'door', true),
+    d('av', 'AV room door', 'z', -5.18, BZ + 8.6, BZ + 9.5, 'door', true),
+    d('music', 'Music room door', 'z', -5.18, BZ + 12.6, BZ + 13.5, 'door', true),
     d('wc', 'WC door', 'z', -5.18, BZ + 15.0, BZ + 15.9),
     d('kitchen', 'Kitchen door', 'z', -5.18, BZ + 18.2, BZ + 19.1),
-    d('pass', 'Into the passage', 'z', -5.18, BZ + 16.22, BZ + 17.22, 'open'),
-    d('storage', 'Storage door', 'z', -7.80, BZ + 16.27, BZ + 17.17),
-    d('hallopen', 'Into the hall', 'z', -3.06, BZ + 15.4, BZ + 17.0, 'open'),
+    d('pass', 'Passage door', 'z', -5.18, BZ + 16.27, BZ + 17.17),
+    d('storage', 'Into the storage', 'z', -7.80, BZ + 16.22, BZ + 17.22, 'open'),
+    d('radio', 'Radio shack door', 'z', RW + 0.06, 0.3, 1.2),
+    d('radiopower', 'Power room door, from the radio shack', 'x', 0.06, RW + 1.0, RW + 1.9),
     d('yard', 'Door to the courtyard', 'z', -3.06, BZ + 1.0, BZ + 1.9),
     d('exit', 'Garden door', 'x', zS + BLDG_EXT / 2, -4.55, -3.65),
     d('entry', 'Front door', 'z', xE + BLDG_EXT / 2, 5.6, 6.6),
@@ -42,7 +45,37 @@ function bldgLayout(Wcm, Dcm) {
   ];
   // the projector's window from the AV room into the theater: x from a to b, 1.85–2.45 m up
   const port = { at: BZ + 8.0, a: (xW + -5.24) / 2 - 0.45, b: (xW + -5.24) / 2 + 0.45, y0: 1.85, y1: 2.45 };
-  const L = { RW, BZ, zS, xW, xE, rooms, doors, port };
+  // the lounge faces the TV on the hall's south wall: P(a, d) is the point a metres along the wall from the TV's middle
+  // (+ is west) and d out from the wall. Two corner sofas, one the mirror of the other, in a pit sunk 40 cm into the
+  // floor from the TV wall to the east wall, two 20 cm steps down at its south-west corner
+  const tvX = xE - 3.45, lounge = { tvX, P: (a, d) => [tvX - a, zS - d] };
+  const pit = { x0: tvX - 3.65, x1: xE, z0: zS - 4.85, z1: zS, y: -0.4 };
+  pit.step = { x0: pit.x0, x1: pit.x0 + 0.3, z0: zS - 1.9, z1: zS - 0.05, y: -0.2 };
+  // walkable floors that are not at 0: the pit, its step, and the theater's riser (later ones win where they overlap)
+  const floors = [pit, pit.step, { x0: xW, x1: -6.24, z0: BZ + 5.5, z1: BZ + 7.7, y: 0.3 }];
+  // cube bookshelves, 147 cm square, 40 cm deep, [x, z, turned]: behind the sofas' backs and down the pit's west side,
+  // and three on the office's west wall
+  const U = 1.47, shelves = [];
+  for (let k = 0; k < 5; k++) shelves.push([xE - 5 * U + U / 2 + k * U, pit.z0 - 0.2, false]);
+  for (let k = 0; k < 2; k++) shelves.push([pit.x0 - 0.2, pit.z0 + U / 2 + k * U, true]);
+  for (const o of [-U, 0, U]) shelves.push([-3.0 + 0.21, 2.56 + o, true]);
+  // the pool table nearer the office; the home bar on the east wall between the front door and the lounge, its back
+  // bar against the wall; west of the pit, the games table south of the pool table's cue space, then the sim racing rig
+  // facing north, its PC behind the seat, and two arcade cabinets behind that against the south wall, facing north
+  // shortcut: the west group hangs off the hall's west edge and the lounge off its east wall, so they meet below a
+  // 4.5 m server room (the slider allows 3 m); lay the hall out differently if narrow rooms ever matter
+  // the pool table runs north–south in the middle of the hall, 1.4 m of cue space all round; the games table, also
+  // north–south, near the office where the pool table was
+  const hx0 = -3.0, pool = { x: hx0 + 6.75, z: 5.12 + 3.08 };
+  const fit = { pool,
+    bar: { x: xE - 1.37, z: pit.z0 - 0.4 - 1.5, len: 2.6, u: [0, 1], n: [-1, 0] }, // along u; the stools on the n side
+    games: { x: hx0 + 2.5, z: 5.12 + 3.8 },                                      // the table's middle; chairs 1.2 and 1.8 out
+    rig: { x: hx0 + 1.4, z: zS - 3.25 }, pc: { x: hx0 + 1.4, z: zS - 2.05 },
+    arcades: [[hx0 + 0.95, zS - 0.45], [hx0 + 1.85, zS - 0.45]],
+    sofa: { x: RW - 0.5, z: 2.6 } };                                            // the office sofa, on its east wall
+  // that wall's windows, from a to b along x, sill 0.9 m, head 2.3 m; none behind the TV and its console in a narrow room
+  const win = { sill: 0.9, head: 2.3, at: [-1.7, 0.5, 2.7, xE - 0.85].map(c => [c - 0.7, c + 0.7]).filter(([a, b]) => b < tvX - 1.15 || a > tvX + 1.15) };
+  const L = { RW, BZ, zS, xW, xE, rooms, doors, port, win, lounge, pit, floors, shelves, U, fit };
   L.room = id => rooms.find(q => q.id === id);
   L.roof = bldgRoof(L);
   // floor area inside the outer walls, less the open-air yard
@@ -93,7 +126,7 @@ const BCAT_ORDER = [0, 1, 2, 3, 4, 5, 6];
 const SKR = q => 'https://www.skroutz.gr/search?keyphrase=' + encodeURIComponent(q);
 
 function bldgItemsFor(L) {
-  const area = Math.round(L.area), hall = L.room('hall'), glass = Math.round((hall.x1 - hall.x0) * 3.0);
+  const area = Math.round(L.area);
   const roomArea = id => { const r = L.room(id); return Math.round((r.x1 - r.x0) * (r.z1 - r.z0)); };
   const n = L.roof.extra, kwp = L.roof.kwp;
   const I = (ref, cat, room, item, spec, qty, unit, status, url, src, pnote) => ({ ref, cat, room, item, spec, qty, unit, per: 'once', status, url, src, pnote });
@@ -102,21 +135,28 @@ function bldgItemsFor(L) {
     I('BS2', 0, 'all', 'Building permit, engineer’s studies and supervision', 'Architectural, structural, electrical and mechanical studies, the permit fees and supervision during the build', area, 125, 'estimate', 'https://www.spitogatos.gr/blog/poso-kostizei-xtisimo-spitiou', 'Spitogatos guide', 'About €100–150 per m² with the engineer’s fees'),
     I('BS3', 0, 'outside', 'Site works: foundations prep, water, drainage, path to the house', 'Clearing and levelling, water and sewer (or a septic tank), rainwater from the roof, a paved path from the house. The power comes from the main board on the datacenter’s list', 1, 9000, 'estimate', SKR('σηπτική δεξαμενή'), 'Skroutz search'),
     I('BS4', 0, 'yard', 'Timber louvre screen on the courtyard', 'Closes the open courtyard to the north and lets the air through', 1, 2500, 'estimate', SKR('περσίδες ξύλινες'), 'Skroutz search'),
-    I('BF1', 1, 'hall', 'Glass wall on the hall’s south side', `${glass} m², floor to ceiling: aluminium frames and low-e double glazing. Faces south: blinds or an awning for summer`, glass, 600, 'estimate', SKR('αλουμίνια συρόμενα'), 'Skroutz search'),
-    I('BF2', 1, 'all', 'Comfort air conditioning: ducted heat pumps for the people', `Separate from the server room’s units. Six quiet ducted sets: hall 2, office, theater, music room, hallway with WC and kitchen. About ${roomArea('hall') + roomArea('office') + roomArea('theater') + roomArea('music') + roomArea('hallway') + roomArea('wc') + roomArea('kitchen')} m² to heat and cool. Outdoor units in the AC yard. Installed`, 6, 4500, 'get quotes', SKR('Daikin FBA ducted'), 'Skroutz search'),
+    I('BF1', 1, 'hall', 'Windows on the hall’s south side, 140 × 140 cm', `${L.win.at.length} windows, sill at 90 cm: aluminium frames and low-e double glazing. Face south: blinds or an awning for summer`, L.win.at.length, 850, 'estimate', SKR('παράθυρο αλουμινίου 140x140'), 'Skroutz search'),
+    I('BF2', 1, 'all', 'Comfort air conditioning: wall splits for the people, 12,000 BTU', `Separate from the server room’s units. Office, radio shack, music room and AV room, about ${roomArea('office') + roomArea('radio') + roomArea('music') + roomArea('av')} m². Inverter heat pumps, high on the wall; the outdoor units in the courtyard. Installed`, 4, 1100, 'estimate', SKR('κλιματιστικό inverter 12000 btu'), 'Skroutz search'),
+    I('BF7', 1, 'all', 'Comfort air conditioning: large wall splits, 24,000 BTU, black', `The hall (open to the hallway) and the home theater, about ${roomArea('hall') + roomArea('hallway') + roomArea('theater')} m². Installed`, 2, 2000, 'estimate', SKR('κλιματιστικό inverter 24000 btu'), 'Skroutz search'),
     I('BF3', 1, 'theater', 'Theater sound isolation: room within a room', 'Double drywall on resilient channels, an isolated ceiling, a solid-core acoustic door and quiet ducts. Keeps the film out of the hall and the hall out of the film', 1, 18000, 'get quotes', SKR('ηχομόνωση γυψοσανίδα'), 'Skroutz search'),
     I('BF4', 1, 'theater', 'Theater finish: fabric walls, bass traps, star ceiling, carpet, riser', 'Dark fabric over absorbers, corner bass traps, a fibre-optic star ceiling, dark carpet and the 30 cm riser for the back row', 1, 9000, 'estimate', SKR('fiber optic star ceiling kit'), 'Skroutz search'),
     I('BF5', 1, 'music', 'Music room sound isolation', 'Same build as the theater, lighter: double drywall, an acoustic door, an isolated ceiling. Lets the piano play at night', 1, 12000, 'get quotes', SKR('ηχομόνωση γυψοσανίδα'), 'Skroutz search'),
-    I('BF6', 1, 'all', 'Hidden LED lighting in every room: RGB strips in aluminium coves, drivers, a light panel by each door', 'Nine rooms. The theater adds columns up the side walls, a halo round the screen, the step light and a glow under each sofa; its panel starts the projector when the lights go off', 1, 4800, 'estimate', SKR('RGBW LED strip προφίλ αλουμινίου'), 'Skroutz search'),
+    I('BF6', 1, 'all', 'Hidden LED lighting in every room: RGB strips in aluminium coves, drivers, a light panel by each door', 'Ten rooms. The theater adds columns up the side walls, a halo round the screen, the step light and a glow under each sofa; its panel starts the projector when the lights go off', 1, 4800, 'estimate', SKR('RGBW LED strip προφίλ αλουμινίου'), 'Skroutz search'),
     I('BH1', 2, 'hall', 'Pool table, 8 ft, slate bed (Buffalo Outrage IV class)', '8-ball. About 254 × 142 cm; leave 1.5 m round it for the cues', 1, 3099, 'checked', 'https://www.buffalo.nl/', 'Buffalo', 'Buffalo Outrage IV 8 ft €3,099; Eliminator III 8 ft €2,199'),
     I('BH2', 2, 'hall', 'Cues, balls, rack, cue stand, cover', 'Four cues and a wall stand', 1, 350, 'estimate', SKR('στέκα μπιλιάρδου'), 'Skroutz search'),
     I('BH3', 2, 'hall', 'Pool table lamp, three shades', 'Hung 80 cm above the cloth', 1, 300, 'estimate', SKR('φωτιστικό μπιλιάρδου'), 'Skroutz search'),
     I('BH4', 2, 'hall', 'Solid oak table, 240 × 120 cm, for D&D and board games', 'Eight seats round it', 1, 1800, 'estimate', SKR('τραπέζι δρυς μασίφ 240'), 'Skroutz search'),
     I('BH5', 2, 'hall', 'Dining chairs for the games table', '', 8, 150, 'estimate', SKR('καρέκλα τραπεζαρίας ξύλινη'), 'Skroutz search'),
-    I('BH6', 2, 'hall', 'Corner sofa, about 334 × 250 cm', 'The model in the 3D view', 1, 2500, 'estimate', SKR('γωνιακός καναπές'), 'Skroutz search'),
-    I('BH12', 2, 'hall', 'Cube bookshelf, 4 × 4, 147 × 147 cm (IKEA KALLAX)', 'Four in the hall as an L round the lounge, one on the office’s west wall. Open both sides, so they work as room dividers; fix them to the floor', 5, 129, 'checked', 'https://www.ikea.com/de/en/p/kallax-shelving-unit-white-30275861/', 'IKEA', '€129 at IKEA Germany, €149 in Spain'),
+    I('BH6', 2, 'hall', 'Corner sofa, about 334 × 250 cm, one left- and one right-handed', 'Two, mirror images, in the sunken lounge facing the TV', 2, 2500, 'estimate', SKR('γωνιακός καναπές'), 'Skroutz search'),
+    I('BH12', 2, 'hall', 'Cube bookshelf, 4 × 4, 147 × 147 cm (IKEA KALLAX)', `${L.shelves.length} in all: seven round the sunken lounge, behind the sofas and down its west side, three on the office’s west wall. Open both sides, so they work as room dividers; fix them to the floor`, L.shelves.length, 129, 'checked', 'https://www.ikea.com/de/en/p/kallax-shelving-unit-white-30275861/', 'IKEA', '€129 at IKEA Germany, €149 in Spain'),
     I('BH7', 2, 'hall', 'Coffee table and rug', '', 1, 700, 'estimate', SKR('τραπεζάκι σαλονιού'), 'Skroutz search'),
-    I('BH8', 2, 'hall', '85" TV, 4K Mini LED (Samsung QN80F class)', 'On the east wall, about 189 × 108 cm. With a wall mount', 1, 1750, 'checked', 'https://www.alza.hu/85-samsung-qe85qn80f-d12899160.htm', 'Alza.hu', 'Samsung QE85QN80F 636,490 Ft new at Alza (about €1,650); mount about €100'),
+    I('BH13', 2, 'hall', 'Home bar: counter, back bar and three stools', 'On the hall’s east wall between the front door and the lounge, 2.6 m long. A placeholder in the 3D view until its model is chosen', 1, 3000, 'estimate', SKR('μπάρα σαλονιού'), 'Skroutz search'),
+    I('BH14', 2, 'hall', 'Arcade cabinet, upright (Defender-style)', 'Two, side by side against the south wall behind the sim rig', 2, 1200, 'estimate', SKR('arcade cabinet'), 'Skroutz search'),
+    I('BH15', 2, 'hall', 'Sim racing rig: cockpit, direct-drive wheel, pedals, seat, triple screens', 'West of the lounge, facing north; its PC behind the seat', 1, 3500, 'estimate', SKR('sim racing cockpit'), 'Skroutz search'),
+    I('BH16', 2, 'hall', 'Gaming PC for the sim rig', 'Beside the rig', 1, 2200, 'estimate', SKR('gaming PC RTX'), 'Skroutz search'),
+    I('BH17', 2, 'office', 'Sofa, three seats, for the office', 'On the office’s east wall, by the radio shack’s door', 1, 1200, 'estimate', SKR('καναπές τριθέσιος'), 'Skroutz search'),
+    I('BF8', 1, 'hall', 'Sunken lounge: slab lowered 40 cm, two steps, finished edge', `About ${Math.round((L.pit.x1 - L.pit.x0) * (L.pit.z1 - L.pit.z0))} m² from the TV wall to the east wall; oak floor in the pit`, 1, 4000, 'estimate', SKR('σκαλοπάτια δρυς'), 'Skroutz search'),
+    I('BH8', 2, 'hall', '85" TV, 4K Mini LED (Samsung QN80F class)', 'On the south wall between the windows, about 189 × 108 cm. With a wall mount', 1, 1750, 'checked', 'https://www.alza.hu/85-samsung-qe85qn80f-d12899160.htm', 'Alza.hu', 'Samsung QE85QN80F 636,490 Ft new at Alza (about €1,650); mount about €100'),
     I('BH9', 2, 'hall', 'Steam Machine, 512 GB, with controller', 'Valve’s living-room PC', 1, 1108, 'checked', SKR('Steam Machine'), 'Skroutz search', 'Valve: €1,108 with the Steam Controller, €1,039 without'),
     I('BH10', 2, 'hall', 'PlayStation 5 Pro, 2 TB', '', 1, 899, 'checked', SKR('PS5 Pro'), 'Skroutz search', 'PS5 Pro 2 TB €899'),
     I('BH11', 2, 'hall', 'Extra controllers, so four can play', 'Two DualSense and a second Steam Controller', 1, 250, 'estimate', SKR('DualSense'), 'Skroutz search'),
@@ -135,12 +175,13 @@ function bldgItemsFor(L) {
     I('BT13', 3, 'av', 'Projection port: laminated acoustic glass, 90 × 60 cm', 'Seals the projector’s noise out of the theater', 1, 450, 'estimate', SKR('ηχομονωτικό τζάμι'), 'Skroutz search'),
     I('BM1', 4, 'music', 'Upright piano with silent system: Yamaha b1 SC3', 'Plays as an acoustic piano, or silent on headphones and into the Mac', 1, 5999, 'checked', SKR('Yamaha b1 SC3'), 'Skroutz search', 'b1 SC3 PE €5,999 in Greece (RRP €7,058); €6,490 in Germany'),
     I('BM2', 4, 'music', 'Mac Studio, M4 Max, 16-core CPU, 64 GB, 2 TB', 'For Logic Pro, large sample libraries and many tracks', 1, 4292, 'checked', 'https://www.bestprice.gr/search?q=Mac+Studio+M4+Max', 'BestPrice search', 'About €4,292 in Greek shops for this build'),
-    I('BM3', 4, 'music', '27" 4K monitors', 'Two, on their own stands', 2, 450, 'estimate', SKR('οθόνη 27 4K'), 'Skroutz search'),
+    I('BM3', 4, 'music', 'Screens for the studio desk', 'Three on its arms, one turned upright, and a small touch screen', 3, 450, 'estimate', SKR('οθόνη 27 4K'), 'Skroutz search'),
     I('BM4', 4, 'music', 'Audio interface, 8 inputs', 'Microphones, the piano’s line out, guitar', 1, 600, 'estimate', SKR('Focusrite Scarlett 18i20'), 'Skroutz search'),
-    I('BM5', 4, 'music', 'Bookshelf speakers, pair (Yamaha NS-6490 class), and a small stereo amplifier', 'On the desk either side of the screens', 1, 650, 'estimate', SKR('Yamaha NS-6490'), 'Skroutz search'),
+    I('BM5', 4, 'music', 'Studio monitors, pair (KRK Rokit 7 class)', 'On the studio desk either side of the screens', 1, 500, 'estimate', SKR('KRK Rokit 7'), 'Skroutz search'),
     I('BM6', 4, 'music', 'Logic Pro', 'One-time licence from the Mac App Store', 1, 230, 'list price', 'https://www.apple.com/logic-pro/', 'Apple'),
-    I('BM7', 4, 'music', 'Corner desk 225 × 120 cm, headphones with a stand, microphone', 'The L in the south-west corner: its long side on the outside wall', 1, 1300, 'estimate', SKR('γωνιακό γραφείο'), 'Skroutz search'),
-    I('BM9', 4, 'music', 'Office chair, keyboard and mouse, the same as at your desk', 'The chair model and the keyboard and mouse from the office', 1, 900, 'estimate', SKR('καρέκλα γραφείου εργονομική'), 'Skroutz search'),
+    I('BM7', 4, 'music', 'Studio desk with rack bays and monitor arms, headphones, microphone', 'On the outside wall, facing into the room', 1, 1500, 'estimate', SKR('studio desk rack'), 'Skroutz search'),
+    I('BM10', 4, 'music', 'MIDI controller keyboard, 88 keys (Arturia KeyLab 88 class), and a MIDI mixer (Akai MIDImix class)', 'On the studio desk', 1, 1100, 'estimate', SKR('Arturia KeyLab 88'), 'Skroutz search'),
+    I('BM9', 4, 'music', 'Office chair, the same as at your desk', 'Pulled up to the studio desk', 1, 900, 'estimate', SKR('καρέκλα γραφείου εργονομική'), 'Skroutz search'),
     I('BM8', 4, 'music', 'Acoustic panels, 60 × 60 cm (Vicoustic class)', 'On the walls at the first reflections and behind the desk', 32, 35, 'estimate', SKR('Vicoustic'), 'Skroutz search'),
     I('BK1', 5, 'wc', 'Wall-hung WC with concealed cistern', 'One', 1, 450, 'estimate', SKR('κρεμαστή λεκάνη εντοιχισμένο καζανάκι'), 'Skroutz search'),
     I('BK2', 5, 'wc', 'Vanity with washbasin, tap and mirror', '', 1, 500, 'estimate', SKR('έπιπλο μπάνιου νιπτήρας'), 'Skroutz search'),
@@ -161,7 +202,7 @@ function bldgItems() { return BLDG_ITEMS || bldgItemsFor(bldgDefault()); }
 
 // ---------- Power and room › Building: the floor plan and the roof, drawn from bldgLayout ----------
 // Doors swing to this side of their wall: -1 towards smaller x or z, +1 towards larger. The doorway into the hall has no leaf.
-const BLDG_SWING = { theater: -1, av: -1, music: -1, wc: -1, kitchen: -1, storage: -1, yard: 1, exit: 1, entry: -1, power: 1, office: 1 };
+const BLDG_SWING = { theater: -1, av: -1, music: -1, wc: -1, kitchen: -1, pass: -1, yard: 1, exit: 1, entry: -1, power: 1, office: 1, radio: 1, radiopower: -1 };
 
 function bldgPlanSVG(L, roof) {
   const S = 34, M = 46, E = BLDG_EXT, X0 = L.xW - E, X1 = L.xE + E, Z0 = L.BZ - E, Z1 = L.zS + E;
@@ -186,8 +227,10 @@ function bldgPlanSVG(L, roof) {
       const z0 = r.id === 'yard' ? Z0 : r.z0;
       s += rect(r.x0, r.x1, z0, r.z1, 'bp-room') + rect(r.x0, r.x1, z0, r.z1, 'bp-' + r.kind);
     });
-    // glass: the server room's wall to the office and the hall's south side
-    s += rect(0, L.RW, 0, 0.12, 'bp-glass') + rect(hall.x0, hall.x1, L.zS, L.zS + E, 'bp-glass');
+    // no wall between the hallway and the hall
+    s += rect(R('hallway').x1 - 0.03, hall.x0 + 0.03, hall.z0, hall.z1, 'bp-room') + rect(R('hallway').x1, hall.x0, hall.z0, hall.z1, 'bp-service');
+    // glass: the server room's wall to the office and the hall's south windows
+    s += rect(0, L.RW, 0, 0.12, 'bp-glass') + L.win.at.map(([a, b]) => rect(a, b, L.zS, L.zS + E, 'bp-glass')).join('');
     s += `<line x1="${x(R('yard').x0)}" y1="${z(Z0 + E / 2)}" x2="${x(R('yard').x1)}" y2="${z(Z0 + E / 2)}" class="bp-louvre"/>`;
     // doors: the opening, then the leaf and its swing
     L.doors.forEach(dr => {
@@ -195,20 +238,34 @@ function bldgPlanSVG(L, roof) {
       const len = dr.b - dr.a, sg = BLDG_SWING[dr.id];
       if (dr.along === 'z') {
         s += rect(dr.at - t, dr.at + t, dr.a, dr.b, 'bp-room');
-        if (sg) { const hx = dr.at, hz = dr.a, ex = hx + sg * len; s += `<line x1="${x(hx)}" y1="${z(hz)}" x2="${x(ex)}" y2="${z(hz)}" class="bp-leaf"/><path d="M${x(hx)} ${z(dr.b)} A${d(len)} ${d(len)} 0 0 ${sg > 0 ? 0 : 1} ${x(ex)} ${z(hz)}" class="bp-swing"/>`; }
+        if (sg) { const hx = dr.at, hz = dr.hb ? dr.b : dr.a, ex = hx + sg * len; s += `<line x1="${x(hx)}" y1="${z(hz)}" x2="${x(ex)}" y2="${z(hz)}" class="bp-leaf"/><path d="M${x(hx)} ${z(dr.hb ? dr.a : dr.b)} A${d(len)} ${d(len)} 0 0 ${(sg > 0) !== dr.hb ? 0 : 1} ${x(ex)} ${z(hz)}" class="bp-swing"/>`; }
       } else {
         s += rect(dr.a, dr.b, dr.at - t, dr.at + t, 'bp-room');
-        if (sg) { const hx = dr.a, hz = dr.at, ez = hz + sg * len; s += `<line x1="${x(hx)}" y1="${z(hz)}" x2="${x(hx)}" y2="${z(ez)}" class="bp-leaf"/><path d="M${x(dr.b)} ${z(hz)} A${d(len)} ${d(len)} 0 0 ${sg > 0 ? 1 : 0} ${x(hx)} ${z(ez)}" class="bp-swing"/>`; }
+        if (sg) { const hx = dr.hb ? dr.b : dr.a, hz = dr.at, ez = hz + sg * len; s += `<line x1="${x(hx)}" y1="${z(hz)}" x2="${x(hx)}" y2="${z(ez)}" class="bp-leaf"/><path d="M${x(dr.hb ? dr.a : dr.b)} ${z(hz)} A${d(len)} ${d(len)} 0 0 ${(sg > 0) !== dr.hb ? 1 : 0} ${x(hx)} ${z(ez)}" class="bp-swing"/>`; }
       }
     });
     // furniture, where the 3D view puts it
     const f = (x0, x1, z0, z1) => rect(x0, x1, z0, z1, 'bp-furn');
-    const px = hall.x0 + 3.1, pz = hall.z0 + 5.3; s += f(px - 1.27, px + 1.27, pz - 0.71, pz + 0.71) + f(px - 1.1, px + 1.1, pz - 0.55, pz + 0.55);
-    const gx = hall.x1 - 3.2, gz = hall.z0 + 2.9; s += f(gx - 1.2, gx + 1.2, gz - 0.6, gz + 0.6);
-    [-0.8, 0, 0.8].forEach(o => { s += f(gx + o - 0.22, gx + o + 0.22, gz - 1.17, gz - 0.73) + f(gx + o - 0.22, gx + o + 0.22, gz + 0.73, gz + 1.17); });
-    [-1.55, 1.55].forEach(o => { s += f(gx + o - 0.22, gx + o + 0.22, gz - 0.22, gz + 0.22); });
-    const tz = hall.z0 + 7.9, sx = hall.x1 - 3.4; s += f(sx - 1.25, sx - 0.25, tz - 1.67, tz + 1.67) + f(sx - 0.25, sx + 1.25, tz + 0.67, tz + 1.67) + f(sx, sx + 1.1, tz - 0.75, tz - 0.15);
-    s += rect(hall.x1 - 0.1, hall.x1 - 0.02, tz - 0.95, tz + 0.95, 'bp-screen');
+    const { x: px, z: pz } = L.fit.pool; s += f(px - 0.71, px + 0.71, pz - 1.27, pz + 1.27) + f(px - 0.55, px + 0.55, pz - 1.1, pz + 1.1);
+    const { x: gx, z: gz } = L.fit.games; s += f(gx - 0.6, gx + 0.6, gz - 1.2, gz + 1.2);
+    [-0.8, 0, 0.8].forEach(o => { s += f(gx - 1.17, gx - 0.73, gz + o - 0.22, gz + o + 0.22) + f(gx + 0.73, gx + 1.17, gz + o - 0.22, gz + o + 0.22); });
+    [-1.55, 1.55].forEach(o => { s += f(gx - 0.22, gx + 0.22, gz + o - 0.22, gz + o + 0.22); });
+    // the sunken lounge (dashed: its edge and the step) facing the TV on the south wall: two mirrored corner sofas, the
+    // coffee table, the TV console
+    const lf = (a0, a1, d0, d1, cls = 'bp-furn') => { const [xa, za] = L.lounge.P(a1, d1), [xb, zb] = L.lounge.P(a0, d0); return rect(xa, xb, za, zb, cls); };
+    const pit = L.pit, line = (x0, z0, x1, z1, cls) => `<line x1="${x(x0)}" y1="${z(z0)}" x2="${x(x1)}" y2="${z(z1)}" class="${cls}"/>`;
+    s += line(pit.x0, pit.z0, pit.x1, pit.z0, 'bp-swing') + line(pit.x0, pit.z0, pit.x0, pit.z1, 'bp-swing') + line(pit.step.x1, pit.step.z0, pit.step.x1, pit.step.z1, 'bp-swing') + line(pit.x0, pit.step.z0, pit.step.x1, pit.step.z0, 'bp-swing');
+    [1, -1].forEach(sd => { s += lf(Math.min(0, sd * 3.34), Math.max(0, sd * 3.34), 3.65, 4.65) + lf(Math.min(sd * 2.34, sd * 3.34), Math.max(sd * 2.34, sd * 3.34), 2.15, 3.65); });
+    s += lf(-0.7, 0.7, 2.3, 3.1) + lf(-1.0, 1.0, 0.04, 0.56) + lf(-1.58, -1.32, 0.3, 0.6) + lf(1.32, 1.58, 0.3, 0.6) + lf(-0.95, 0.95, 0.02, 0.1, 'bp-screen');
+    // the bar on the east wall and its back bar, three stools; west of the lounge the sim rig, its PC, two arcade cabinets
+    { const b = L.fit.bar, at = (u, n) => `${x(b.x + u * b.u[0] + n * b.n[0])},${z(b.z + u * b.u[1] + n * b.n[1])}`, h = b.len / 2;
+      const poly = (n0, n1) => `<polygon points="${at(-h, n0)} ${at(h, n0)} ${at(h, n1)} ${at(-h, n1)}" class="bp-furn"/>`;
+      s += poly(-0.28, 0.28) + poly(-1.33, -0.87) + poly(-1.37, -1.33);
+      [-0.8, 0, 0.8].forEach(u => { const cx = b.x + u * b.u[0] + 0.6 * b.n[0], cz = b.z + u * b.u[1] + 0.6 * b.n[1]; s += f(cx - 0.18, cx + 0.18, cz - 0.18, cz + 0.18); }); }
+    L.fit.arcades.forEach(([ax, az]) => { s += f(ax - 0.36, ax + 0.36, az - 0.43, az + 0.43); });
+    { const { rig, pc } = L.fit; s += f(rig.x - 0.83, rig.x + 0.83, rig.z - 0.95, rig.z + 0.95) + f(pc.x - 0.33, pc.x + 0.33, pc.z - 0.1, pc.z + 0.1); }
+    // the office sofa on its east wall
+    { const so = L.fit.sofa; s += f(so.x - 0.48, so.x + 0.48, so.z - 1.15, so.z + 1.15); }
     const mx = (th.x0 + th.x1) / 2; s += rect(mx - 2.7, mx + 2.7, th.z0 + 0.1, th.z0 + 0.2, 'bp-screen') + f(th.x0 + 0.05, th.x1 - 1.0, th.z0 + 5.5, th.z0 + 7.7);
     [th.z0 + 4.7, th.z0 + 6.6].forEach(rz => [-1.3, 1.3].forEach(dx => { s += f(mx + dx - 1.15, mx + dx + 1.15, rz - 0.48, rz + 0.48) + f(mx + dx - 0.95, mx + dx + 0.95, rz - 0.4, rz + 0.1); }));
     // 7.2.4: left, centre, right, two subs, four surrounds on the walls (the four overhead are on the ceiling)
@@ -218,14 +275,15 @@ function bldgPlanSVG(L, roof) {
     // the AV room: the projector behind its glass port, the 32U rack at the far end
     const av = R('av'), pt = L.port;
     s += rect(pt.a, pt.b, pt.at - 0.06, pt.at + 0.06, 'bp-glass') + f(mx - 0.32, mx + 0.32, av.z0 + 0.06, av.z0 + 0.62) + f(av.x0 + 0.02, av.x0 + 0.82, (av.z0 + av.z1) / 2 - 0.3, (av.z0 + av.z1) / 2 + 0.3);
-    // the cube bookshelves: an L round the lounge, and one on the office's west wall
-    const nsX = hall.x1 - 4.9, ewZ = hall.z0 + 5.0, of = R('office');
-    s += f(nsX - 0.2, nsX - 0.2 + 2.94, ewZ - 0.2, ewZ + 0.2) + f(nsX - 0.2, nsX + 0.2, ewZ + 0.2, ewZ + 3.14) + f(of.x0 + 0.01, of.x0 + 0.41, (of.z0 + of.z1) / 2 - 0.735, (of.z0 + of.z1) / 2 + 0.735);
+    // the cube bookshelves round the lounge and on the office's west wall
+    L.shelves.forEach(([sx, sz, turned]) => { const wx = turned ? 0.2 : L.U / 2, wz = turned ? L.U / 2 : 0.2; s += f(sx - wx, sx + wx, sz - wz, sz + wz); });
     s += f(mr.x1 - 2.75, mr.x1 - 1.25, mr.z0 + 0.1, mr.z0 + 0.75);
-    // the corner desk: its long side on the outside wall, its return along the south wall; the chair at the long side
-    s += f(mr.x0 + 0.02, mr.x0 + 0.62, mr.z1 - 2.27, mr.z1 - 0.02) + f(mr.x0 + 0.62, mr.x0 + 1.22, mr.z1 - 0.62, mr.z1 - 0.02) + f(mr.x0 + 0.77, mr.x0 + 1.27, mr.z1 - 1.58, mr.z1 - 1.08);
+    // the studio desk on the outside wall, the chair in front of it
+    { const wz = (mr.z0 + mr.z1) / 2; s += f(mr.x0 + 0.02, mr.x0 + 1.02, wz - 1.23, wz + 1.23) + f(mr.x0 + 1.19, mr.x0 + 1.69, wz - 0.25, wz + 0.25); }
     s += f(wc.x0 + 0.1, wc.x0 + 0.65, wc.z0 + 0.83, wc.z0 + 1.21) + f(wc.x0 + 0.9, wc.x0 + 1.7, wc.z0 + 0.05, wc.z0 + 0.5);
     s += f(k.x0 + 0.02, k.x0 + 0.66, (k.z0 + k.z1) / 2 - 1.48, (k.z0 + k.z1) / 2 + 1.48);
+    // the radio shack's two workbenches in an L: the radio bench along the east wall, the electronics bench on the south
+    const rd = R('radio'); s += f(rd.x1 - 0.7, rd.x1, rd.z0, rd.z1) + f(rd.x0, rd.x1 - 0.7, rd.z1 - 0.7, rd.z1);
     const st = R('storage'); s += f(st.x0 + 0.02, st.x0 + 0.52, st.z0 + 0.3, st.z1 - 0.3) + f(st.x0 + 0.6, st.x1 - 0.2, st.z0 + 0.02, st.z0 + 0.52) + f(st.x0 + 0.6, st.x1 - 0.2, st.z1 - 0.52, st.z1 - 0.02);
     // labels
     const label = (r, name, sub) => {
@@ -242,7 +300,7 @@ function bldgPlanSVG(L, roof) {
     const nu = bldgUnits(), cols = Math.min(3, nu);
     for (let c = 0; c < cols; c++) { const ux = L.RW / 2 + (c - (cols - 1) / 2) * 1.1; s += f(ux - 0.5, ux + 0.5, Z0 - 0.42, Z0 - 0.06); }
     s += `<text x="${x(L.RW / 2)}" y="${z(Z0 - 0.42) - 6}" class="bp-t bp-ts" text-anchor="middle">${nu} outdoor AC units, ${Math.ceil(nu / 3)} high</text>`;
-    s += label(R('dc'), 'Datacenter', 'Room page') + label(R('power'), 'Power', 'room') + label(R('office'), 'Office', dim(R('office')));
+    s += label(R('dc'), 'Datacenter', 'Room page') + label(R('power'), 'Power', 'room') + label(R('office'), 'Office', dim(R('office'))) + label({ ...R('radio'), z1: R('radio').z0 + 1.6 }, 'Radio shack', dim(R('radio')));
     s += label(at(hall, 9.6), 'Hall', dim(hall));
   }
   // overall sizes and north
@@ -264,28 +322,29 @@ function initBldg() {
   const what = {
     theater: 'A 5.4 m scope screen, 7.2.4 Atmos speakers and two subs, four black leather three-seaters two by two, the back two on a riser; layered LED lighting, and a light panel whose lights-off starts the projector. Room within a room',
     av: 'The projector behind a glass port into the theater, so its fans stay out of the room; the 32U AV rack with the receiver, amplifiers and a media PC',
-    music: 'Silent upright piano; a corner desk with the Mac Studio, two 27" screens, Yamaha speakers, headphones, the office’s keyboard, mouse and chair; acoustic panels. Isolated like the theater',
+    music: 'Silent upright piano; a studio desk on the outside wall with its screens, KRK monitors, an 88-key controller and rack bays, the office’s chair; acoustic panels. Isolated like the theater',
     wc: 'One wall-hung WC and a basin',
-    pass: 'A 1 m passage from the hallway, between the WC and the kitchen, to the storage room',
+    pass: 'A 1 m passage behind a door from the hallway, between the WC and the kitchen, open to the storage room',
     kitchen: '3 m of units along the west wall with the appliances',
-    storage: 'Steel shelving on three walls; reached by its own passage from the hallway',
-    hallway: 'Joins the theater, AV room, music room, WC, kitchen and the storage passage to the hall through a 1.6 m opening; a door to the courtyard',
-    yard: 'Open to the sky behind a timber screen. Free now that the outdoor units are on the north wall',
+    storage: 'Steel shelving on three walls; reached by its own passage, with a door at the hallway',
+    hallway: 'Joins the theater, AV room, music room, WC, kitchen and the storage passage; open to the hall along its whole length south of the office; a door to the courtyard',
+    yard: 'Open to the sky behind a timber screen. The comfort wall splits’ outdoor units stand here; the server room’s hang on its north wall',
     dc: 'The glass server room, unchanged: see the Room page',
     power: 'Main board, battery transfer switch, hybrid inverter and its battery, the roof inverter, the bypass. Its own door outside',
-    office: 'The desk facing the far wall, as on the Room page; a cube bookshelf on the west wall',
-    hall: '8 ft pool table, the oak games table for D&D and board games, the corner sofa facing the 85" TV with the Steam Machine and the PS5, cube bookshelves round the lounge. Glass to the south, the front door on the east',
+    office: 'The desk facing the far wall, as on the Room page; three cube bookshelves on the west wall, a sofa on the east wall by the door to the radio shack',
+    radio: 'Two workbenches in an L in the south-east corner: the radios along the east wall, a small electronics bench on the south. A door to the power room',
+    hall: '8 ft pool table near the office, the oak games table for D&D and board games by the hallway; a lounge sunk 40 cm, two steps down, with two mirrored corner sofas facing the 85" TV (Steam Machine, PS5), closed in by cube bookshelves; a home bar on the east wall; west of the lounge a sim racing rig with its PC and two arcade cabinets behind it. Windows to the south, the front door on the east',
   };
   host.innerHTML = `
     <h2>The building</h2>
-    <p class="note">The work-and-play building in the field, separate from the house. The office and the datacenter are exactly as on the Room page; round them a 2 m hallway down the west side to the home theater, its AV room, the music room, the WC and the kitchen (with a storage room behind them), the hall to the south, a power room to the east and an open courtyard to the west. The server room’s outdoor AC units hang on the outside of its north wall, behind the hot side. One storey, 3 m ceilings, a flat roof covered in solar. To scale, north up; walk through it on the <a class="lnk" href="#room3d">3D view</a>.</p>
+    <p class="note">The work-and-play building in the field, separate from the house. The office and the datacenter are exactly as on the Room page; round them a 2 m hallway down the west side to the home theater, its AV room, the music room, the WC and the kitchen (with a storage room behind them), the hall to the south, a radio shack and a power room to the east and an open courtyard to the west. The server room’s outdoor AC units hang on the outside of its north wall, behind the hot side. One storey, 3 m ceilings, a flat roof covered in solar. To scale, north up; walk through it on the <a class="lnk" href="#room3d">3D view</a>.</p>
     <div class="cards">
       <div class="card"><div class="k">Floor area</div><div class="v">${Math.round(L.area)} m²</div><div class="s">Inside the outer walls, less the open-air courtyard. ${(L.xE - L.xW + 2 * BLDG_EXT).toFixed(1)} × ${(L.zS - L.BZ + 2 * BLDG_EXT).toFixed(1)} m outside</div></div>
       <div class="card"><div class="k">Roof solar</div><div class="v">${rf.total} kWp</div><div class="s">${rf.slots.length} panels: 30 × 450 W for the hybrid inverter (13.5 kWp) and ${rf.extra} × 620 W on their own 25 kW inverter (${rf.kwp} kWp, about ${yearRoof.toLocaleString('en-GB')} kWh a year)</div></div>
       <div class="card"><div class="k">Building, one-time</div><div class="v" id="bldg-total">${eur(BLDG_TOTALS.once)}</div><div class="s">Shell, fit-out, rooms and roof solar, from the <a class="lnk" href="#bldgbom">Building BoM</a>. The datacenter is on its own list</div></div>
     </div>
     <div class="diagram">${bldgPlanSVG(L)}</div>
-    ${legendHTML([['Work: datacenter, power room, office', '#0f6e56'], ['Play: hall, theater, music room', '#7a4fb0'], ['Service: hallway, AV room, WC, kitchen, storage', '#8a8f86'], ['Glass', '#4aa3c7'], ['Furniture, as in the 3D view', '#5f6459', true]])}
+    ${legendHTML([['Work: datacenter, power room, office, radio shack', '#0f6e56'], ['Play: hall, theater, music room', '#7a4fb0'], ['Service: hallway, AV room, WC, kitchen, storage', '#8a8f86'], ['Glass', '#4aa3c7'], ['Furniture, as in the 3D view', '#5f6459', true]])}
     <h2>Rooms</h2>
     <div class="scroll"><table class="stack"><thead><tr><th>Room</th><th class="num">Size</th><th class="num">Area</th><th>What is in it</th></tr></thead><tbody>
       ${L.rooms.map(r => `<tr><td><b>${esc(r.name)}</b></td><td class="num">${(r.x1 - r.x0).toFixed(2)} × ${(r.z1 - r.z0).toFixed(2)} m</td><td class="num">${area(r).toFixed(1)} m²</td><td>${esc(what[r.id] || '')}</td></tr>`).join('')}
