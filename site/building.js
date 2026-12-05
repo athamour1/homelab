@@ -12,9 +12,10 @@ function bldgLayout(Wcm, Dcm) {
     r('theater', 'Home theater', xW, -5.24, BZ, BZ + 7.94, 'play'),
     r('av', 'Projection and AV rack', xW, -5.24, BZ + 8.06, BZ + 10.0, 'service'),
     r('music', 'Music room', xW, -5.24, BZ + 10.12, BZ + 13.94, 'play'),
-    r('wc', 'WC', -8.24, -5.24, BZ + 14.06, BZ + 16.94, 'service'),
-    r('kitchen', 'Kitchen', -8.24, -5.24, BZ + 17.06, zS, 'service'),
-    r('storage', 'Storage', xW, -8.36, BZ + 14.06, zS, 'service'),
+    r('wc', 'WC', -7.74, -5.24, BZ + 14.06, BZ + 16.1, 'service'),
+    r('pass', 'Passage to the storage', -7.74, -5.24, BZ + 16.22, BZ + 17.22, 'service'),
+    r('kitchen', 'Kitchen', -7.74, -5.24, BZ + 17.34, zS, 'service'),
+    r('storage', 'Storage', xW, -7.86, BZ + 14.06, zS, 'service'),
     r('hallway', 'Hallway', -5.12, -3.12, BZ, zS, 'service'),
     r('yard', 'Courtyard', -3.0, -0.12, BZ, 0, 'outside'),
     r('dc', 'Datacenter', 0, RW, BZ, 0, 'work'),
@@ -30,7 +31,8 @@ function bldgLayout(Wcm, Dcm) {
     d('music', 'Music room door', 'z', -5.18, BZ + 12.6, BZ + 13.5),
     d('wc', 'WC door', 'z', -5.18, BZ + 15.0, BZ + 15.9),
     d('kitchen', 'Kitchen door', 'z', -5.18, BZ + 18.2, BZ + 19.1),
-    d('storage', 'Storage door', 'z', -8.30, BZ + 18.25, BZ + 19.15),
+    d('pass', 'Into the passage', 'z', -5.18, BZ + 16.22, BZ + 17.22, 'open'),
+    d('storage', 'Storage door', 'z', -7.80, BZ + 16.27, BZ + 17.17),
     d('hallopen', 'Into the hall', 'z', -3.06, BZ + 15.4, BZ + 17.0, 'open'),
     d('yard', 'Door to the courtyard', 'z', -3.06, BZ + 1.0, BZ + 1.9),
     d('exit', 'Garden door', 'x', zS + BLDG_EXT / 2, -4.55, -3.65),
@@ -80,7 +82,7 @@ function bldgDefault() { const d = roomDefaults(); return bldgLayout(d.p.W, room
 // server room's cooling, the power room's boards and batteries, the field and the office desk stay there.
 const BCATS = [
   'Shell, permits and site',
-  'Fit-out: comfort cooling, sound isolation, glass',
+  'Fit-out: comfort cooling, sound isolation, glass, lighting',
   'Hall: pool, games table, sofa and consoles',
   'Home theater and AV room: projector, rack and 7.2.4 Atmos',
   'Music room: piano and DAW desk',
@@ -105,6 +107,7 @@ function bldgItemsFor(L) {
     I('BF3', 1, 'theater', 'Theater sound isolation: room within a room', 'Double drywall on resilient channels, an isolated ceiling, a solid-core acoustic door and quiet ducts. Keeps the film out of the hall and the hall out of the film', 1, 18000, 'get quotes', SKR('ηχομόνωση γυψοσανίδα'), 'Skroutz search'),
     I('BF4', 1, 'theater', 'Theater finish: fabric walls, bass traps, star ceiling, carpet, riser', 'Dark fabric over absorbers, corner bass traps, a fibre-optic star ceiling, dark carpet and the 30 cm riser for the back row', 1, 9000, 'estimate', SKR('fiber optic star ceiling kit'), 'Skroutz search'),
     I('BF5', 1, 'music', 'Music room sound isolation', 'Same build as the theater, lighter: double drywall, an acoustic door, an isolated ceiling. Lets the piano play at night', 1, 12000, 'get quotes', SKR('ηχομόνωση γυψοσανίδα'), 'Skroutz search'),
+    I('BF6', 1, 'all', 'Hidden LED lighting in every room: RGB strips in aluminium coves, drivers, a light panel by each door', 'Nine rooms. The theater adds columns up the side walls, a halo round the screen, the step light and a glow under each sofa; its panel starts the projector when the lights go off', 1, 4800, 'estimate', SKR('RGBW LED strip προφίλ αλουμινίου'), 'Skroutz search'),
     I('BH1', 2, 'hall', 'Pool table, 8 ft, slate bed (Buffalo Outrage IV class)', '8-ball. About 254 × 142 cm; leave 1.5 m round it for the cues', 1, 3099, 'checked', 'https://www.buffalo.nl/', 'Buffalo', 'Buffalo Outrage IV 8 ft €3,099; Eliminator III 8 ft €2,199'),
     I('BH2', 2, 'hall', 'Cues, balls, rack, cue stand, cover', 'Four cues and a wall stand', 1, 350, 'estimate', SKR('στέκα μπιλιάρδου'), 'Skroutz search'),
     I('BH3', 2, 'hall', 'Pool table lamp, three shades', 'Hung 80 cm above the cloth', 1, 300, 'estimate', SKR('φωτιστικό μπιλιάρδου'), 'Skroutz search'),
@@ -124,7 +127,7 @@ function bldgItemsFor(L) {
     I('BT5', 3, 'theater', 'Surround speakers, side and rear', 'Four on wall brackets: two beside the front sofa, two on the back wall', 4, 400, 'estimate', SKR('ηχείο surround'), 'Skroutz search'),
     I('BT6', 3, 'theater', 'Overhead speakers for Atmos', 'Four on the ceiling: two ahead of the front sofa, two behind the back one', 4, 300, 'estimate', SKR('ηχείο οροφής Atmos'), 'Skroutz search'),
     I('BT7', 3, 'theater', 'Subwoofers, 12" ported', 'Two under the screen, either side of the centre', 2, 1200, 'estimate', SKR('subwoofer 12'), 'Skroutz search'),
-    I('BT8', 3, 'theater', 'Black leather sofa, three seats, about 230 cm', 'Two: one in front, one on the riser behind it', 2, 1699, 'checked', 'https://www.boconcept.com/el-gr/', 'BoConcept', 'BoConcept Carmo three-seater in leather from €1,699 (232 cm wide)'),
+    I('BT8', 3, 'theater', 'Black leather sofa, three seats, about 230 cm', 'Four, two by two: two in front, two on the riser behind', 4, 1699, 'checked', 'https://www.boconcept.com/el-gr/', 'BoConcept', 'BoConcept Carmo three-seater in leather from €1,699 (232 cm wide)'),
     I('BT9', 3, 'theater', 'Cables, power conditioning, calibration', 'HDMI fibre to the AV room, speaker cable in the walls, a calibration visit', 1, 1500, 'estimate', SKR('HDMI fiber 15m'), 'Skroutz search'),
     I('BT10', 3, 'av', 'AV rack, 32U, 600 × 800 mm, with fans and a PDU', 'At the far end of the AV room, its front to the door', 1, 700, 'estimate', SKR('rack 32U 600x800'), 'Skroutz search'),
     I('BT11', 3, 'av', 'Power amplifiers, 5 channels each', 'Two: the seven bed channels and the four overhead, so the receiver only processes', 2, 1400, 'estimate', SKR('τελικός ενισχυτής 5 καναλιών'), 'Skroutz search'),
@@ -142,8 +145,7 @@ function bldgItemsFor(L) {
     I('BK1', 5, 'wc', 'Wall-hung WC with concealed cistern', 'One', 1, 450, 'estimate', SKR('κρεμαστή λεκάνη εντοιχισμένο καζανάκι'), 'Skroutz search'),
     I('BK2', 5, 'wc', 'Vanity with washbasin, tap and mirror', '', 1, 500, 'estimate', SKR('έπιπλο μπάνιου νιπτήρας'), 'Skroutz search'),
     I('BK3', 5, 'storage', 'Steel shelving racks, 50 cm deep, 2 m tall', 'Five on three walls of the storage room', 5, 150, 'estimate', SKR('ραφιέρα μεταλλική 200'), 'Skroutz search'),
-    I('BK4', 5, 'kitchen', 'Kitchen, 3 m, with appliances', 'Along the south wall: units and worktop, sink, fridge, oven, hob, dishwasher, extractor', 1, 9000, 'estimate', SKR('κουζίνα έπιπλα 3 μέτρα'), 'Skroutz search'),
-    I('BK5', 5, 'kitchen', 'Kitchen table and four chairs', '', 1, 800, 'estimate', SKR('τραπέζι κουζίνας'), 'Skroutz search'),
+    I('BK4', 5, 'kitchen', 'Kitchen, 3 m, with appliances', 'Along the west wall: units and worktop, sink, fridge, oven, hob, dishwasher, extractor', 1, 9000, 'estimate', SKR('κουζίνα έπιπλα 3 μέτρα'), 'Skroutz search'),
     I('BK6', 5, 'kitchen', 'Hot water: heat pump water heater, 200 L', 'For the kitchen and the basins', 1, 1800, 'estimate', SKR('αντλία θερμότητας νερού 200'), 'Skroutz search'),
     I('BR1', 6, 'roof', 'Roof PV panels 620 W, bifacial N-type', `${n} panels = ${kwp} kWp on the rest of the roof, beside the hybrid inverter’s 30 (P9 on the datacenter’s list). East–west tents at 10°, 2382 × 1134 mm each, same as the field`, n, 87, 'checked', 'https://panpower.eu/el/paneia-soleia/8153-astronergy-astro-n7-chsm66rndgf-bh-620w.html', 'PanPower', 'Same panel as the field (F1)'),
     I('BR2', 6, 'roof', 'East–west flat-roof mounting, ballasted (K2 D-Dome class)', 'No holes in the roof: aluminium rails held by concrete ballast. The engineer checks the wind load and the slab', n, 80, 'checked', 'https://www.enfsolar.com/pv/mounting-system-datasheet/8242', 'ENF Solar', 'K2 Dome 6 from €0.128 per Wp, about €79 a panel; budget east–west kits from €0.037 per Wp'),
@@ -208,7 +210,7 @@ function bldgPlanSVG(L, roof) {
     const tz = hall.z0 + 7.9, sx = hall.x1 - 3.4; s += f(sx - 1.25, sx - 0.25, tz - 1.67, tz + 1.67) + f(sx - 0.25, sx + 1.25, tz + 0.67, tz + 1.67) + f(sx, sx + 1.1, tz - 0.75, tz - 0.15);
     s += rect(hall.x1 - 0.1, hall.x1 - 0.02, tz - 0.95, tz + 0.95, 'bp-screen');
     const mx = (th.x0 + th.x1) / 2; s += rect(mx - 2.7, mx + 2.7, th.z0 + 0.1, th.z0 + 0.2, 'bp-screen') + f(th.x0 + 0.05, th.x1 - 1.0, th.z0 + 5.5, th.z0 + 7.7);
-    [th.z0 + 4.7, th.z0 + 6.6].forEach(rz => { s += f(mx - 1.15, mx + 1.15, rz - 0.48, rz + 0.48) + f(mx - 0.95, mx + 0.95, rz - 0.4, rz + 0.1); });
+    [th.z0 + 4.7, th.z0 + 6.6].forEach(rz => [-1.3, 1.3].forEach(dx => { s += f(mx + dx - 1.15, mx + dx + 1.15, rz - 0.48, rz + 0.48) + f(mx + dx - 0.95, mx + dx + 0.95, rz - 0.4, rz + 0.1); }));
     // 7.2.4: left, centre, right, two subs, four surrounds on the walls (the four overhead are on the ceiling)
     const spk = (cx, cz, w, dd) => rect(cx - w / 2, cx + w / 2, cz - dd / 2, cz + dd / 2, 'bp-screen');
     s += spk(mx - 3.08, th.z0 + 0.5, 0.34, 0.45) + spk(mx + 3.08, th.z0 + 0.5, 0.34, 0.45) + spk(mx, th.z0 + 0.35, 0.55, 0.22) + spk(mx - 1.7, th.z0 + 0.4, 0.4, 0.5) + spk(mx + 1.7, th.z0 + 0.4, 0.4, 0.5);
@@ -222,9 +224,8 @@ function bldgPlanSVG(L, roof) {
     s += f(mr.x1 - 2.75, mr.x1 - 1.25, mr.z0 + 0.1, mr.z0 + 0.75);
     // the corner desk: its long side on the outside wall, its return along the south wall; the chair at the long side
     s += f(mr.x0 + 0.02, mr.x0 + 0.62, mr.z1 - 2.27, mr.z1 - 0.02) + f(mr.x0 + 0.62, mr.x0 + 1.22, mr.z1 - 0.62, mr.z1 - 0.02) + f(mr.x0 + 0.77, mr.x0 + 1.27, mr.z1 - 1.58, mr.z1 - 1.08);
-    s += f(wc.x0 + 0.1, wc.x0 + 0.65, wc.z0 + 1.71, wc.z0 + 2.09) + f(wc.x0 + 1.2, wc.x0 + 2.0, wc.z0 + 0.05, wc.z0 + 0.5);
-    const ktx = k.x0 + 1.3, ktz = k.z0 + 0.55; s += f(k.x0 + 0.02, k.x1 - 0.02, k.z1 - 0.65, k.z1 - 0.05) + f(ktx - 0.6, ktx + 0.6, ktz - 0.4, ktz + 0.4);
-    [[ktx - 0.3, ktz + 0.65], [ktx + 0.3, ktz + 0.65], [ktx - 0.95, ktz], [ktx + 0.95, ktz]].forEach(([cx, cz]) => { s += f(cx - 0.2, cx + 0.2, cz - 0.2, cz + 0.2); });
+    s += f(wc.x0 + 0.1, wc.x0 + 0.65, wc.z0 + 0.83, wc.z0 + 1.21) + f(wc.x0 + 0.9, wc.x0 + 1.7, wc.z0 + 0.05, wc.z0 + 0.5);
+    s += f(k.x0 + 0.02, k.x0 + 0.66, (k.z0 + k.z1) / 2 - 1.48, (k.z0 + k.z1) / 2 + 1.48);
     const st = R('storage'); s += f(st.x0 + 0.02, st.x0 + 0.52, st.z0 + 0.3, st.z1 - 0.3) + f(st.x0 + 0.6, st.x1 - 0.2, st.z0 + 0.02, st.z0 + 0.52) + f(st.x0 + 0.6, st.x1 - 0.2, st.z1 - 0.52, st.z1 - 0.02);
     // labels
     const label = (r, name, sub) => {
@@ -234,7 +235,7 @@ function bldgPlanSVG(L, roof) {
     };
     const dim = r => `${(r.x1 - r.x0).toFixed(1)} × ${(r.z1 - r.z0).toFixed(1)} m`;
     const at = (r, dz) => ({ x0: r.x0, x1: r.x1, z0: r.z0 + dz, z1: r.z0 + dz });
-    s += label(at(th, 2.6), 'Home theater', dim(th)) + label(at(mr, 2.2), 'Music room', dim(mr)) + label({ x0: av.x0 + 1.2, x1: mx - 0.4, z0: av.z0 + 0.95, z1: av.z0 + 0.95 }, 'AV room', 'rack, projector') + label(at(wc, 2.45), 'WC', dim(wc)) + label(at(k, 1.75), 'Kitchen', dim(k)) + label(R('storage'), 'Storage', dim(R('storage')));
+    s += label(at(th, 2.6), 'Home theater', dim(th)) + label(at(mr, 2.2), 'Music room', dim(mr)) + label({ x0: av.x0 + 1.2, x1: mx - 0.4, z0: av.z0 + 0.95, z1: av.z0 + 0.95 }, 'AV room', 'rack, projector') + label({ x0: wc.x0 + 0.5, x1: wc.x1, z0: wc.z0 + 1.45, z1: wc.z0 + 1.45 }, 'WC', dim(wc)) + label({ x0: k.x0 + 0.6, x1: k.x1, z0: k.z0 + 2.3, z1: k.z0 + 2.3 }, 'Kitchen', dim(k)) + label(R('pass'), 'Passage', '1 m wide') + label(R('storage'), 'Storage', dim(R('storage')));
     s += label(R('hallway'), 'Hallway, 2 m', `${(R('hallway').z1 - R('hallway').z0).toFixed(1)} m long`);
     s += label({ x0: R('yard').x0, x1: R('yard').x1, z0: Z0, z1: 0 }, 'Courtyard', 'open air');
     // the server room's outdoor AC units, outside its north wall behind the hot side, three to a row
@@ -261,13 +262,14 @@ function initBldg() {
   const area = r => (r.x1 - r.x0) * (r.z1 - r.z0);
   const yearRoof = Math.round(rf.kwp * 1350);
   const what = {
-    theater: 'A 5.4 m scope screen, 7.2.4 Atmos speakers and two subs, two black leather three-seaters, the back one on a riser. Room within a room',
+    theater: 'A 5.4 m scope screen, 7.2.4 Atmos speakers and two subs, four black leather three-seaters two by two, the back two on a riser; layered LED lighting, and a light panel whose lights-off starts the projector. Room within a room',
     av: 'The projector behind a glass port into the theater, so its fans stay out of the room; the 32U AV rack with the receiver, amplifiers and a media PC',
     music: 'Silent upright piano; a corner desk with the Mac Studio, two 27" screens, Yamaha speakers, headphones, the office’s keyboard, mouse and chair; acoustic panels. Isolated like the theater',
     wc: 'One wall-hung WC and a basin',
-    kitchen: '3 m of units along the south wall with the appliances, a table for four',
-    storage: 'Steel shelving on three walls; its door is in the kitchen',
-    hallway: 'Joins the theater, AV room, music room, WC and kitchen to the hall through a 1.6 m opening; a door to the courtyard',
+    pass: 'A 1 m passage from the hallway, between the WC and the kitchen, to the storage room',
+    kitchen: '3 m of units along the west wall with the appliances',
+    storage: 'Steel shelving on three walls; reached by its own passage from the hallway',
+    hallway: 'Joins the theater, AV room, music room, WC, kitchen and the storage passage to the hall through a 1.6 m opening; a door to the courtyard',
     yard: 'Open to the sky behind a timber screen. Free now that the outdoor units are on the north wall',
     dc: 'The glass server room, unchanged: see the Room page',
     power: 'Main board, battery transfer switch, hybrid inverter and its battery, the roof inverter, the bypass. Its own door outside',

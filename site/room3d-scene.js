@@ -809,7 +809,7 @@ export async function mount(host, ui) {
     const old = scene, oldBuilt = built;
     scene = sc; built = keep;
     if (oldBuilt && oldBuilt.cctvFeeds) oldBuilt.cctvFeeds.forEach(f => f.rt.dispose());
-    paintLights(); paintOffice(); paintStatus(); drawDash(); drawBoards(); cctvTick();
+    paintLights(); paintOffice(); paintRooms(); paintStatus(); drawDash(); drawBoards(); cctvTick();
     if (keep.speakerPos) sound.speakers(keep.speakerPos);
     if (old) old.traverse(o => { if (o.userData && o.userData.shared) return; if (o.geometry) o.geometry.dispose(); const ms = [].concat(o.material || []); ms.forEach(m => { Object.values(m).forEach(v => { if (v && v.isTexture) v.dispose(); }); m.dispose(); }); if (o.dispose && o !== old) try { o.dispose(); } catch (e) { /* not disposable */ } });
     render();
@@ -856,7 +856,17 @@ export async function mount(host, ui) {
     const hit = ray.intersectObjects(list, false)[0];
     return !!hit && (!maxDist || hit.distance <= maxDist);
   }
-  const pickPanel = (x, y, d) => !!built && pickIn(built.lightPanel, x, y, d);
+  // a light panel under the pointer: the office's or a building room's; its room id, or null. Walls in front hide it.
+  function pickPanel(ndcX, ndcY, maxDist) {
+    if (!built || !built.lightPanel) return null;
+    camera.updateMatrixWorld(); ptr.set(ndcX, ndcY); ray.setFromCamera(ptr, camera);
+    const hit = ray.intersectObjects(built.lightPanel, false)[0];
+    if (!hit || (maxDist && hit.distance > maxDist)) return null;
+    const first = ray.intersectObjects(scene.children, true).find(h => h.object.visible && !(h.object.material && h.object.material.transparent));
+    return first && first.object === hit.object ? (hit.object.userData.room || 'office') : null;
+  }
+  const panelName = id => (id === 'office' ? 'office' : built.rooms[id].name.replace(/^(?!AV|WC)./, c => c.toLowerCase()));
+  const panelTip = id => (id === 'theater' ? 'theater lights; off starts the projector' : `${panelName(id)} lights and LED strips`);
   // things with a name and a line about them (the energy monitor, the OTE boxes): only when nothing solid is in front
   function pickInfo(ndcX, ndcY, maxDist) {
     if (!built || !built.info || !built.info.length) return null;
@@ -869,7 +879,7 @@ export async function mount(host, ui) {
   const pickFault = (x, y, d) => !!built && !!built.faultPanel && pickIn(built.faultPanel.list, x, y, d);
   const faultTip = () => (worst() === 'ok' ? 'All OK · click to clear anyway' : 'Click to clear every warning and fault');
   function clearFaults() { clearStatus(); centreTipSoon(); }
-  function openOffice() { if (document.pointerLockElement === cv) document.exitPointerLock(); if (ui.officeMenu) ui.officeMenu(); }
+  function openOffice(id = 'office') { if (document.pointerLockElement === cv) document.exitPointerLock(); if (ui.officeMenu) ui.officeMenu(id); }
   const jazzTip = () => (sound.jazzOn() ? 'Playing “Jazz Upbeat” · click to stop' : 'Click to play some jazz');
   function toggleJazz() { sound.gesture(); const on = sound.jazz(!sound.jazzOn()); if (ui.onSound) ui.onSound(sound.on()); return on; }
   let hoverT = 0;
@@ -879,7 +889,7 @@ export async function mount(host, ui) {
     clearTimeout(hoverT);
     hoverT = setTimeout(() => {
       if (pickSpeaker(...ndc(ev))) { renderer.domElement.style.cursor = 'pointer'; ui.tip({ x: ev.clientX, y: ev.clientY, text: SPEAKER, sub: jazzTip() }); return; }
-      if (pickPanel(...ndc(ev))) { renderer.domElement.style.cursor = 'pointer'; ui.tip({ x: ev.clientX, y: ev.clientY, text: 'Light panel', sub: 'Click for the office lights and LED strips' }); return; }
+      { const pid = pickPanel(...ndc(ev)); if (pid) { renderer.domElement.style.cursor = 'pointer'; ui.tip({ x: ev.clientX, y: ev.clientY, text: 'Light panel', sub: `Click for the ${panelTip(pid)}` }); return; } }
       if (pickFault(...ndc(ev))) { renderer.domElement.style.cursor = 'pointer'; ui.tip({ x: ev.clientX, y: ev.clientY, text: 'Fault panel', sub: faultTip() }); return; }
       { const inf = pickInfo(...ndc(ev)); if (inf) { renderer.domElement.style.cursor = ''; ui.tip({ x: ev.clientX, y: ev.clientY, text: inf.text, sub: inf.sub }); return; } }
       const dr = pickDoor(...ndc(ev));
@@ -896,7 +906,7 @@ export async function mount(host, ui) {
     if (!down || Math.hypot(ev.clientX - down[0], ev.clientY - down[1]) > 4) return;
     if (mode === 'walk') { if (downType === 'touch') return; if (locked) use(); else if (noLock) { const dr = pickDoor(...ndc(ev), 3); if (dr) toggleDoor(dr); } else lock(); return; }
     if (pickSpeaker(...ndc(ev))) { toggleJazz(); ui.tip({ x: ev.clientX, y: ev.clientY, text: SPEAKER, sub: jazzTip() }); return; }
-    if (pickPanel(...ndc(ev))) { ui.tip(null); openOffice(); return; }
+    { const pid = pickPanel(...ndc(ev)); if (pid) { ui.tip(null); openOffice(pid); return; } }
     if (pickFault(...ndc(ev))) { clearFaults(); ui.tip({ x: ev.clientX, y: ev.clientY, text: 'Fault panel', sub: 'Cleared: every LED is blue' }); return; }
     const dr = pickDoor(...ndc(ev)); if (dr) { toggleDoor(dr); return; }
     const h = pick(ev); if (h && h.d) showCard(h.rack.id, h.d.id);
@@ -1036,7 +1046,7 @@ export async function mount(host, ui) {
     const r = renderer.domElement.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
     const how = touchFirst() ? 'Tap' : 'E or click';
     if (pickSpeaker(0, 0, 4)) { ui.tip({ x, y, text: SPEAKER, sub: touchFirst() ? jazzTip().replace('click', 'tap').replace('Click', 'Tap') : jazzTip().replace('click', 'E or click') }); return; }
-    if (pickPanel(0, 0, 3)) { ui.tip({ x, y, text: 'Light panel', sub: `${how}: office lights and LED strips` }); return; }
+    { const pid = pickPanel(0, 0, 3); if (pid) { ui.tip({ x, y, text: 'Light panel', sub: `${how}: ${panelTip(pid)}` }); return; } }
     if (pickFault(0, 0, 3)) { ui.tip({ x, y, text: 'Fault panel', sub: worst() === 'ok' ? 'All OK' : `${how}: clear every warning and fault` }); return; }
     { const inf = pickInfo(0, 0, 3); if (inf) { ui.tip({ x, y, text: inf.text, sub: inf.sub }); return; } }
     const dr = pickDoor(0, 0, 3);
@@ -1046,7 +1056,7 @@ export async function mount(host, ui) {
   }
   function use() {
     if (pickSpeaker(0, 0, 4)) { toggleJazz(); centreTip(); return; }
-    if (pickPanel(0, 0, 3)) { openOffice(); return; }
+    { const pid = pickPanel(0, 0, 3); if (pid) { openOffice(pid); return; } }
     if (pickFault(0, 0, 3)) { clearFaults(); return; }
     const dr = pickDoor(0, 0, 3); if (dr) { toggleDoor(dr); return; }
     const r = renderer.domElement.getBoundingClientRect(), h = pick({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 });
@@ -1144,7 +1154,7 @@ export async function mount(host, ui) {
   function tapAt(ev) {
     const n = ndc(ev);
     if (pickSpeaker(...n, 4)) { toggleJazz(); centreTip(); return; }
-    if (pickPanel(...n, 3)) { openOffice(); return; }
+    { const pid = pickPanel(...n, 3); if (pid) { openOffice(pid); return; } }
     if (pickFault(...n, 3)) { clearFaults(); return; }
     const dr = pickDoor(...n, 3); if (dr) { toggleDoor(dr); return; }
     const h = pick(ev); if (h && h.d) { showCard(h.rack.id, h.d.id); return; }
@@ -1298,6 +1308,28 @@ export async function mount(host, ui) {
     o.wash.forEach((l, i) => { l.color.copy(stripCol); l.intensity = office.strip ? (i < 2 ? 1.6 : 0.8) : 0; });
     ambient();
   }
+  // the building's rooms: ceiling lights, LED strips and their colour, each set from the panel by the room's door and
+  // kept in this browser. In the theater, the lights off start the projector.
+  const ROOMS_PREF = 'hl-r3d-rooms';
+  const roomPref = (() => { try { const v = JSON.parse(localStorage.getItem(ROOMS_PREF) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } })();
+  function roomState(id) {
+    const r = built && built.rooms && built.rooms[id]; if (!r) return null;
+    const v = roomPref[id] || {};
+    return { lights: 'lights' in v ? !!v.lights : r.def.lights, strip: 'strip' in v ? !!v.strip : r.def.strip,
+      rgb: Array.isArray(v.rgb) && v.rgb.length === 3 ? v.rgb.map(n => Math.max(0, Math.min(255, n | 0))) : r.def.rgb.slice() };
+  }
+  function paintRooms() { if (!built || !built.rooms) return; Object.keys(built.rooms).forEach(id => built.rooms[id].apply(roomState(id))); }
+  function setRoom(id, patch) {
+    const st = roomState(id); if (!st) return null;
+    if (patch) {
+      if ('lights' in patch) st.lights = !!patch.lights;
+      if ('strip' in patch) st.strip = !!patch.strip;
+      if (Array.isArray(patch.rgb) && patch.rgb.length === 3) st.rgb = patch.rgb.map(n => Math.max(0, Math.min(255, Math.round(+n) || 0)));
+      roomPref[id] = st; try { localStorage.setItem(ROOMS_PREF, JSON.stringify(roomPref)); } catch (e) { /* not kept */ }
+      built.rooms[id].apply(st); render();
+    }
+    return { name: built.rooms[id].name, lights: st.lights, strip: st.strip, rgb: st.rgb.slice(), projector: id === 'theater' ? !st.lights : undefined };
+  }
   function setOffice(patch) {
     if (patch) {
       if ('lights' in patch) office.lights = !!patch.lights;
@@ -1432,6 +1464,8 @@ export async function mount(host, ui) {
   simTick(); loadTick();
   return {
     office: setOffice, // the office lights: office() reads them, office({ lights, strip, rgb: [r, g, b] }) changes them
+    room: setRoom,     // a building room's lights the same way: room(id), room(id, { lights, strip, rgb })
+    rooms: () => (built && built.rooms ? Object.keys(built.rooms) : []),
     rebuild: async () => { const pos = camera.position.clone(), tgt = controls.target.clone(); await build(); camera.position.copy(pos); controls.target.copy(tgt); controls.update(); render(); },
     setView,
     sound,

@@ -82,14 +82,14 @@ function initRoom3d() {
     offM.addEventListener('click', ev => {
       const b = ev.target.closest('[data-r3o], [data-r3p]'); if (!b || !r3d) return;
       if (b.dataset.r3o === 'close') { offM.hidden = true; return; }
-      if (b.dataset.r3o === 'lights') r3d.office({ lights: !r3d.office().lights });
-      if (b.dataset.r3o === 'strip') r3d.office({ strip: !r3d.office().strip });
-      if (b.dataset.r3p) r3d.office({ strip: true, rgb: b.dataset.r3p.split(',').map(Number) });
+      if (b.dataset.r3o === 'lights') r3dLights({ lights: !r3dLights().lights });
+      if (b.dataset.r3o === 'strip') r3dLights({ strip: !r3dLights().strip });
+      if (b.dataset.r3p) r3dLights({ strip: true, rgb: b.dataset.r3p.split(',').map(Number) });
       r3dOfficeSync();
     });
     offM.addEventListener('input', ev => {
       if (!r3d || !ev.target.matches('input[data-r3k]')) return;
-      r3d.office({ strip: true, rgb: [...offM.querySelectorAll('input[data-r3k]')].map(x => +x.value) }); r3dOfficeSync();
+      r3dLights({ strip: true, rgb: [...offM.querySelectorAll('input[data-r3k]')].map(x => +x.value) }); r3dOfficeSync();
     });
     document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !offM.hidden) offM.hidden = true; });
     const credB = document.getElementById('r3d-credb'), cred = document.getElementById('r3d-cred');
@@ -152,24 +152,31 @@ function r3dStatus(s) {
 const R3D_PRESETS = [['Violet', [120, 80, 255]], ['Blue', [0, 120, 255]], ['Teal', [0, 200, 160]], ['Amber', [255, 140, 30]], ['Red', [255, 30, 40]], ['Pink', [255, 60, 170]], ['Warm white', [255, 196, 140]]];
 const R3D_SLIDERS = [['Red', '#ff3b30'], ['Green', '#30d158'], ['Blue', '#0a84ff']];
 const r3dHex = rgb => '#' + rgb.map(n => n.toString(16).padStart(2, '0')).join('').toUpperCase();
-function r3dOfficeOpen() {
+// The same menu serves every light panel: the office's, and one by the door of each room of the building.
+let r3dLightRoom = 'office';
+const r3dLights = patch => (r3dLightRoom === 'office' ? r3d.office(patch) : r3d.room(r3dLightRoom, patch));
+const R3D_LNOTE = { office: 'The strips run in a cove round the top of the office walls and behind the screens.', theater: 'Lights off start the projector and the film; lights on stop it. The strips run round the star ceiling, up the side walls, round the screen, along the step and under the sofas.' };
+function r3dOfficeOpen(id = 'office') {
   const el = document.getElementById('r3d-office'); if (!el || !r3d) return;
   const card = document.getElementById('r3d-card'); if (card) card.hidden = true;
-  const o = r3d.office();
+  r3dLightRoom = id === 'office' || (r3d.rooms && r3d.rooms().includes(id)) ? id : 'office';
+  const o = r3dLights(), name = r3dLightRoom === 'office' ? 'Office' : o.name;
   el.innerHTML = `
-    <div class="r3d-sh"><b>Office lights</b><button type="button" class="r3d-x" data-r3o="close" aria-label="Close the lights menu">×</button></div>
+    <div class="r3d-sh"><b>${esc(name)} lights</b><button type="button" class="r3d-x" data-r3o="close" aria-label="Close the lights menu">×</button></div>
     <div class="r3d-orow"><span>Ceiling lights</span><button type="button" data-r3o="lights"></button></div>
+    ${o.projector !== undefined ? '<div class="r3d-orow"><span>Projector</span><span class="r3d-pj" aria-live="polite"></span></div>' : ''}
     <div class="r3d-orow"><span>LED strips</span><button type="button" data-r3o="strip"></button></div>
     <div class="r3d-ocol"><span class="r3d-sw"></span><span class="r3d-hex"></span></div>
     ${R3D_SLIDERS.map(([n, c], i) => `<label class="r3d-sl"><span>${n[0]}</span><input type="range" min="0" max="255" step="1" value="${o.rgb[i]}" data-r3k="${i}" aria-label="${n}" style="--c:${c}"><output></output></label>`).join('')}
     <div class="r3d-pre">${R3D_PRESETS.map(([n, c]) => `<button type="button" data-r3p="${c.join(',')}" title="${n}" aria-label="${n}" style="background:rgb(${c.join(',')})"></button>`).join('')}</div>
-    <p class="r3d-snote">The strips run in a cove round the top of the office walls and behind the screens. This browser keeps the setting.</p>`;
+    <p class="r3d-snote">${R3D_LNOTE[r3dLightRoom] || 'The strips run in a cove round the top of the walls.'} This browser keeps the setting.</p>`;
   r3dOfficeSync(); el.hidden = false;
   const f = el.querySelector('[data-r3o="lights"]'); if (f) f.focus({ preventScroll: true });
 }
 function r3dOfficeSync() {
   const el = document.getElementById('r3d-office'); if (!el || !r3d) return;
-  const o = r3d.office(), hex = r3dHex(o.rgb);
+  const o = r3dLights(), hex = r3dHex(o.rgb);
+  const pj = el.querySelector('.r3d-pj'); if (pj) pj.textContent = o.projector ? 'Showing the film' : 'Off while the lights are on';
   [['lights', o.lights], ['strip', o.strip]].forEach(([k, on]) => { const b = el.querySelector(`[data-r3o="${k}"]`); if (b) { b.textContent = on ? 'On' : 'Off'; b.setAttribute('aria-pressed', on); } });
   const sw = el.querySelector('.r3d-sw'); if (sw) { sw.style.background = hex; sw.classList.toggle('off', !o.strip); }
   const hx = el.querySelector('.r3d-hex'); if (hx) hx.textContent = o.strip ? hex : hex + ' · off';

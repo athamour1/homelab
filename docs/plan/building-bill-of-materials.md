@@ -4,7 +4,7 @@
 
 | Total | Amount |
 | --- | --- |
-| One-time | € 744,806 |
+| One-time | € 752,204 |
 
 ## Shell, permits and site
 
@@ -17,17 +17,18 @@ Subtotal € 567,400
 | BS3 | **Site works: foundations prep, water, drainage, path to the house** | Clearing and levelling, water and sewer (or a septic tank), rainwater from the roof, a paved path from the house. The power comes from the main board on the datacenter’s list | 1 | 9,000 | 9,000 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CF%83%CE%B7%CF%80%CF%84%CE%B9%CE%BA%CE%AE%20%CE%B4%CE%B5%CE%BE%CE%B1%CE%BC%CE%B5%CE%BD%CE%AE) | Outside |
 | BS4 | **Timber louvre screen on the courtyard** | Closes the open courtyard to the north and lets the air through | 1 | 2,500 | 2,500 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CF%80%CE%B5%CF%81%CF%83%CE%AF%CE%B4%CE%B5%CF%82%20%CE%BE%CF%8D%CE%BB%CE%B9%CE%BD%CE%B5%CF%82) | Courtyard |
 
-## Fit-out: comfort cooling, sound isolation, glass
+## Fit-out: comfort cooling, sound isolation, glass, lighting
 
-Subtotal € 87,000
+Subtotal € 91,800
 
 | Ref | Item | Spec | Qty | Unit € | Line € | Status | Buy | Room |
 | --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
 | BF1 | **Glass wall on the hall’s south side** | 35 m², floor to ceiling: aluminium frames and low-e double glazing. Faces south: blinds or an awning for summer | 35 | 600 | 21,000 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CE%B1%CE%BB%CE%BF%CF%85%CE%BC%CE%AF%CE%BD%CE%B9%CE%B1%20%CF%83%CF%85%CF%81%CF%8C%CE%BC%CE%B5%CE%BD%CE%B1) | Hall |
-| BF2 | **Comfort air conditioning: ducted heat pumps for the people** | Separate from the server room’s units. Six quiet ducted sets: hall 2, office, theater, music room, hallway with WC and kitchen. About 332 m² to heat and cool. Outdoor units in the AC yard. Installed | 6 | 4,500 | 27,000 | get quotes | [Skroutz search](https://www.skroutz.gr/search?keyphrase=Daikin%20FBA%20ducted) | Whole building |
+| BF2 | **Comfort air conditioning: ducted heat pumps for the people** | Separate from the server room’s units. Six quiet ducted sets: hall 2, office, theater, music room, hallway with WC and kitchen. About 326 m² to heat and cool. Outdoor units in the AC yard. Installed | 6 | 4,500 | 27,000 | get quotes | [Skroutz search](https://www.skroutz.gr/search?keyphrase=Daikin%20FBA%20ducted) | Whole building |
 | BF3 | **Theater sound isolation: room within a room** | Double drywall on resilient channels, an isolated ceiling, a solid-core acoustic door and quiet ducts. Keeps the film out of the hall and the hall out of the film | 1 | 18,000 | 18,000 | get quotes | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CE%B7%CF%87%CE%BF%CE%BC%CF%8C%CE%BD%CF%89%CF%83%CE%B7%20%CE%B3%CF%85%CF%88%CE%BF%CF%83%CE%B1%CE%BD%CE%AF%CE%B4%CE%B1) | Home theater |
 | BF4 | **Theater finish: fabric walls, bass traps, star ceiling, carpet, riser** | Dark fabric over absorbers, corner bass traps, a fibre-optic star ceiling, dark carpet and the 30 cm riser for the back row | 1 | 9,000 | 9,000 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=fiber%20optic%20star%20ceiling%20kit) | Home theater |
 | BF5 | **Music room sound isolation** | Same build as the theater, lighter: double drywall, an acoustic door, an isolated ceiling. Lets the piano play at night | 1 | 12,000 | 12,000 | get quotes | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CE%B7%CF%87%CE%BF%CE%BC%CF%8C%CE%BD%CF%89%CF%83%CE%B7%20%CE%B3%CF%85%CF%88%CE%BF%CF%83%CE%B1%CE%BD%CE%AF%CE%B4%CE%B1) | Music room |
+| BF6 | **Hidden LED lighting in every room: RGB strips in aluminium coves, drivers, a light panel by each door** | Nine rooms. The theater adds columns up the side walls, a halo round the screen, the step light and a glow under each sofa; its panel starts the projector when the lights go off | 1 | 4,800 | 4,800 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=RGBW%20LED%20strip%20%CF%80%CF%81%CE%BF%CF%86%CE%AF%CE%BB%20%CE%B1%CE%BB%CE%BF%CF%85%CE%BC%CE%B9%CE%BD%CE%AF%CE%BF%CF%85) | Whole building |
 
 ## Hall: pool, games table, sofa and consoles
 
@@ -50,7 +51,7 @@ Subtotal € 14,601
 
 ## Home theater and AV room: projector, rack and 7.2.4 Atmos
 
-Subtotal € 30,628
+Subtotal € 34,026
 
 | Ref | Item | Spec | Qty | Unit € | Line € | Status | Buy | Room |
 | --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
@@ -61,7 +62,7 @@ Subtotal € 30,628
 | BT5 | **Surround speakers, side and rear** | Four on wall brackets: two beside the front sofa, two on the back wall | 4 | 400 | 1,600 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CE%B7%CF%87%CE%B5%CE%AF%CE%BF%20surround) | Home theater |
 | BT6 | **Overhead speakers for Atmos** | Four on the ceiling: two ahead of the front sofa, two behind the back one | 4 | 300 | 1,200 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CE%B7%CF%87%CE%B5%CE%AF%CE%BF%20%CE%BF%CF%81%CE%BF%CF%86%CE%AE%CF%82%20Atmos) | Home theater |
 | BT7 | **Subwoofers, 12" ported** | Two under the screen, either side of the centre | 2 | 1,200 | 2,400 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=subwoofer%2012) | Home theater |
-| BT8 | **Black leather sofa, three seats, about 230 cm** | Two: one in front, one on the riser behind it<br>*Price check: BoConcept Carmo three-seater in leather from €1,699 (232 cm wide)* | 2 | 1,699 | 3,398 | checked | [BoConcept](https://www.boconcept.com/el-gr/) | Home theater |
+| BT8 | **Black leather sofa, three seats, about 230 cm** | Four, two by two: two in front, two on the riser behind<br>*Price check: BoConcept Carmo three-seater in leather from €1,699 (232 cm wide)* | 4 | 1,699 | 6,796 | checked | [BoConcept](https://www.boconcept.com/el-gr/) | Home theater |
 | BT9 | **Cables, power conditioning, calibration** | HDMI fibre to the AV room, speaker cable in the walls, a calibration visit | 1 | 1,500 | 1,500 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=HDMI%20fiber%2015m) | Home theater |
 | BT10 | **AV rack, 32U, 600 × 800 mm, with fans and a PDU** | At the far end of the AV room, its front to the door | 1 | 700 | 700 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=rack%2032U%20600x800) | Projection and AV rack |
 | BT11 | **Power amplifiers, 5 channels each** | Two: the seven bed channels and the four overhead, so the receiver only processes | 2 | 1,400 | 2,800 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CF%84%CE%B5%CE%BB%CE%B9%CE%BA%CF%8C%CF%82%20%CE%B5%CE%BD%CE%B9%CF%83%CF%87%CF%85%CF%84%CE%AE%CF%82%205%20%CE%BA%CE%B1%CE%BD%CE%B1%CE%BB%CE%B9%CF%8E%CE%BD) | Projection and AV rack |
@@ -86,15 +87,14 @@ Subtotal € 15,991
 
 ## WC, kitchen and storage
 
-Subtotal € 13,300
+Subtotal € 12,500
 
 | Ref | Item | Spec | Qty | Unit € | Line € | Status | Buy | Room |
 | --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
 | BK1 | **Wall-hung WC with concealed cistern** | One | 1 | 450 | 450 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CE%BA%CF%81%CE%B5%CE%BC%CE%B1%CF%83%CF%84%CE%AE%20%CE%BB%CE%B5%CE%BA%CE%AC%CE%BD%CE%B7%20%CE%B5%CE%BD%CF%84%CE%BF%CE%B9%CF%87%CE%B9%CF%83%CE%BC%CE%AD%CE%BD%CE%BF%20%CE%BA%CE%B1%CE%B6%CE%B1%CE%BD%CE%AC%CE%BA%CE%B9) | WC |
 | BK2 | **Vanity with washbasin, tap and mirror** |  | 1 | 500 | 500 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CE%AD%CF%80%CE%B9%CF%80%CE%BB%CE%BF%20%CE%BC%CF%80%CE%AC%CE%BD%CE%B9%CE%BF%CF%85%20%CE%BD%CE%B9%CF%80%CF%84%CE%AE%CF%81%CE%B1%CF%82) | WC |
 | BK3 | **Steel shelving racks, 50 cm deep, 2 m tall** | Five on three walls of the storage room | 5 | 150 | 750 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CF%81%CE%B1%CF%86%CE%B9%CE%AD%CF%81%CE%B1%20%CE%BC%CE%B5%CF%84%CE%B1%CE%BB%CE%BB%CE%B9%CE%BA%CE%AE%20200) | Storage |
-| BK4 | **Kitchen, 3 m, with appliances** | Along the south wall: units and worktop, sink, fridge, oven, hob, dishwasher, extractor | 1 | 9,000 | 9,000 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CE%BA%CE%BF%CF%85%CE%B6%CE%AF%CE%BD%CE%B1%20%CE%AD%CF%80%CE%B9%CF%80%CE%BB%CE%B1%203%20%CE%BC%CE%AD%CF%84%CF%81%CE%B1) | Kitchen |
-| BK5 | **Kitchen table and four chairs** |  | 1 | 800 | 800 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CF%84%CF%81%CE%B1%CF%80%CE%AD%CE%B6%CE%B9%20%CE%BA%CE%BF%CF%85%CE%B6%CE%AF%CE%BD%CE%B1%CF%82) | Kitchen |
+| BK4 | **Kitchen, 3 m, with appliances** | Along the west wall: units and worktop, sink, fridge, oven, hob, dishwasher, extractor | 1 | 9,000 | 9,000 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CE%BA%CE%BF%CF%85%CE%B6%CE%AF%CE%BD%CE%B1%20%CE%AD%CF%80%CE%B9%CF%80%CE%BB%CE%B1%203%20%CE%BC%CE%AD%CF%84%CF%81%CE%B1) | Kitchen |
 | BK6 | **Hot water: heat pump water heater, 200 L** | For the kitchen and the basins | 1 | 1,800 | 1,800 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CE%B1%CE%BD%CF%84%CE%BB%CE%AF%CE%B1%20%CE%B8%CE%B5%CF%81%CE%BC%CF%8C%CF%84%CE%B7%CF%84%CE%B1%CF%82%20%CE%BD%CE%B5%CF%81%CE%BF%CF%8D%20200) | Kitchen |
 
 ## Roof solar

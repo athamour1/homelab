@@ -41,17 +41,46 @@ export async function buildBuilding(ctx) {
   floor(R('music'), oakM([2, 1.4]));
   floor(R('av'), mat(0xffffff, 1, 0, { map: rep(carpetT.clone(), 6, 2) }));
   floor(R('theater'), mat(0xffffff, 1, 0, { map: rep(carpetT.clone(), 8, 8) }));
-  floor(R('wc'), mat(0xffffff, 0.35, 0, { map: rep(tileT.clone(), 3, 3) }));
-  floor(R('kitchen'), mat(0xffffff, 0.4, 0, { map: rep(tileT.clone(), 3, 3.5) }));
+  floor(R('wc'), mat(0xffffff, 0.35, 0, { map: rep(tileT.clone(), 2.5, 2) }));
+  floor(R('kitchen'), mat(0xffffff, 0.4, 0, { map: rep(tileT.clone(), 2.5, 3) }));
+  floor(R('pass'), oakM([1, 1]));
   floor(R('storage'), mat(0xffffff, 0.7, 0, { map: rep(concT.clone(), 2, 3) }));
   floor(R('power'), mat(0xffffff, 0.7, 0, { map: rep(concT.clone(), 2, 3) }));
   floor(R('yard'), mat(0xffffff, 1, 0, { map: rep(gravelT, 2, 3) }));
-  ['hall', 'hallway', 'av', 'music', 'wc', 'kitchen', 'storage', 'power'].forEach(id => ceiling(R(id), ceilM));
+  ['hall', 'hallway', 'av', 'music', 'wc', 'pass', 'kitchen', 'storage', 'power'].forEach(id => ceiling(R(id), ceilM));
 
-  // ---------- walls ----------
-  // a wall along z (at x = at, from z = a to b) or along x (at z = at, from x = a to b), with openings [p, q, top]
+  // ---------- walls, painted room by room ----------
+  // A palette from the office's sage: sand and a terracotta accent in the hall, sage in the hallway, teal in the music
+  // room, cream in the kitchen (its units are red), olive in the WC, charcoal in the theater and the AV room, warm greys for storage and power
+  const PAINT = { hall: 0xd8ccb5, 'hall:E': 0xc27e5c, hallway: 0xa9b59b, pass: 0xa9b59b, music: 0x6f8f8a, theater: 0x23262c, av: 0x454b54,
+    wc: 0x97a184, kitchen: 0xe4d7c0, storage: 0xb9b1a3, power: 0xc3c9bd };
+  const paintMs = {}, paintM2 = key => paintMs[key] || (paintMs[key] = mat(PAINT[key], 0.9));
+  const roomAt = (x, z) => { const r = L.rooms.find(q => x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1); if (r) return r.id;
+    return x < xW - 0.02 || x > xE + 0.02 || z < BZ - 0.02 || z > zS + 0.02 ? 'out' : null; };
+  // the paint of the room at a point, `side` naming which of that room's walls this is (N, S, E or W)
+  const paintAt = (x, z, side, along) => { let id = roomAt(x, z);
+    // inside a crossing wall (a jamb's last few centimetres): take the room just past it along this wall
+    for (const o of [0.2, -0.2]) if (!id) id = along === 'z' ? roomAt(x, z + o) : roomAt(x + o, z);
+    if (id === 'out' || id === 'yard') return extM; if (!id || !(id in PAINT)) return paintM;
+    return PAINT[id + ':' + side] !== undefined ? paintM2(id + ':' + side) : paintM2(id); };
+  // one piece of wall as two half-thickness skins, each painted for the room on its side; above the ceiling, render
+  function paintPiece(along, at, t, p, q, y0, y1) {
+    if (q - p < 0.005 || y1 - y0 < 0.005) return;
+    if (y0 < CEIL && y1 > CEIL + 0.005) { paintPiece(along, at, t, p, q, y0, CEIL); paintPiece(along, at, t, p, q, CEIL, y1); return; }
+    const mid = (p + q) / 2, hy = y1 - y0, yc = (y0 + y1) / 2, o = t / 2 + 0.04;
+    for (const sd of [-1, 1]) {
+      const m = y0 >= CEIL ? extM : along === 'z' ? paintAt(at + sd * o, mid, sd < 0 ? 'E' : 'W', 'z') : paintAt(mid, at + sd * o, sd < 0 ? 'S' : 'N', 'x');
+      if (along === 'z') box(t / 2, hy, q - p, m, at + sd * t / 4, yc, mid); else box(q - p, hy, t / 2, m, mid, yc, at + sd * t / 4);
+    }
+  }
+  const edges = along => [...new Set(L.rooms.flatMap(r => along === 'z' ? [r.z0, r.z1] : [r.x0, r.x1]))].sort((u, v) => u - v);
+  // a wall along z (at x = at, from z = a to b) or along x (at z = at, from x = a to b), with openings [p, q, top];
+  // m is a material for both faces, or 'paint' for each face in its room's colour
   function wall(along, at, a, b, t, m, openings = [], h = CEIL, block = true) {
-    const piece = (p, q, y0, y1) => { if (q - p < 0.005 || y1 - y0 < 0.005) return; const mid = (p + q) / 2, hy = y1 - y0;
+    const cuts = m === 'paint' ? edges(along) : [];
+    const piece = (p, q, y0, y1) => { if (q - p < 0.005 || y1 - y0 < 0.005) return;
+      if (m === 'paint') { let s0 = p; for (const c of cuts.filter(c => c > p + 0.005 && c < q - 0.005).concat([q])) { paintPiece(along, at, t, s0, c, y0, y1); s0 = c; } return; }
+      const mid = (p + q) / 2, hy = y1 - y0;
       if (along === 'z') box(t, hy, q - p, m, at, (y0 + y1) / 2, mid); else box(q - p, hy, t, m, mid, (y0 + y1) / 2, at); };
     const blocker = (p, q) => { if (block && q - p > 0.01) { if (along === 'z') seg(at, p, at, q, t / 2); else seg(p, at, q, at, t / 2); } };
     let s = a;
@@ -60,28 +89,28 @@ export async function buildBuilding(ctx) {
   }
   const door = id => { const d = L.doors.find(q => q.id === id); return [d.a, d.b, d.kind === 'open' ? 2.4 : 2.1]; };
   const T = BLDG_WALL, X = BLDG_EXT;
-  wall('z', -5.18, BZ, zS, T, paintM, ['theater', 'av', 'music', 'wc', 'kitchen'].map(door));
-  [BZ + 10.06, BZ + 14.0].forEach(z => wall('x', z, xW, -5.24, T, paintM));
+  wall('z', -5.18, BZ, zS, T, 'paint', ['theater', 'av', 'music', 'wc', 'pass', 'kitchen'].map(door));
+  [BZ + 10.06, BZ + 14.0].forEach(z => wall('x', z, xW, -5.24, T, 'paint'));
+  wall('x', BZ + 16.16, -7.74, -5.24, T, 'paint'); wall('x', BZ + 17.28, -7.74, -5.24, T, 'paint');   // the passage between the WC and the kitchen
+  wall('z', -7.80, BZ + 14.06, zS, T, 'paint', [door('storage')]);                                    // the storage room behind them
   { // the theater's back wall, with the projector's glass port from the AV room
-    const pt = L.port, piece = (p, q, y0, y1) => box(q - p, y1 - y0, T, paintM, (p + q) / 2, (y0 + y1) / 2, pt.at);
+    const pt = L.port, piece = (p, q, y0, y1) => paintPiece('x', pt.at, T, p, q, y0, y1);
     piece(xW, pt.a, 0, CEIL); piece(pt.b, -5.24, 0, CEIL); piece(pt.a, pt.b, 0, pt.y0); piece(pt.a, pt.b, pt.y1, CEIL);
     seg(xW, pt.at, -5.24, pt.at, T / 2);
     const pane = new THREE.MeshPhysicalMaterial({ color: 0xdfece8, roughness: 0.05, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide });
     [-0.03, 0.03].forEach(o => plane(pt.b - pt.a, pt.y1 - pt.y0, pane, (pt.a + pt.b) / 2, (pt.y0 + pt.y1) / 2, pt.at + o));
   }
-  wall('x', BZ + 17.0, -8.24, -5.24, T, paintM);                          // between the WC and the kitchen
-  wall('z', -8.30, BZ + 14.06, zS, T, paintM, [door('storage')]);         // the storage room behind them
-  wall('z', -3.06, BZ, 0, T, extM, [door('yard')]);
-  wall('z', -3.06, 5.0, zS, T, paintM, [door('hallopen')]);
+  wall('z', -3.06, BZ, 0, T, 'paint', [door('yard')]);
+  wall('z', -3.06, 5.0, zS, T, 'paint', [door('hallopen')]);
   wall('z', -0.07, BZ, 0, T, extM, [], CEIL, false);         // the server room's walls, seen from the courtyard
-  wall('z', RW + 0.07, BZ, 0, T, paintM, [], CEIL, false);   // and from the power room
-  wall('x', BZ - 0.135, xW - X, -3.0, X, extM, [], TOPX);
-  wall('x', BZ - 0.135, -0.13, xE + X, X, extM, [], TOPX);
-  wall('z', xW - X / 2, BZ - 0.26, zS + X, X, extM, [], TOPX);
-  wall('x', zS + X / 2, xW - X, -3.0, X, extM, [door('exit')], TOPX);
-  wall('z', xE + X / 2, BZ - 0.26, 0, X, extM, [door('power')], TOPX);
+  wall('z', RW + 0.07, BZ, 0, T, 'paint', [], CEIL, false); // and from the power room
+  wall('x', BZ - 0.135, xW - X, -3.0, X, 'paint', [], TOPX);
+  wall('x', BZ - 0.135, -0.13, xE + X, X, 'paint', [], TOPX);
+  wall('z', xW - X / 2, BZ - 0.26, zS + X, X, 'paint', [], TOPX);
+  wall('x', zS + X / 2, xW - X, -3.0, X, 'paint', [door('exit')], TOPX);
+  wall('z', xE + X / 2, BZ - 0.26, 0, X, 'paint', [door('power')], TOPX);
   wall('z', xE + 0.185, 0, 5.12, 0.13, extM, [], TOPX, false); // the office's outside skin
-  wall('z', xE + X / 2, 5.0, zS + X, X, extM, [door('entry')], TOPX);
+  wall('z', xE + X / 2, 5.0, zS + X, X, 'paint', [door('entry')], TOPX);
   box(xE + X + 3.0, TOPX - CEIL, X, extM, (-3.0 + xE + X) / 2, (CEIL + TOPX) / 2, zS + X / 2); // over the hall's glass
   // the hall's south side: glass from the floor to the ceiling, aluminium mullions
   {
@@ -118,15 +147,84 @@ export async function buildBuilding(ctx) {
     keep.roofTop = roofTop;
   }
 
-  // ---------- lights: a few real ones, and the downlights you see ----------
+  // ---------- lights: a few real ones, the downlights you see, and hidden LED coves, switched room by room ----------
+  // Each room's lights belong to a group with its own light panel by the door (the scene keeps the switches): the
+  // ceiling lights and downlights, and the LED strips in a cove round the top of the walls with their colour.
+  const LNAME = { hall: 'Hall', hallway: 'Hallway', theater: 'Theater', av: 'AV room', music: 'Music room', wc: 'WC', kitchen: 'Kitchen', storage: 'Storage', power: 'Power room' };
+  const LDEF = { hall: [true, true, [255, 150, 60]], hallway: [true, true, [255, 196, 140]], theater: [false, true, [120, 80, 255]], av: [true, true, [0, 120, 255]],
+    music: [true, true, [0, 200, 160]], wc: [true, true, [255, 196, 140]], kitchen: [true, true, [255, 170, 90]], storage: [true, false, [220, 230, 255]], power: [true, false, [200, 220, 255]] };
+  const LGROUP = id => (id === 'pass' ? 'hallway' : id);
+  // the glow a hidden strip throws: a soft band, brightest at its edge, added on top of whatever it falls on
+  const bandT = cnv(8, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  const glowMat = () => new THREE.MeshBasicMaterial({ map: bandT, color: 0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+  keep.rooms = {}; keep.lightPanel = keep.lightPanel || [];
+  function lightRoom(id) {
+    id = LGROUP(id); if (!LDEF[id]) return null;
+    if (keep.rooms[id]) return keep.rooms[id];
+    const [lights, strip, rgb] = LDEF[id], col = new THREE.Color();
+    const r = keep.rooms[id] = { name: LNAME[id], def: { lights, strip, rgb }, lamps: [], base: [], discM: mat(0xffffff, 0.4, 0, { emissive: 0xffe2bf, emissiveIntensity: 2 }),
+      stripM: new THREE.MeshBasicMaterial({ color: 0, toneMapped: false }), glowM: glowMat(), wash: [], extra: null };
+    r.apply = st => {
+      r.lamps.forEach((l, i) => { l.intensity = st.lights ? r.base[i] : 0; });
+      r.discM.emissiveIntensity = st.lights ? 2 : 0.03;
+      col.setRGB(st.rgb[0] / 255, st.rgb[1] / 255, st.rgb[2] / 255, THREE.SRGBColorSpace);
+      if (st.strip) r.stripM.color.copy(col).multiplyScalar(1.6); else r.stripM.color.setRGB(0.03, 0.03, 0.035);
+      r.glowM.color.copy(col).multiplyScalar(st.strip ? 0.85 : 0);
+      r.wash.forEach(l => { l.color.copy(col); l.intensity = st.strip ? l.userData.base : 0; });
+      if (r.extra) r.extra(st, col);
+    };
+    return r;
+  }
   const downM = mat(0xffffff, 0.4, 0, { emissive: 0xffe2bf, emissiveIntensity: 2 });
-  const disc = (x, z) => { const d = new THREE.Mesh(new THREE.CircleGeometry(0.07, 24), downM); d.rotation.x = Math.PI / 2; d.position.set(x, CEIL - 0.004, z); sc.add(d); keep.slab.push(d); };
-  const lamp = (x, z, I = 1.3, dist = 9, color = 0xffd2a0, y = CEIL - 0.4) => { const l = new THREE.PointLight(color, I, dist, 1.6); l.position.set(x, y, z); sc.add(l); keep.bldgLights.push(l); return l; };
+  const disc = (x, z) => { const r = lightRoom(roomAt(x, z) || ''), d = new THREE.Mesh(new THREE.CircleGeometry(0.07, 24), r ? r.discM : downM); d.rotation.x = Math.PI / 2; d.position.set(x, CEIL - 0.004, z); sc.add(d); keep.slab.push(d); };
+  const lamp = (x, z, I = 1.3, dist = 9, color = 0xffd2a0, y = CEIL - 0.4) => { const l = new THREE.PointLight(color, I, dist, 1.6); l.position.set(x, y, z); sc.add(l); keep.bldgLights.push(l);
+    const r = lightRoom(roomAt(x, z) || ''); if (r) { r.lamps.push(l); r.base.push(I); } return l; };
   const grid = (rm, nx, nz) => { for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) disc(rm.x0 + (i + 0.5) * (rm.x1 - rm.x0) / nx, rm.z0 + (j + 0.5) * (rm.z1 - rm.z0) / nz); };
-  grid(R('hall'), 4, 4); grid(R('hallway'), 1, 8); grid(R('wc'), 2, 1); grid(R('kitchen'), 2, 2); grid(R('storage'), 1, 3); grid(R('power'), 1, 2); grid(R('music'), 2, 1); grid(R('av'), 2, 1);
+  grid(R('hall'), 4, 4); grid(R('hallway'), 1, 8); grid(R('wc'), 1, 1); grid(R('pass'), 2, 1); grid(R('kitchen'), 1, 2); grid(R('storage'), 1, 3); grid(R('power'), 1, 2); grid(R('music'), 2, 1); grid(R('av'), 2, 1);
   { const h = R('hall'); lamp(h.x0 + (h.x1 - h.x0) * 0.3, (h.z0 + h.z1) / 2, 1.6, 11); lamp(h.x0 + (h.x1 - h.x0) * 0.75, (h.z0 + h.z1) / 2, 1.6, 11); }
   { const h = R('hallway'); lamp((h.x0 + h.x1) / 2, h.z0 + 5, 0.7, 7); lamp((h.x0 + h.x1) / 2, h.z1 - 5, 0.7, 7); }
-  [['music', 1.1], ['av', 0.5], ['wc', 0.7], ['kitchen', 0.8], ['storage', 0.7, 0xeef3ff], ['power', 0.7, 0xeef3ff]].forEach(([id, I, col]) => { const m = R(id); lamp((m.x0 + m.x1) / 2, (m.z0 + m.z1) / 2, I, 7, col); });
+  [['music', 1.1], ['av', 0.5], ['wc', 0.6], ['kitchen', 0.7], ['storage', 0.7, 0xeef3ff], ['power', 0.7, 0xeef3ff]].forEach(([id, I, col]) => { const m = R(id); lamp((m.x0 + m.x1) / 2, (m.z0 + m.z1) / 2, I, 7, col); });
+  // the cove: a strip behind a lip 10 cm off the wall, so you see its glow on the ceiling and down the wall, not the strip
+  const lipM = mat(0xf3f1ec, 0.6);
+  function cove(id, rm, sides = 'NSEW', y = CEIL, lip = lipM) {
+    const r = lightRoom(id); if (!r) return;
+    const run = (len, horiz, cx, cz, inward) => {
+      const ox = horiz ? 0 : inward, oz = horiz ? inward : 0;
+      box(horiz ? len : 0.012, 0.012, horiz ? 0.012 : len, r.stripM, cx + ox * 0.035, y - 0.05, cz + oz * 0.035);
+      box(horiz ? len : 0.02, 0.08, horiz ? 0.02 : len, lip, cx + ox * 0.1, y - 0.07, cz + oz * 0.1);
+      const g = new THREE.Mesh(new THREE.PlaneGeometry(len, 0.5), r.glowM); // on the ceiling, its bright edge at the wall
+      g.rotation.x = Math.PI / 2; g.rotation.z = horiz ? (inward > 0 ? Math.PI : 0) : (inward > 0 ? Math.PI / 2 : -Math.PI / 2);
+      g.position.set(cx + ox * 0.25, y - 0.003, cz + oz * 0.25); sc.add(g); keep.slab.push(g);
+      const w = new THREE.Mesh(new THREE.PlaneGeometry(len, 0.45), r.glowM); // and down the wall below it
+      w.position.set(cx + ox * 0.006, y - 0.12 - 0.225, cz + oz * 0.006); w.rotation.y = horiz ? (inward > 0 ? 0 : Math.PI) : (inward > 0 ? Math.PI / 2 : -Math.PI / 2); sc.add(w);
+    };
+    const lx = rm.x1 - rm.x0 - 0.1, lz = rm.z1 - rm.z0 - 0.1, mx = (rm.x0 + rm.x1) / 2, mz = (rm.z0 + rm.z1) / 2;
+    if (sides.includes('N')) run(lx, true, mx, rm.z0, 1); if (sides.includes('S')) run(lx, true, mx, rm.z1, -1);
+    if (sides.includes('W')) run(lz, false, rm.x0, mz, 1); if (sides.includes('E')) run(lz, false, rm.x1, mz, -1);
+  }
+  ['hallway', 'pass', 'av', 'music', 'wc', 'kitchen', 'storage', 'power'].forEach(id => cove(id, R(id)));
+  cove('hall', R('hall'), 'NWE');
+  // a light panel on the wall by each door, like the office's: it opens that room's lights and LED strips
+  function panel(id, x, z, face) { // face: the direction the panel looks, '+x' or '-x'
+    const c = document.createElement('canvas'); c.width = 180; c.height = 252; const g = c.getContext('2d');
+    g.fillStyle = '#121418'; g.fillRect(0, 0, 180, 252);
+    g.fillStyle = '#8d939a'; g.font = '500 17px Ubuntu, sans-serif'; g.textAlign = 'center'; g.fillText(LNAME[id].toUpperCase(), 90, 34);
+    const glow = g.createRadialGradient(90, 98, 4, 90, 98, 46); glow.addColorStop(0, 'rgba(255,210,150,.95)'); glow.addColorStop(1, 'rgba(255,190,120,0)');
+    g.fillStyle = glow; g.fillRect(30, 40, 120, 120); g.fillStyle = '#ffd9a8'; g.beginPath(); g.arc(90, 96, 19, 0, 7); g.fill(); g.fillStyle = '#c9ccd1'; g.fillRect(82, 118, 16, 10);
+    const rb = g.createLinearGradient(26, 0, 154, 0); ['#ff3b30', '#ff9500', '#ffcc00', '#34c759', '#00c7ff', '#5856d6', '#ff2d92'].forEach((col, i) => rb.addColorStop(i / 6, col));
+    g.fillStyle = rb; g.fillRect(26, 172, 128, 12);
+    g.fillStyle = '#c9ccd1'; g.font = '15px Ubuntu, sans-serif'; g.fillText(id === 'theater' ? 'Lights · projector' : 'Lights · LED', 90, 222);
+    const scrT = tex(c), scrM = mat(0xffffff, 0.25, 0.05, { map: scrT, emissive: 0xffffff, emissiveMap: scrT, emissiveIntensity: 0.6 }), sg = face === '+x' ? 1 : -1;
+    const frame = box(0.012, 0.152, 0.112, mat(0xf3f1ec, 0.5), x, 1.25, z);
+    const scr = plane(0.09, 0.126, scrM, x + sg * 0.0065, 1.25, z, 0, sg * Math.PI / 2);
+    frame.userData.room = scr.userData.room = id; keep.lightPanel.push(scr, frame);
+  }
+  { const dr = id => L.doors.find(q => q.id === id);
+    [['theater', -5.256], ['av', -5.246], ['music', -5.246], ['wc', -5.246], ['kitchen', -5.246]].forEach(([id, x]) => panel(id, x, dr(id).a - 0.28, '-x'));
+    panel('storage', -7.866, dr('storage').b + 0.28, '-x');
+    panel('hallway', -3.126, dr('hallopen').b + 0.3, '-x');
+    panel('hall', xE - 0.006, dr('entry').b + 0.3, '-x');
+    panel('power', xE - 0.006, dr('power').b + 0.3, '-x'); }
 
   // ---------- doors ----------
   // hinged doors: closed along the direction a0 (radians in the x–z plane), they swing by s × 90°
@@ -142,7 +240,7 @@ export async function buildBuilding(ctx) {
   }
   const H = Math.PI / 2;
   ['theater', 'av', 'music', 'wc', 'kitchen'].forEach(id => { const d = L.doors.find(q => q.id === id); hinged(id, -5.24, d.a, d.b - d.a, H, 1); });
-  { const d = L.doors.find(q => q.id === 'storage'); hinged('storage', -8.36, d.a, d.b - d.a, H, 1); }
+  { const d = L.doors.find(q => q.id === 'storage'); hinged('storage', -7.86, d.a, d.b - d.a, H, 1); }
   { const d = L.doors.find(q => q.id === 'yard'); hinged('yard', -3.0, d.a, d.b - d.a, H, -1, 'steel'); }
   { const d = L.doors.find(q => q.id === 'exit'); hinged('exit', d.a, zS + X, d.b - d.a, 0, 1, 'glass'); }
   { const d = L.doors.find(q => q.id === 'entry'); hinged('entry', xE, d.a, d.b - d.a, H, 1, 'glass'); }
@@ -271,7 +369,9 @@ export async function buildBuilding(ctx) {
       for (let i = 0; i < 700; i++) { g.fillStyle = `rgba(255,255,255,${Math.random()})`; g.fillRect(Math.random() * w, Math.random() * h * 0.6, 2, 2); }
       const pl = g.createRadialGradient(w * 0.68, h * 0.95, 20, w * 0.68, h * 0.95, h * 0.75); pl.addColorStop(0, '#c26a3b'); pl.addColorStop(0.7, '#5a2c1a'); pl.addColorStop(1, 'rgba(20,10,8,0)'); g.fillStyle = pl; g.beginPath(); g.arc(w * 0.68, h * 1.25, h * 0.75, 0, 7); g.fill();
     });
-    const scr = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH), new THREE.MeshBasicMaterial({ map: film, toneMapped: false, color: 0xbfc4cc })); scr.position.set(mx, sy, th.z0 + 0.16); sc.add(scr);
+    // the screen shows the film while the projector runs (lights off), and is a plain matt white when the lights are on
+    const filmM = new THREE.MeshBasicMaterial({ map: film, toneMapped: false, color: 0xbfc4cc }), blankM = mat(0xd8dadc, 0.95);
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH), filmM); scr.position.set(mx, sy, th.z0 + 0.16); sc.add(scr);
     box(SW + 0.14, SH + 0.14, 0.08, black, mx, sy, th.z0 + 0.11);
     info({ traverse: f => f(scr) }, 'Scope screen, 5.4 m', '2.39:1, about 232" across: as tall as the 3 m ceiling allows');
     // 7.2.4 from the speaker set: towers left and right, the centre and two subs under the screen, four surrounds on
@@ -289,19 +389,51 @@ export async function buildBuilding(ctx) {
       const o = await placeSized('spk-small', [0.3], 0, 0, 0, 0, 0);
       if (o) { const b = sizeOf(o), d = b.max.z - b.min.z; o.rotation.set(H, 0, 0); o.position.set(mx + dx, CEIL - d / 2 - 0.02, th.z0 + dz - 0.15); info(o, lab, 'Atmos overhead, pointing down at the seats'); }
     }
-    // two black leather three-seaters facing the screen; the back one on a 30 cm riser
+    // four black leather three-seaters, two by two; the back two on a 30 cm riser
     box(th.x1 - th.x0 - 1.0, 0.3, 2.2, mat(0xffffff, 1, 0, { map: rep(carpetT.clone(), 4, 1) }), mx - 0.5, 0.15, th.z0 + 6.6);
-    box(th.x1 - th.x0 - 1.0, 0.012, 0.012, mat(0xffffff, 0.4, 0, { emissive: 0xffb36b, emissiveIntensity: 1.5 }), mx - 0.5, 0.05, th.z0 + 5.49);
-    for (const [z, y0] of [[th.z0 + 4.7, 0], [th.z0 + 6.6, 0.3]]) {
-      const so = await placeSized('leather-sofa', [2.3, 'x'], Math.PI, mx, z, 0, y0);
+    const tr = lightRoom('theater');
+    box(th.x1 - th.x0 - 1.0, 0.012, 0.012, tr.stripM, mx - 0.5, 0.05, th.z0 + 5.49); // the riser's step light
+    const soft = cnv(128, 128, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.55, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+    const addM = map => new THREE.MeshBasicMaterial({ map, color: 0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+    const floorM = addM(soft), rimM = addM(soft);
+    for (const [z, y0] of [[th.z0 + 4.7, 0], [th.z0 + 6.6, 0.3]]) for (const dx of [-1.3, 1.3]) {
+      const so = await placeSized('leather-sofa', [2.3, 'x'], Math.PI, mx + dx, z, 0, y0);
       if (so) { info(so, 'Black leather sofa', 'Three seats, facing the screen'); const b = sizeOf(so); rect(b.min.x, b.max.x, b.min.z, b.max.z, y0 + 0.9); }
-      else { box(2.3, 0.85, 0.95, mat(0x161616, 0.5), mx, y0 + 0.425, z); rect(mx - 1.15, mx + 1.15, z - 0.48, z + 0.48, y0 + 0.9); }
+      else { box(2.3, 0.85, 0.95, mat(0x161616, 0.5), mx + dx, y0 + 0.425, z); rect(mx + dx - 1.15, mx + dx + 1.15, z - 0.48, z + 0.48, y0 + 0.9); }
+      plane(2.9, 1.6, floorM, mx + dx, y0 + 0.012, z, -H); // a glow on the floor from under it
     }
-    // the picture's light cone from the port, faint
+    // the picture's light cone from the port, faint, only while the projector runs
+    const beamM = new THREE.MeshBasicMaterial({ color: 0xbfd4ff, transparent: true, opacity: 0.035, depthWrite: false, side: THREE.DoubleSide });
     { const len = pt.at - th.z0 - 0.2, g = new THREE.ConeGeometry(1, 1, 4, 1, true); g.rotateY(Math.PI / 4); g.rotateX(-H); g.translate(0, 0, 0.5);
-      const beam = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xbfd4ff, transparent: true, opacity: 0.035, depthWrite: false, side: THREE.DoubleSide }));
+      const beam = new THREE.Mesh(g, beamM);
       beam.scale.set(SW / 2 * 1.41, SH / 2 * 1.41, len); beam.position.set(mx, 2.15, pt.at - 0.02); beam.rotation.y = Math.PI; beam.lookAt(mx, sy, th.z0); sc.add(beam); keep.slab.push(beam); }
-    lamp(mx, th.z1 - 1.2, 0.35, 8, 0xffc68a);
+    // the lights: four downlights among the stars and two lamps, off while the film runs
+    [[-2.2, 2.4], [2.2, 2.4], [-2.2, 5.8], [2.2, 5.8]].forEach(([dx, dz]) => disc(mx + dx, th.z0 + dz));
+    lamp(mx, th.z0 + 2.6, 0.9, 8); lamp(mx, th.z0 + 6.2, 0.8, 8);
+    // the hidden LEDs: the cove round the star ceiling, columns of light up the side walls between the speakers, a halo
+    // round the screen, the step light, and a glow under each sofa; two soft washes give the room their colour
+    cove('theater', th, 'SEW', CEIL, mat(0x0b0b0c, 0.9));
+    const colT = cnv(128, 8, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+    const colM = addM(colT), slotM = mat(0x0b0b0c, 0.9);
+    for (const [xw, sd] of [[th.x0 + 0.008, 1], [th.x1 - 0.008, -1]]) for (const dz of [1.3, 2.7, 3.9, 5.7]) {
+      const z = th.z0 + dz; if (sd < 0 && dz > 5) continue; // not by the door
+      box(0.03, 2.3, 0.05, slotM, xw + sd * 0.012, 1.45, z); box(0.012, 2.26, 0.014, tr.stripM, xw + sd * 0.03, 1.45, z);
+      const c = plane(0.7, 2.6, colM, xw + sd * 0.004, 1.45, z, 0, sd * H); c.renderOrder = 2;
+    }
+    plane(SW + 1.4, SH + 1.0, rimM, mx, sy, th.z0 + 0.04);
+    [[th.x0 + 0.6, th.z0 + 3.6], [th.x1 - 0.6, th.z0 + 3.6]].forEach(([x, z]) => { const l = new THREE.PointLight(0xffffff, 0, 6, 1.6); l.position.set(x, 1.6, z); l.userData.base = 0.7; sc.add(l); tr.wash.push(l); });
+    tr.extra = (st, col) => {
+      const film = !st.lights;                       // lights off: the projector starts and the screen shows
+      scr.material = film ? filmM : blankM;
+      beamM.opacity = film ? 0.035 : 0;
+      if (keep.projLensM) keep.projLensM.emissiveIntensity = film ? 0.9 : 0;
+      const k = st.strip ? 1 : 0;
+      tr.glowM.color.multiplyScalar(film ? 0.5 : 1);
+      colM.color.copy(col).multiplyScalar(k * (film ? 0.45 : 0.9));
+      rimM.color.copy(col).multiplyScalar(k * (film ? 0.22 : 0.55));
+      floorM.color.copy(col).multiplyScalar(k * 0.6);
+      tr.wash.forEach(l => { l.intensity = k * (film ? 0.35 : 0.7); });
+    };
   }
 
   // ---------- the AV room: the projector behind its glass port, and the 32U rack ----------
@@ -311,12 +443,13 @@ export async function buildBuilding(ctx) {
     const body = mat(0x1d1e21, 0.4, 0.4), dark = mat(0x111214, 0.5, 0.3), y0 = (pt.y0 + pt.y1) / 2 - 0.11;
     const pj = grp(mx, 0, av.z0 + 0.06);
     gbox(pj, 0.64, 0.03, 0.56, dark, 0, y0 - 0.015, 0.3);
-    [-0.26, 0.26].forEach(o => { gbox(pj, 0.03, 0.3, 0.03, dark, o, y0 - 0.18, 0.02); const st = gbox(pj, 0.03, 0.03, 0.62, dark, o, y0 - 0.2, 0.26); st.rotation.x = 0.5; });
+    [-0.26, 0.26].forEach(o => { gbox(pj, 0.03, 0.3, 0.03, dark, o, y0 - 0.18, 0.02); const st = gbox(pj, 0.03, 0.03, 0.58, dark, o, y0 - 0.17, 0.26); st.rotation.x = -0.5; }); // wall plates and braces
     gbox(pj, 0.52, 0.2, 0.45, body, 0, y0 + 0.1, 0.27);
     const vent = cnv(256, 64, (g, w, h) => { g.fillStyle = '#1d1e21'; g.fillRect(0, 0, w, h); g.fillStyle = '#0c0d0f'; for (let x = 8; x < w - 8; x += 8) g.fillRect(x, 10, 4, h - 20); });
     [-1, 1].forEach(sd => { const v = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.12), mat(0xffffff, 0.6, 0.3, { map: vent })); v.position.set(sd * 0.261, y0 + 0.1, 0.27); v.rotation.y = sd * H; pj.add(v); });
     const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.065, 0.06, 32), mat(0x111214, 0.3, 0.6)); lens.rotation.x = H; lens.position.set(0, y0 + 0.11, 0.02); pj.add(lens);
-    const glassL = new THREE.Mesh(new THREE.CircleGeometry(0.05, 32), mat(0x0b0d12, 0.05, 0.4, { emissive: 0x8fb3ff, emissiveIntensity: 0.8 })); glassL.position.set(0, y0 + 0.11, -0.011); glassL.rotation.y = Math.PI; pj.add(glassL);
+    keep.projLensM = mat(0x0b0d12, 0.05, 0.4, { emissive: 0x8fb3ff, emissiveIntensity: 0.8 });
+    const glassL = new THREE.Mesh(new THREE.CircleGeometry(0.05, 32), keep.projLensM); glassL.position.set(0, y0 + 0.11, -0.011); glassL.rotation.y = Math.PI; pj.add(glassL);
     info(pj, '4K laser projector', 'On a shelf behind the glass port, so its fan stays out of the theater; about 8.6 m from the screen');
 
     // the 32U rack at the far end, its front to the room
@@ -410,23 +543,18 @@ export async function buildBuilding(ctx) {
   // ---------- the WC: one wall-hung WC and a basin ----------
   {
     const w = R('wc');
-    const t = await placeSized('wc', [0.8], 0, w.x0 + 0.45, w.z0 + 1.9, H); if (t) info(t, 'WC', 'Wall-hung, the cistern in the wall');
-    const b = await placeSized('washbasin', [1.6], 0, w.x0 + 1.6, w.z0 + 0.25);
+    const t = await placeSized('wc', [0.8], 0, w.x0 + 0.45, w.z0 + 1.02, H); if (t) info(t, 'WC', 'Wall-hung, the cistern in the wall');
+    const b = await placeSized('washbasin', [1.6], 0, w.x0 + 1.3, w.z0 + 0.25);
     if (b) { info(b, 'Washbasin', 'Vanity unit with a mirror'); const bb = sizeOf(b); rect(bb.min.x, bb.max.x, w.z0, bb.max.z, 1.0); }
-    rect(w.x0, w.x0 + 0.7, w.z0 + 1.65, w.z0 + 2.15, 0.45);
+    rect(w.x0, w.x0 + 0.7, w.z0 + 0.77, w.z0 + 1.27, 0.45);
   }
 
-  // ---------- the kitchen: units along the south wall, a table for four ----------
+  // ---------- the kitchen: 3 m of units along the west wall ----------
   {
-    const k = R('kitchen');
-    const kit = await placeSized('kitchen', [2.96, 'x'], Math.PI, k.x0 + 1.5, k.z1 - 0.45);
-    if (kit) info(kit, 'Kitchen', 'Sink, hob, oven, dishwasher and a tall fridge'); else box(2.96, 0.9, 0.62, mat(0xb03030, 0.5), k.x0 + 1.5, 0.45, k.z1 - 0.32);
-    rect(k.x0, k.x1, k.z1 - 0.9, k.z1, 2.3);
-    const tx = k.x0 + 1.3, tz = k.z0 + 0.55;
-    const tb = await placeSized('oak-table', [1.2, 0.75, 0.8], Math.PI / 2, tx, tz);
-    if (tb) info(tb, 'Kitchen table', 'Four seats'); else box(1.2, 0.75, 0.8, oakM([1, 1]), tx, 0.375, tz);
-    rect(tx - 0.6, tx + 0.6, tz - 0.4, tz + 0.4, 0.8);
-    [[tx - 0.3, tz + 0.65, Math.PI], [tx + 0.3, tz + 0.65, Math.PI], [tx - 0.95, tz, Math.PI / 2], [tx + 0.95, tz, -Math.PI / 2]].forEach(([x, z, ry]) => diningChair(x, z, ry));
+    const k = R('kitchen'), kz = (k.z0 + k.z1) / 2;
+    const kit = await placeSized('kitchen', [2.96, 'x'], Math.PI, k.x0 + 0.45, kz, -H);
+    if (kit) info(kit, 'Kitchen', 'Sink, hob, oven, dishwasher and a tall fridge'); else box(0.62, 0.9, 2.96, mat(0xb03030, 0.5), k.x0 + 0.32, 0.45, kz);
+    rect(k.x0, k.x0 + 0.9, kz - 1.48, kz + 1.48, 2.3);
   }
 
   // ---------- the storage room: steel shelving on two walls, boxes on the shelves ----------

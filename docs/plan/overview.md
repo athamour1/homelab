@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Datacenter, one-time (estimate) | € 1,573,953 |  |
 | Recurring per month (estimate) | € 5,181 / mo |  |
-| Building and its rooms (estimate) | € 744,806 | The building in the field, the hall, theater, music room, kitchen and the roof solar. Not in the datacenter total |
+| Building and its rooms (estimate) | € 752,204 | The building in the field, the hall, theater, music room, kitchen and the roof solar. Not in the datacenter total |
 | RAM, racks 1 and 2 | 11.2 TB | Production 2.5 TB (2 TB with one node down), test cluster 1.25 TB, GPU servers 6 TB, everything else 1.4 TB |
 | GPU memory (VRAM) | 4.66 TB | 16 × B300 with 288 GB HBM3e (4.6 TB), plus 2 × RTX PRO 4000 with 24 GB in the media node |
 | Ceph usable (3× replica) | ~51 TB | 153.6 TB raw SSD. Fill to about 35 TB so Ceph can heal after losing a host |

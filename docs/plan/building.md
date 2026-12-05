@@ -10,7 +10,7 @@ The work-and-play building in the field, separate from the house. The office and
 | --- | --- | --- |
 | Floor area | 436 m² | Inside the outer walls, less the open-air courtyard. 21.3 × 21.0 m outside |
 | Roof solar | 49.5 kWp | 88 panels: 30 × 450 W for the hybrid inverter (13.5 kWp) and 58 × 620 W on their own 25 kW inverter (36 kWp, about 48,600 kWh a year) |
-| Building, one-time | € 744,806 | Shell, fit-out, rooms and roof solar, from the [Building BoM](building-bill-of-materials.md). The datacenter is on its own list |
+| Building, one-time | € 752,204 | Shell, fit-out, rooms and roof solar, from the [Building BoM](building-bill-of-materials.md). The datacenter is on its own list |
 
 ![Floor plan of the work-and-play building: theater, music room, WC and kitchen along the west, a 2 m hallway, the datacenter, office and hall](../img/building-1.png)
 
@@ -20,13 +20,14 @@ Line colours: Work: datacenter, power room, office, Play: hall, theater, music r
 
 | Room | Size | Area | What is in it |
 | --- | --- | --- | --- |
-| **Home theater** | 7.00 × 7.94 m | 55.6 m² | A 5.4 m scope screen, 7.2.4 Atmos speakers and two subs, two black leather three-seaters, the back one on a riser. Room within a room |
+| **Home theater** | 7.00 × 7.94 m | 55.6 m² | A 5.4 m scope screen, 7.2.4 Atmos speakers and two subs, four black leather three-seaters two by two, the back two on a riser; layered LED lighting, and a light panel whose lights-off starts the projector. Room within a room |
 | **Projection and AV rack** | 7.00 × 1.94 m | 13.6 m² | The projector behind a glass port into the theater, so its fans stay out of the room; the 32U AV rack with the receiver, amplifiers and a media PC |
 | **Music room** | 7.00 × 3.82 m | 26.7 m² | Silent upright piano; a corner desk with the Mac Studio, two 27" screens, Yamaha speakers, headphones, the office’s keyboard, mouse and chair; acoustic panels. Isolated like the theater |
-| **WC** | 3.00 × 2.88 m | 8.6 m² | One wall-hung WC and a basin |
-| **Kitchen** | 3.00 × 3.44 m | 10.3 m² | 3 m of units along the south wall with the appliances, a table for four |
-| **Storage** | 3.88 × 6.44 m | 25.0 m² | Steel shelving on three walls; its door is in the kitchen |
-| **Hallway** | 2.00 × 20.50 m | 41.0 m² | Joins the theater, AV room, music room, WC and kitchen to the hall through a 1.6 m opening; a door to the courtyard |
+| **WC** | 2.50 × 2.04 m | 5.1 m² | One wall-hung WC and a basin |
+| **Passage to the storage** | 2.50 × 1.00 m | 2.5 m² | A 1 m passage from the hallway, between the WC and the kitchen, to the storage room |
+| **Kitchen** | 2.50 × 3.16 m | 7.9 m² | 3 m of units along the west wall with the appliances |
+| **Storage** | 4.38 × 6.44 m | 28.2 m² | Steel shelving on three walls; reached by its own passage from the hallway |
+| **Hallway** | 2.00 × 20.50 m | 41.0 m² | Joins the theater, AV room, music room, WC, kitchen and the storage passage to the hall through a 1.6 m opening; a door to the courtyard |
 | **Courtyard** | 2.88 × 4.00 m | 11.5 m² | Open to the sky behind a timber screen. Free now that the outdoor units are on the north wall |
 | **Datacenter** | 5.60 × 4.00 m | 22.4 m² | The glass server room, unchanged: see the Room page |
 | **Power room** | 2.88 × 4.00 m | 11.5 m² | Main board, battery transfer switch, hybrid inverter and its battery, the roof inverter, the bypass. Its own door outside |
