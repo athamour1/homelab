@@ -5,6 +5,83 @@
 // racks from the office), z runs towards the office (0 at the glass, negative into the server room).
 const BLDG_WALL = 0.12, BLDG_EXT = 0.25;
 
+// The plot: about 10,000 m², traced from the aerial photo (north up), in the building's frame: metres, x east, z south.
+// The building stands where the marked-up photo has it, in the meadow west of the middle. Its west, north and east sides
+// are roads; the notch in the north side is the neighbour's house. No coordinates of the real place are kept here.
+const BLDG_PLOT = [[34.3, 19.6], [75.9, 12.7], [80.7, 29.4], [95.4, 25.7], [91.8, 9.8], [105.2, 5.4], [115.0, 29.4], [122.3, 56.3], [129.7, 83.2], [134.1, 105.2], [41.6, 140.0], [33.0, 117.5], [28.9, 73.4], [30.6, 41.6]]
+  .map(([x, z]) => [+(x - 65.2).toFixed(1), +(z - 60.8).toFixed(1)]);
+// What else stands on the plot, from the marked-up photo, in the same frame. Two 500 m² solar fields in the south-west
+// corner, [x0, z0, x1, z1]: one for the datacenter and the building, one for the houses. Three houses, the family house
+// of house.js, [centre x, centre z, width, depth]: 20 × 10 m facing south, or 10 × 20 m turned to face west.
+const BLDG_SITE = {
+  fields: [[-26.2, 33.2, 2.8, 50.5, 'Datacenter and building'], [-26.2, 51.5, 2.8, 68.8, 'Houses']],
+  houses: [[-3.2, -26.5, 20, 10, 'North house'], [39.8, -13.8, 10, 20, 'East house'], [40.6, 38.0, 10, 20, 'South-east house']],
+};
+const BLDG_ROADS = [[10, 11, 12, 13, 0, 1], [4, 5, 6, 7, 8, 9]]; // runs of plot corners with a road outside them
+
+// Gravel paths, 1.6 m wide, curving between the building's doors, the three houses and the solar fields' gates. Each is
+// a smooth curve through a few points, returned as closely spaced [x, z] samples.
+function bldgPaths(L) {
+  const E = L.xE + BLDG_EXT, S = L.zS + BLDG_EXT, [fa, fb] = L.site.fields, [hn, he, hs] = L.site.houses, hub = [E + 11, 8];
+  const routes = [
+    [[E + 0.2, 6.1], [E + 5, 6.6], hub],                                                              // the front door to where the paths meet
+    [hub, [E + 17, -1], [he[0] - he[2] / 2 - 4, he[1] + 3], [he[0] - he[2] / 2 - 0.2, he[1]]],          // to the east house
+    [hub, [E + 15, 20], [hs[0] - hs[2] / 2 - 5, hs[1] - 6], [hs[0] - hs[2] / 2 - 0.2, hs[1]]],         // to the south-east house
+    [hub, [E + 9, -3], [E + 3, L.BZ - 6], [hn[0] + 6, hn[1] + hn[3] / 2 + 5], [hn[0], hn[1] + hn[3] / 2 + 0.2]], // round the tower to the north house
+    [[-4.1, S + 0.2], [-5.5, S + 5], [-14, S + 10], [fa[0] - 0.5, fa[1] - 2.5], [fa[0] - 1.6, fa[1] + 0.7], [fb[0] - 1.9, (fa[3] + fb[1]) / 2], [fb[0] - 1.6, fb[1] + 0.7]], // the garden door to both fields' gates
+  ];
+  const cr = (p0, p1, p2, p3, t) => 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t);
+  return routes.map(pts => { const out = [];
+    for (let i = 0; i < pts.length - 1; i++) { const a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[i + 1], d = pts[Math.min(pts.length - 1, i + 2)], n = Math.max(4, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / 0.8));
+      for (let k = i ? 1 : 0; k <= n; k++) out.push([+cr(a[0], b[0], c[0], d[0], k / n).toFixed(2), +cr(a[1], b[1], c[1], d[1], k / n).toFixed(2)]); }
+    return out; });
+}
+
+// The olive trees, as in the aerial photo: a grove in rows about 6 m apart across the south and east of the plot, and a
+// few loose trees in the meadow. [x, z, size]; none where something is built, nor within 3 m of the boundary.
+function bldgTrees(L) {
+  const P = L.plot, O = [65.2, 60.8], out = [];
+  const inside = (x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = P[i], [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
+  const clear = (x, z) => [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]].every(([a, b]) => inside(x + a, z + b));
+  const built = [[L.xW - 4, L.BZ - 5, L.xE + 12, L.zS + 5], ...L.site.fields.map(f => [f[0] - 3, f[1] - 3, f[2] + 3, f[3] + 3]), ...L.site.houses.map(([x, z, w, d]) => [x - w / 2 - 4, z - d / 2 - 4, x + w / 2 + 4, z + d / 2 + 4])];
+  const onPath = (x, z) => L.paths.some(p => p.some(([a, b]) => Math.abs(a - x) < 2.2 && Math.abs(b - z) < 2.2));
+  const free = (x, z) => clear(x, z) && !onPath(x, z) && !built.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1);
+  const rnd = i => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }; // the same grove every time
+  // the grove's edge in the photo runs from the west road up to the north-east: rows lie along it
+  const a = Math.atan2(-25, 58), ux = Math.cos(a), uz = Math.sin(a), ax = 32 - O[0], az = 81 - O[1]; let n = 0;
+  for (let i = -8; i < 28; i++) for (let j = -5; j < 24; j++) { n++;
+    const x = ax + i * 6 * ux - j * 6 * uz + (rnd(n) - 0.5) * 1.4, z = az + i * 6 * uz + j * 6 * ux + (rnd(n + 999) - 0.5) * 1.4;
+    const south = (x - ax) * -uz + (z - az) * ux > 2, east = x + O[0] > 92;
+    if ((south || east) && free(x, z) && rnd(n + 77) > 0.08) out.push([+x.toFixed(1), +z.toFixed(1), +(0.8 + rnd(n + 5) * 0.5).toFixed(2)]); }
+  [[70, 25], [62, 47], [78, 45], [84, 62], [43, 74], [58, 85], [44, 50], [86, 48], [40, 30]].forEach(([x, z], i) => { if (free(x - O[0], z - O[1])) out.push([x - O[0], z - O[1], 0.9 + rnd(i + 3000) * 0.5]); });
+  // a row of cypresses inside the west and north roads, one every 7 m, 3.5 m in from the boundary: [x, z, height]
+  const cyp = [], c0 = P.reduce((s, p) => [s[0] + p[0] / P.length, s[1] + p[1] / P.length], [0, 0]);
+  for (const [i0, i1] of [[10, 11], [11, 12], [12, 13], [13, 0], [0, 1]]) { const p = P[i0], q = P[i1], len = Math.hypot(q[0] - p[0], q[1] - p[1]); let nx = q[1] - p[1], nz = -(q[0] - p[0]); nx /= len; nz /= len;
+    if (nx * (c0[0] - p[0]) + nz * (c0[1] - p[1]) < 0) { nx = -nx; nz = -nz; }
+    for (let d = 3.5; d < len - 2; d += 7) { const x = p[0] + (q[0] - p[0]) * d / len + nx * 3.5, z = p[1] + (q[1] - p[1]) * d / len + nz * 3.5; if (free(x, z)) cyp.push([+x.toFixed(1), +z.toFixed(1), +(7 + rnd(cyp.length + 500) * 2.5).toFixed(1)]); } }
+  out.cypresses = cyp;
+  // the garden planting, [x, z, height] by kind: lemon and fig trees by the houses, fan palms at the doors and where the
+  // paths meet, flowering shrubs along the paths, prickly pears in clumps by the west boundary and the solar fields
+  const g = { lemon: [], fig: [], palm: [], shrub: [], cactus: [] }, taken = [];
+  const hard = [[L.xW - 1.5, L.BZ - 1.5, L.xE + 7, L.zS + 1.5], ...L.site.fields.map(f => [f[0] - 1.5, f[1] - 1.5, f[2] + 1.5, f[3] + 1.5]), ...L.site.houses.map(([x, z, w, d]) => [x - w / 2 - 1.5, z - d / 2 - 1.5, x + w / 2 + 1.5, z + d / 2 + 1.5])];
+  const near = (x, z, r, list) => list.some(([a, b]) => Math.hypot(a - x, b - z) < r);
+  const put = (kind, x, z, h, r) => { if (!clear(x, z) || hard.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1)) return;
+    if (L.paths.some(p => near(x, z, 1.3, p)) || near(x, z, r, out) || near(x, z, r, cyp) || near(x, z, r, taken)) return;
+    g[kind].push([+x.toFixed(1), +z.toFixed(1), +h.toFixed(2)]); taken.push([x, z]); };
+  L.site.houses.forEach(([x, z, w, d], i) => { const a = w / 2 + 3.2, b = d / 2 + 3.2;
+    put('lemon', x - a, z + b, 2.6 + rnd(i + 40) * 0.6, 3); put('lemon', x + a, z + b, 2.4 + rnd(i + 41) * 0.6, 3);
+    put('fig', x + a, z - b, 3.4 + rnd(i + 42), 3.5); put('fig', x - a, z - b, 3.0 + rnd(i + 43), 3.5);
+    // a palm each side of the front door, clear of the way in: the door is mid-south, or mid-west on a house turned to face west
+    const [nx, nz, fx, fz] = w >= d ? [0, 1, x, z + d / 2] : [-1, 0, x - w / 2, z];
+    put('palm', fx + nx * 2.2 - nz * 2.6, fz + nz * 2.2 + nx * 2.6, 1.6 + rnd(i + 44) * 0.5, 2); put('palm', fx + nx * 2.2 + nz * 2.6, fz + nz * 2.2 - nx * 2.6, 1.5 + rnd(i + 45) * 0.5, 2); });
+  const E = L.xE + BLDG_EXT; [[E + 2.4, 3.9], [E + 2.4, 8.3], [E + 9.5, 10.6], [E + 12.6, 6.0], [-6.4, L.zS + 3], [-1.8, L.zS + 3]].forEach(([x, z], i) => put('palm', x, z, 1.5 + rnd(i + 60) * 0.6, 2));
+  L.paths.forEach((p, pi) => { for (let i = 6; i < p.length - 4; i += 7) { const a = p[i - 1], b = p[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, sd = (i / 7 + pi) % 2 ? 1 : -1;
+    put('shrub', p[i][0] + sd * 1.9 * (b[1] - a[1]) / l, p[i][1] - sd * 1.9 * (b[0] - a[0]) / l, 0.7 + rnd(i * 7 + pi) * 0.4, 1.6); } });
+  [[-29, 26], [-30, 8], [-31, -8], [-22, 30], [6, 44], [8, 62], [-12, 72]].forEach(([cx, cz], ci) => { for (let k = 0; k < 4; k++) put('cactus', cx + (rnd(ci * 9 + k) - 0.5) * 3.4, cz + (rnd(ci * 9 + k + 50) - 0.5) * 3.4, 0.9 + rnd(ci * 9 + k + 90) * 0.7, 1.0); });
+  out.garden = g;
+  return out;
+}
+
 function bldgLayout(Wcm, Dcm) {
   // a deeper server room makes the west rooms longer, never the hall shorter than the 11.4 m its furniture is laid out for
   const RW = Wcm / 100, BZ = -Dcm / 100, zS = Math.max(BZ + 20.5, 16.5), xW = -12.24, xE = RW + 3.0;
@@ -31,8 +108,8 @@ function bldgLayout(Wcm, Dcm) {
     d('theater', 'Theater door', 'z', -5.18, BZ + 6.4, BZ + 7.3, 'door', true),
     d('av', 'AV room door', 'z', -5.18, BZ + 8.6, BZ + 9.5, 'door', true),
     d('music', 'Music room door', 'z', -5.18, BZ + 12.6, BZ + 13.5, 'door', true),
-    d('wc', 'WC door', 'z', -5.18, BZ + 15.0, BZ + 15.9),
-    d('kitchen', 'Kitchen door', 'z', -5.18, BZ + 18.2, BZ + 19.1),
+    d('wc', 'WC door', 'z', -5.18, BZ + 15.0, BZ + 15.9, 'door', true),
+    d('kitchen', 'Kitchen door', 'z', -5.18, BZ + 18.2, BZ + 19.1, 'door', true),
     d('pass', 'Passage door', 'z', -5.18, BZ + 16.27, BZ + 17.17),
     d('storage', 'Into the storage', 'z', -7.80, BZ + 16.22, BZ + 17.22, 'open'),
     d('radio', 'Radio shack door', 'z', RW + 0.06, 0.3, 1.2),
@@ -73,11 +150,26 @@ function bldgLayout(Wcm, Dcm) {
     rig: { x: hx0 + 1.4, z: zS - 3.25 }, pc: { x: hx0 + 1.4, z: zS - 2.05 },
     arcades: [[hx0 + 0.95, zS - 0.45], [hx0 + 1.85, zS - 0.45]],
     sofa: { x: RW - 0.5, z: 2.6 } };                                            // the office sofa, on its east wall
-  // that wall's windows, from a to b along x, sill 0.9 m, head 2.3 m; none behind the TV and its console in a narrow room
-  const win = { sill: 0.9, head: 2.3, at: [-1.7, 0.5, 2.7, xE - 0.85].map(c => [c - 0.7, c + 0.7]).filter(([a, b]) => b < tvX - 1.15 || a > tvX + 1.15) };
-  const L = { RW, BZ, zS, xW, xE, rooms, doors, port, win, lounge, pit, floors, shelves, U, fit };
+  // that wall's windows, from a to b along x, sill 0.9 m, head 2.3 m; none behind the arcade cabinets at its west end, nor behind the TV and its console in a narrow room
+  const win = { sill: 0.9, head: 2.3, at: [0.5, 2.7, xE - 0.85].map(c => [c - 0.7, c + 0.7]).filter(([a, b]) => b < tvX - 1.15 || a > tvX + 1.15) };
+  // oak slat screens between the hallway and the hall, floor to ceiling, [z0, z1] along x = -3.06, with walk-through gaps
+  const screens = [[6.3, 8.7], [10.1, 12.5], [13.9, zS - 0.1]];
+  // potted plants: [x, z, height, y]. The model is 1.3 times as wide as it is tall, so each stands at least 0.65 × its
+  // height clear of walls, doors' swings and furniture
+  const plants = [
+    [xE - 0.65, 7.5, 0.8, 0],            // hall: by the front door, between its swing and the bar
+    [1.0, 5.12 + 0.65, 0.8, 0],          // hall: on the office wall, east of the office door
+    [-2.35, 11.4, 0.75, 0],              // hall: beside the middle slat screen, north of the sim rig
+    [xE - 3.675, pit.z0 - 0.2, 0.3, 1.47], // on top of the middle bookcase behind the sofas
+    [-4.12, BZ + 0.5, 0.6, 0],           // hallway: its north end
+    [0.0, 4.5, 0.7, 0],                  // office: on the far wall between the door and the desk
+    [-5.24 - 0.6, BZ + 10.12 + 0.6, 0.7, 0], // music room: the corner by the AV room's wall
+  ];
+  const L = { RW, BZ, zS, xW, xE, rooms, doors, port, win, lounge, pit, floors, shelves, U, fit, screens, plants, plot: BLDG_PLOT, roads: BLDG_ROADS, site: BLDG_SITE };
   L.room = id => rooms.find(q => q.id === id);
   L.roof = bldgRoof(L);
+  L.paths = bldgPaths(L);
+  L.trees = bldgTrees(L);
   // floor area inside the outer walls, less the open-air yard
   L.area = (xE + BLDG_EXT - (xW - BLDG_EXT)) * (zS + BLDG_EXT - (BZ - BLDG_EXT)) - (-0.12 - -3.0) * (0 - (BZ - BLDG_EXT));
   return L;
@@ -148,9 +240,11 @@ function bldgItemsFor(L) {
     I('BH4', 2, 'hall', 'Solid oak table, 240 × 120 cm, for D&D and board games', 'Eight seats round it', 1, 1800, 'estimate', SKR('τραπέζι δρυς μασίφ 240'), 'Skroutz search'),
     I('BH5', 2, 'hall', 'Dining chairs for the games table', '', 8, 150, 'estimate', SKR('καρέκλα τραπεζαρίας ξύλινη'), 'Skroutz search'),
     I('BH6', 2, 'hall', 'Corner sofa, about 334 × 250 cm, one left- and one right-handed', 'Two, mirror images, in the sunken lounge facing the TV', 2, 2500, 'estimate', SKR('γωνιακός καναπές'), 'Skroutz search'),
-    I('BH12', 2, 'hall', 'Cube bookshelf, 4 × 4, 147 × 147 cm (IKEA KALLAX)', `${L.shelves.length} in all: seven round the sunken lounge, behind the sofas and down its west side, three on the office’s west wall. Open both sides, so they work as room dividers; fix them to the floor`, L.shelves.length, 129, 'checked', 'https://www.ikea.com/de/en/p/kallax-shelving-unit-white-30275861/', 'IKEA', '€129 at IKEA Germany, €149 in Spain'),
+    I('BH12', 2, 'hall', 'Cube bookshelf, 4 × 4, 147 × 147 cm (IKEA KALLAX), black-brown', `${L.shelves.length} in all: seven round the sunken lounge, behind the sofas and down its west side, three on the office’s west wall. Open both sides, so they work as room dividers; fix them to the floor`, L.shelves.length, 129, 'checked', 'https://www.ikea.com/de/en/p/kallax-shelving-unit-white-30275861/', 'IKEA', '€129 at IKEA Germany, €149 in Spain'),
     I('BH7', 2, 'hall', 'Coffee table and rug', '', 1, 700, 'estimate', SKR('τραπεζάκι σαλονιού'), 'Skroutz search'),
     I('BH13', 2, 'hall', 'Home bar: counter, back bar and three stools', 'On the hall’s east wall between the front door and the lounge, 2.6 m long. A placeholder in the 3D view until its model is chosen', 1, 3000, 'estimate', SKR('μπάρα σαλονιού'), 'Skroutz search'),
+    I('BH18', 2, 'hall', 'Oak slat screens, floor to ceiling, about 2.4 m wide', 'Three between the hallway and the hall, with walk-through gaps', 3, 900, 'estimate', SKR('διαχωριστικό ξύλινο περσίδες'), 'Skroutz search'),
+    I('BH19', 2, 'all', 'Indoor plants in pots', `${L.plants.length} round the hall, hallway, office and music room, 0.3–0.8 m tall`, L.plants.length, 80, 'estimate', SKR('φυτό εσωτερικού χώρου'), 'Skroutz search'),
     I('BH14', 2, 'hall', 'Arcade cabinet, upright (Defender-style)', 'Two, side by side against the south wall behind the sim rig', 2, 1200, 'estimate', SKR('arcade cabinet'), 'Skroutz search'),
     I('BH15', 2, 'hall', 'Sim racing rig: cockpit, direct-drive wheel, pedals, seat, triple screens', 'West of the lounge, facing north; its PC behind the seat', 1, 3500, 'estimate', SKR('sim racing cockpit'), 'Skroutz search'),
     I('BH16', 2, 'hall', 'Gaming PC for the sim rig', 'Beside the rig', 1, 2200, 'estimate', SKR('gaming PC RTX'), 'Skroutz search'),
@@ -229,6 +323,8 @@ function bldgPlanSVG(L, roof) {
     });
     // no wall between the hallway and the hall
     s += rect(R('hallway').x1 - 0.03, hall.x0 + 0.03, hall.z0, hall.z1, 'bp-room') + rect(R('hallway').x1, hall.x0, hall.z0, hall.z1, 'bp-service');
+    L.screens.forEach(([a, b]) => { s += `<line x1="${x(-3.06)}" y1="${z(a)}" x2="${x(-3.06)}" y2="${z(b)}" class="bp-part"/>`; });
+    L.plants.forEach(([px, pz, ph, py]) => { if (!py) s += `<circle cx="${x(px)}" cy="${z(pz)}" r="${d(ph * 0.65)}" class="bp-furn"/>`; });
     // glass: the server room's wall to the office and the hall's south windows
     s += rect(0, L.RW, 0, 0.12, 'bp-glass') + L.win.at.map(([a, b]) => rect(a, b, L.zS, L.zS + E, 'bp-glass')).join('');
     s += `<line x1="${x(R('yard').x0)}" y1="${z(Z0 + E / 2)}" x2="${x(R('yard').x1)}" y2="${z(Z0 + E / 2)}" class="bp-louvre"/>`;
@@ -274,7 +370,7 @@ function bldgPlanSVG(L, roof) {
     s += spk(th.x0 + 0.17, th.z0 + 4.7, 0.3, 0.3) + spk(th.x1 - 0.17, th.z0 + 4.7, 0.3, 0.3) + spk(mx - 1.6, th.z1 - 0.17, 0.3, 0.3) + spk(mx + 1.6, th.z1 - 0.17, 0.3, 0.3);
     // the AV room: the projector behind its glass port, the 32U rack at the far end
     const av = R('av'), pt = L.port;
-    s += rect(pt.a, pt.b, pt.at - 0.06, pt.at + 0.06, 'bp-glass') + f(mx - 0.32, mx + 0.32, av.z0 + 0.06, av.z0 + 0.62) + f(av.x0 + 0.02, av.x0 + 0.82, (av.z0 + av.z1) / 2 - 0.3, (av.z0 + av.z1) / 2 + 0.3);
+    s += rect(pt.a, pt.b, pt.at - 0.06, pt.at + 0.06, 'bp-glass') + f(mx - 0.3, mx + 0.3, av.z0 + 0.06, av.z0 + 1.0) + f(av.x0 + 0.02, av.x0 + 0.82, (av.z0 + av.z1) / 2 - 0.3, (av.z0 + av.z1) / 2 + 0.3);
     // the cube bookshelves round the lounge and on the office's west wall
     L.shelves.forEach(([sx, sz, turned]) => { const wx = turned ? 0.2 : L.U / 2, wz = turned ? L.U / 2 : 0.2; s += f(sx - wx, sx + wx, sz - wz, sz + wz); });
     s += f(mr.x1 - 2.75, mr.x1 - 1.25, mr.z0 + 0.1, mr.z0 + 0.75);
@@ -327,7 +423,7 @@ function initBldg() {
     pass: 'A 1 m passage behind a door from the hallway, between the WC and the kitchen, open to the storage room',
     kitchen: '3 m of units along the west wall with the appliances',
     storage: 'Steel shelving on three walls; reached by its own passage, with a door at the hallway',
-    hallway: 'Joins the theater, AV room, music room, WC, kitchen and the storage passage; open to the hall along its whole length south of the office; a door to the courtyard',
+    hallway: 'Joins the theater, AV room, music room, WC, kitchen and the storage passage; three oak slat screens with gaps between them divide it from the hall south of the office; a door to the courtyard',
     yard: 'Open to the sky behind a timber screen. The comfort wall splits’ outdoor units stand here; the server room’s hang on its north wall',
     dc: 'The glass server room, unchanged: see the Room page',
     power: 'Main board, battery transfer switch, hybrid inverter and its battery, the roof inverter, the bypass. Its own door outside',

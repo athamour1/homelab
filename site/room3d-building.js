@@ -41,11 +41,25 @@ export async function buildBuilding(ctx) {
 
   // ---------- the ground and the floors ----------
   const cx = (xW + xE) / 2, cz = (BZ + zS) / 2;
-  // the grass in four pieces round a hole where the hall's lounge is sunk below it, its texture lined up across them
-  { const k = 40 / 140, X0 = cx - 70, X1 = cx + 70, Z0 = cz - 70, Z1 = cz + 70, h = L.pit;
-    const piece = (x0, x1, z0, z1) => { const t = rep(grassT.clone(), (x1 - x0) * k, (z1 - z0) * k); t.offset.set((x0 - X0) * k, (Z1 - z1) * k);
-      plane(x1 - x0, z1 - z0, mat(0xffffff, 1, 0, { map: t }), (x0 + x1) / 2, -0.02, (z0 + z1) / 2, -Math.PI / 2); };
-    piece(X0, X1, Z0, h.z0); piece(X0, X1, h.z1, Z1); piece(X0, h.x0, h.z0, h.z1); piece(h.x1, X1, h.z0, h.z1); }
+  // holes in the ground: where the hall's lounge is sunk below it, and under each house, over its basement
+  const holes = [[L.pit.x0, L.pit.z0, L.pit.x1, L.pit.z1], ...L.site.houses.map(h => houseRect(h, [0, 0, HOUSE_W, HOUSE_D]))];
+  const holed = sh => { holes.forEach(([x0, z0, x1, z1]) => sh.holes.push(new THREE.Path([[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([x, z]) => new THREE.Vector2(x, z))))); return sh; };
+  // the land round the plot: dry ground, well below the plot's own, so the two never flicker from far above
+  { const X0 = cx - 220, X1 = cx + 220, Z0 = cz - 220, Z1 = cz + 220;
+    const geo = new THREE.ShapeGeometry(holed(new THREE.Shape([[X0, Z0], [X1, Z0], [X1, Z1], [X0, Z1]].map(([x, z]) => new THREE.Vector2(x, z))))); geo.rotateX(Math.PI / 2);
+    const dry = new THREE.Mesh(geo, mat(0x8d8262, 1, 0, { side: THREE.DoubleSide })); dry.position.y = -0.45; sc.add(dry); }
+  // the plot itself, traced from the aerial photo (building.js: BLDG_PLOT): dry meadow, with the roads outside it
+  { const P = L.plot, sh = holed(new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, z))));
+    const meadowT = cnv(512, 512, (g, w, hh) => { g.fillStyle = '#a8996b'; g.fillRect(0, 0, w, hh); for (let i = 0; i < 26000; i++) { const l = Math.random(); g.fillStyle = `rgba(${90 + l * 90 | 0},${95 + l * 70 | 0},${50 + l * 40 | 0},.45)`; g.fillRect(Math.random() * w, Math.random() * hh, 2, 3); } });
+    const geo = new THREE.ShapeGeometry(sh); geo.rotateX(Math.PI / 2);
+    const land = new THREE.Mesh(geo, mat(0xffffff, 1, 0, { map: rep(meadowT, 0.2, 0.2), side: THREE.DoubleSide })); land.position.y = -0.018; sc.add(land);
+    info({ traverse: f => f(land) }, 'The plot', 'About 10,000 m², traced from the aerial photo');
+    const c0 = P.reduce((a, p) => [a[0] + p[0] / P.length, a[1] + p[1] / P.length], [0, 0]), roadM = mat(0x6f6f6c, 0.95, 0, { side: THREE.DoubleSide });
+    for (const run of L.roads) { const pos = [], idx = []; // a 6 m ribbon, 1 m outside the boundary
+      run.forEach((pi, i) => { const p = P[pi], a = P[run[Math.max(0, i - 1)]], b = P[run[Math.min(run.length - 1, i + 1)]]; let nx = b[1] - a[1], nz = -(b[0] - a[0]); const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l;
+        if (nx * (p[0] - c0[0]) + nz * (p[1] - c0[1]) < 0) { nx = -nx; nz = -nz; }
+        pos.push(p[0] + nx, -0.2, p[1] + nz, p[0] + nx * 7, -0.2, p[1] + nz * 7); if (i) { const o = (i - 1) * 2; idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); } });
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); sc.add(new THREE.Mesh(g, roadM)); } }
   const floor = (rm, m) => plane(rm.x1 - rm.x0 + 0.12, rm.z1 - rm.z0 + 0.12, m, (rm.x0 + rm.x1) / 2, 0.003, (rm.z0 + rm.z1) / 2, -Math.PI / 2);
   const ceiling = (rm, m) => keep.slab.push(plane(rm.x1 - rm.x0 + 0.12, rm.z1 - rm.z0 + 0.12, m, (rm.x0 + rm.x1) / 2, CEIL, (rm.z0 + rm.z1) / 2, Math.PI / 2));
   const ceilM = mat(0xf1f1ee, 0.9, 0, { side: THREE.DoubleSide });
@@ -249,8 +263,46 @@ export async function buildBuilding(ctx) {
   // hinged doors: closed along the direction a0 (radians in the x–z plane), they swing by s × 90°
   const leafM = { wood: mat(0xf4f2ec, 0.55), steel: mat(0x6d7279, 0.45, 0.6), glass: new THREE.MeshPhysicalMaterial({ color: 0xdfece8, roughness: 0.05, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide }) };
   const handleM = mat(0xb8bcc2, 0.25, 1);
+  // the indoor doors: the "Wooden Indoor Door" model's leaf (1.0 × 1.9 m as modelled) and its frame (an opening of about
+  // 1.06 × 2.02 m), each stretched to its doorway. The frame's casing covers the joint between the leaf and the wall.
+  // The model is rigged; its meshes are used unrigged, the leaf turning on the scene's own hinge
+  let doorLeaf = null, doorFrame = null;
+  try { const src = await loadModel('door'); src.traverse(o => { if (o.isSkinnedMesh) doorLeaf = o; else if (o.isMesh) doorFrame = o; }); } catch (e) { /* drawn doors instead */ }
+  let xDoor = null; const XPARTS = ['door_frame_0', 'Cube001_2', 'in_door_3', 'lock_4', 'handle_5'];
+  try { xDoor = await loadModel('door-ext'); } catch (e) { /* drawn doors instead */ }
+  const part = (src, parent) => { const o = new THREE.Mesh(src.geometry, src.material); o.userData.shared = true; parent.add(o); return o; };
+  const stopM = mat(0x1c0d07, 0.6);
+  function frame(id, face) { // the frame in the wall round a doorway; face: where the leaf's plane is across the wall
+    if (!doorFrame) return; const d = L.doors.find(q => q.id === id), len = d.b - d.a, mid = (d.a + d.b) / 2;
+    const g = d.along === 'z' ? grp(d.at, 0, mid, H) : grp(mid, 0, d.at, 0), f = part(doorFrame, g), sz = 0.17 / 0.308;
+    f.scale.set((len - 0.012) / 1.064, 2.094 / 2.021, sz); // its jambs and head just inside the wall's opening, so no wall shows
+    f.position.z = -0.081 * sz;
+    // the stop the leaf closes against, on the side it does not swing to: no light through the joint
+    const zc = face + Math.sign(d.at - face) * 0.033 - d.at;
+    [-1, 1].forEach(sd => gbox(g, 0.022, 2.09, 0.02, stopM, sd * (len / 2 - 0.015), 1.045, zc)); gbox(g, len - 0.012, 0.022, 0.02, stopM, 0, 2.083, zc);
+  }
   function hinged(id, hx, hz, len, a0, s, kind = 'wood') {
     const g = grp(hx, 0, hz), m = leafM[kind];
+    if (kind === 'wood' && doorLeaf) {
+      const leaf = part(doorLeaf, g); leaf.scale.set((len - 0.02) / 1.0, 2.086 / 1.9, 0.045 / 0.05); leaf.position.set(len / 2, 0.004, 0); // the slab is 5 cm of the model's 13 with handles
+      frame(id, L.doors.find(d => d.id === id).along === 'z' ? hx : hz);
+      keep.doors[id] = { obj: g, apply: o => { g.rotation.y = -(a0 + s * o * Math.PI / 2); }, hinge: [hx, hz], len, top: 2.1, a0, s };
+      doorNames[id] = L.doors.find(d => d.id === id).name; return;
+    }
+    if (xDoor) { // the outside and plant-room doors: the "door" model, its frame in the wall and the rest on the hinge
+      const d = L.doors.find(q => q.id === id), face = d.along === 'z' ? hx : hz, wallT = 2 * Math.abs(face - d.at);
+      const piece = (parent, keepFrame, sx, sy, sz, px) => { const m3 = cloneModel(xDoor); m3.traverse(o => { if (o.isMesh) o.userData.shared = true; });
+        const drop = []; m3.traverse(o => { if (XPARTS.includes(o.name) && (o.name === 'door_frame_0') !== keepFrame) drop.push(o); }); drop.forEach(o => o.removeFromParent());
+        m3.rotation.y = H; const h = new THREE.Group(); h.add(m3); h.scale.set(sx, sy, sz); h.position.set(px, 2.007 * sy + 0.004, 0); parent.add(h); };
+      const sx = (len - 0.02) / 2.157; piece(g, false, sx, 2.086 / 4.312, 0.05 / 0.114, 0.01 + 1.079 * sx);
+      const fg = d.along === 'z' ? grp(d.at, 0, (d.a + d.b) / 2, H) : grp((d.a + d.b) / 2, 0, d.at, 0);
+      piece(fg, true, (len - 0.012) / 2.157, 2.094 / 4.312, (wallT + 0.04) / 0.2, 0);
+      // the model's frame is a casing on the wall's faces: line the reveal and lay a threshold, so no wall or grass shows
+      const lin = mat(0x0b0b0c, 0.5, 0.3), dz = wallT + 0.03;
+      [-1, 1].forEach(sd => gbox(fg, 0.07, 2.16, dz, lin, sd * (len / 2 + 0.025), 1.08, 0)); gbox(fg, len + 0.12, 0.07, dz, lin, 0, 2.125, 0); // 1 cm into the opening, 6 cm over the wall's edge gbox(fg, len, 0.02, dz, mat(0x55585d, 0.5, 0.5), 0, 0.006, 0);
+      keep.doors[id] = { obj: g, apply: o => { g.rotation.y = -(a0 + s * o * Math.PI / 2); }, hinge: [hx, hz], len, top: 2.1, a0, s };
+      doorNames[id] = d.name; return;
+    }
     const leaf = gbox(g, len - 0.02, 2.06, 0.045, m, len / 2, 1.03, 0);
     if (kind === 'glass') { leaf.userData.pane = true; [0.03, len - 0.05].forEach(x => gbox(g, 0.05, 2.06, 0.05, alu, x, 1.03, 0)); gbox(g, len - 0.04, 0.08, 0.05, alu, len / 2, 0.04, 0); gbox(g, len - 0.04, 0.05, 0.05, alu, len / 2, 2.04, 0); }
     [-1, 1].forEach(sd => gbox(g, 0.12, 0.02, 0.02, handleM, len - 0.12, 1.02, sd * 0.04));
@@ -258,6 +310,8 @@ export async function buildBuilding(ctx) {
     doorNames[id] = L.doors.find(d => d.id === id).name;
   }
   const H = Math.PI / 2;
+  // the office door (room3d-scene.js draws it and its white casing): the same wooden leaf on its hinge
+  if (doorLeaf && keep.doors.office) { const od = keep.doors.office.obj; od.clear(); const leaf = part(doorLeaf, od); leaf.scale.set(0.876, 2.086 / 1.9, 0.04 / 0.05); leaf.position.set(0.43, 0.004, 0); frame('office', 4.985); } // the frame covers the scene's white casing
   // into the rooms off the hallway; hb: hinged at the south jamb instead of the north
   ['theater', 'av', 'music', 'wc', 'kitchen', 'pass'].forEach(id => { const d = L.doors.find(q => q.id === id); if (d.hb) hinged(id, -5.24, d.b, d.b - d.a, -H, -1); else hinged(id, -5.24, d.a, d.b - d.a, H, 1); });
   // the radio shack's doors, hinged on the left as you go through: in from the office, on into the power room
@@ -356,7 +410,7 @@ export async function buildBuilding(ctx) {
       g.fillStyle = '#ffd27a'; g.beginPath(); g.arc(w * 0.72, h * 0.42, 46, 0, 7); g.fill();
       g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(40, 40, 220, 14); g.fillStyle = '#7ee787'; g.fillRect(40, 40, 160, 14); g.fillStyle = '#fff'; g.font = 'bold 30px sans-serif'; g.fillText('PRESS ANY BUTTON', w / 2 - 150, h - 60);
     });
-    const tv = grp(tvx, Y + 1.15, tvz, Math.PI);
+    const tv = grp(tvx, Y + 1.35, tvz, Math.PI); // its bottom edge clear of the PS5 on the stand
     tv.add(new THREE.Mesh(new THREE.PlaneGeometry(tvW, tvH), new THREE.MeshBasicMaterial({ map: game, toneMapped: false, color: 0xd6dade })));
     gbox(tv, tvW + 0.02, tvH + 0.02, 0.035, mat(0x0c0c0d, 0.4, 0.3), 0, 0, -0.02);
     info(tv, 'TV, 85"', 'PS5 and Steam Machine in the console under it');
@@ -425,13 +479,29 @@ export async function buildBuilding(ctx) {
     [-0.7, 0, 0.7].forEach(o => seat(x - 0.05, z + o, 0, -1, 0, 'Sofa'));
   }
 
+  // ---------- oak slat screens between the hallway and the hall; potted plants ----------
+  { const slatM = mat(0xc9a06a, 0.55), X0 = -3.06;
+    for (const [a, b] of L.screens) {
+      box(0.1, 0.05, b - a, slatM, X0, 0.025, (a + b) / 2); box(0.1, 0.05, b - a, slatM, X0, CEIL - 0.025, (a + b) / 2);
+      const n = Math.round((b - a - 0.05) / 0.12);
+      for (let k = 0; k <= n; k++) box(0.09, CEIL - 0.1, 0.045, slatM, X0, CEIL / 2, a + 0.025 + k * (b - a - 0.05) / n);
+      seg(X0, a, X0, b, 0.05);
+    }
+    for (const [x, z, h, y] of L.plants) {
+      const pl = await placeSized('plant', [h], 0, x, z, x * 7 + z * 3, y);
+      if (pl) info(pl, 'House plant', 'In a pot'); else { box(h * 0.3, h * 0.3, h * 0.3, mat(0xb9b1a3, 0.8), x, y + h * 0.15, z); box(h * 0.5, h * 0.7, h * 0.5, mat(0x3d6b3d, 0.9), x, y + h * 0.65, z); }
+      if (!y) rect(x - h * 0.2, x + h * 0.2, z - h * 0.2, z + h * 0.2, h);
+    } }
+
   // ---------- cube bookshelves round the lounge, three on the office's west wall (building.js: L.shelves) ----------
   {
+    const blackOf = new Map(), shelfBlack = m => blackOf.get(m) || blackOf.set(m, Object.assign(m.clone(), { map: null, metalnessMap: null, roughnessMap: null, normalMap: null, color: new THREE.Color(0x141416), roughness: 0.85, metalness: 0, envMapIntensity: 0.3 })).get(m);
     const U = L.U, units = L.shelves.map(([x, z, turned]) => [x, z, turned ? H : 0]);
     for (const [x, z, ry] of units) {
       const sh = await placeSized('shelves', [U], 0, x, z, ry);
+      if (sh) sh.traverse(o => { if (o.isMesh) o.material = shelfBlack(o.material); }); // black, not the model's white
       const wx = ry ? 0.4 : U, wz = ry ? U : 0.4;
-      if (sh) info(sh, 'Cube bookshelf', '4 × 4 cubes, 147 cm: books, games and boxes'); else box(wx, U, wz, mat(0xeeeeea, 0.7), x, U / 2, z);
+      if (sh) info(sh, 'Cube bookshelf', '4 × 4 cubes, 147 cm: books, games and boxes'); else box(wx, U, wz, mat(0x141416, 0.6), x, U / 2, z);
       rect(x - wx / 2, x + wx / 2, z - wz / 2, z + wz / 2, U);
     }
     // a few books in some of the cubes, so the shelves read as shelves
@@ -539,17 +609,15 @@ export async function buildBuilding(ctx) {
   // ---------- the AV room: the projector behind its glass port, and the 32U rack ----------
   {
     const av = R('av'), pt = L.port, mx = (pt.a + pt.b) / 2;
-    // the projector (drawn at the Epson's size, 52 × 20 × 45 cm) on a wall shelf, its lens at the glass
-    const body = mat(0x1d1e21, 0.4, 0.4), dark = mat(0x111214, 0.5, 0.3), y0 = (pt.y0 + pt.y1) / 2 - 0.11;
-    const pj = grp(mx, 0, av.z0 + 0.06);
-    gbox(pj, 0.64, 0.03, 0.56, dark, 0, y0 - 0.015, 0.3);
-    [-0.26, 0.26].forEach(o => { gbox(pj, 0.03, 0.3, 0.03, dark, o, y0 - 0.18, 0.02); const st = gbox(pj, 0.03, 0.03, 0.58, dark, o, y0 - 0.17, 0.26); st.rotation.x = -0.5; }); // wall plates and braces
-    gbox(pj, 0.52, 0.2, 0.45, body, 0, y0 + 0.1, 0.27);
-    const vent = cnv(256, 64, (g, w, h) => { g.fillStyle = '#1d1e21'; g.fillRect(0, 0, w, h); g.fillStyle = '#0c0d0f'; for (let x = 8; x < w - 8; x += 8) g.fillRect(x, 10, 4, h - 20); });
-    [-1, 1].forEach(sd => { const v = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.12), mat(0xffffff, 0.6, 0.3, { map: vent })); v.position.set(sd * 0.261, y0 + 0.1, 0.27); v.rotation.y = sd * H; pj.add(v); });
-    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.065, 0.06, 32), mat(0x111214, 0.3, 0.6)); lens.rotation.x = H; lens.position.set(0, y0 + 0.11, 0.02); pj.add(lens);
+    // the projector: the "Digital Cinema Projector" model, 0.9 m long, on a pedestal with its lens at the glass port
+    const dark = mat(0x111214, 0.5, 0.3), yc = (pt.y0 + pt.y1) / 2, PL = 0.9, py = yc - 0.25, pz = av.z0 + 0.1 + PL / 2;
+    const pj = grp(0, 0, 0);
+    gbox(pj, 0.46, py, 0.7, dark, mx, py / 2, pz); gbox(pj, 0.6, 0.03, 0.95, dark, mx, py - 0.015, pz);
+    const pm = await placeSized('projector', [PL, 'z'], 0, mx, pz, Math.PI, py); // the model's lens is at its +z end: turned to the port
+    if (pm) pj.add(pm); else gbox(pj, 0.5, 0.46, PL, mat(0x1d1e21, 0.4, 0.4), mx, py + 0.23, pz);
     keep.projLensM = mat(0x0b0d12, 0.05, 0.4, { emissive: 0x8fb3ff, emissiveIntensity: 0.8 });
-    const glassL = new THREE.Mesh(new THREE.CircleGeometry(0.05, 32), keep.projLensM); glassL.position.set(0, y0 + 0.11, -0.011); glassL.rotation.y = Math.PI; pj.add(glassL);
+    const glassL = new THREE.Mesh(new THREE.CircleGeometry(0.05, 32), keep.projLensM); glassL.position.set(mx, yc, av.z0 + 0.075); glassL.rotation.y = Math.PI; pj.add(glassL);
+    rect(mx - 0.3, mx + 0.3, av.z0, pz + PL / 2, 2.4);
     info(pj, '4K laser projector', 'On a shelf behind the glass port, so its fan stays out of the theater; about 8.6 m from the screen');
 
     // the 32U rack at the far end, its front to the room
@@ -613,16 +681,6 @@ export async function buildBuilding(ctx) {
     info(all, 'Acoustic foam', 'Vicoustic-style 60 cm tiles: behind the desk, at the first reflections and on the back wall');
   }
   async function placeModelUniform(name, h, turn, x, z, ry) { return placeSized(name, [h], turn, x, z, ry); }
-  // a lit picture on a monitor model's panel: the panel is the top 36 cm of the model, its face the front (+z) of that part
-  function screenOn(h, map) {
-    h.updateMatrixWorld(true); const inv = h.matrixWorld.clone().invert(), v = new THREE.Vector3(), pts = [];
-    h.traverse(o => { if (!o.isMesh) return; const pos = o.geometry.attributes.position, m = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
-      for (let i = 0; i < pos.count; i++) pts.push(v.fromBufferAttribute(pos, i).applyMatrix4(m).clone()); });
-    const top = Math.max(...pts.map(p => p.y)), pan = pts.filter(p => p.y > top - 0.36);
-    const x0 = Math.min(...pan.map(p => p.x)), x1 = Math.max(...pan.map(p => p.x)), y0 = Math.min(...pan.map(p => p.y)), zf = Math.max(...pan.map(p => p.z));
-    const scr = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0 - 0.024, top - y0 - 0.03), new THREE.MeshBasicMaterial({ map, toneMapped: false, color: 0xd6dade }));
-    scr.position.set((x0 + x1) / 2, (top + y0) / 2 + 0.004, zf + 0.002); h.add(scr);
-  }
 
   // ---------- the WC: one wall-hung WC and a basin ----------
   {
@@ -674,6 +732,14 @@ export async function buildBuilding(ctx) {
     cab(0.3, 0.42, 0.15, p.x0 + 0.08, p.z0 + 2.8, H, ['BYPASS'], 'Bypass switch', 'Feeds the UPS chain straight from the grid while the inverter is serviced').position.y = 1.25;
   }
 
+  // a drawn 27" screen (61 × 36 cm) at (x, y, z): its face turned to `ry0 + yaw` and tipped forward by `tilt`; on a stand
+  // or on the wall; `tall` hangs it in portrait
+  const bezM = mat(0x0c0c0d, 0.4, 0.3), SWm = 0.61, SHm = 0.36;
+  const screen27 = (z, y, x, yaw, tilt, map, text, sub, stand, ry0 = -Math.PI / 2, tall = false) => { const g = grp(x, y, z), w = tall ? SHm : SWm, h = tall ? SWm : SHm; g.rotation.order = 'YXZ'; g.rotation.set(tilt, ry0 + yaw, 0);
+    g.add(new THREE.Mesh(new THREE.PlaneGeometry(w - 0.016, h - 0.016), new THREE.MeshBasicMaterial({ map, toneMapped: false, color: 0xd6dade }))); gbox(g, w, h, 0.03, bezM, 0, 0, -0.016);
+    if (stand) { gbox(g, 0.05, 0.2, 0.03, bezM, 0, -h / 2 - 0.02, -0.05); gbox(g, 0.24, 0.012, 0.18, bezM, 0, -h / 2 - 0.114, -0.04); } else gbox(g, 0.1, 0.1, 0.06, bezM, 0, 0, -0.05);
+    info(g, tall ? 'Screen' : '27" monitor', text); return g; };
+
   // ---------- the radio shack: two workbenches in an L in the south-east corner, the radios on the one along the east
   // wall, the electronics bench along the south wall ----------
   // shortcut: plain boxes for the radios and the bench's tools until their models arrive
@@ -692,7 +758,7 @@ export async function buildBuilding(ctx) {
     // the transceivers and their power supply, a shelf of them on the wall; a scope and a soldering station on the other bench
     const kit = grp(0, 0, 0);
     const cz0 = ez - 0.2; // the chair's place along the bench: the two screens in front of it, the radios either side
-    gbox(kit, 0.6, 0.02, 2.4, topM, rd.x1 - 0.3, top + 0.78, cz0);
+    gbox(kit, 0.34, 0.02, 0.9, topM, rd.x1 - 0.17, top + 0.28, cz0 - 1.12); // a short shelf over the HF rig, clear of the screens
     // the radios, drawn: a box with a lit front panel facing the chair and a real VFO knob. No brand: an HF rig, a
     // VHF/UHF rig, the 13.8 V supply on the bench; an antenna tuner and an SWR meter on the shelf
     const bodyM = mat(0x24262a, 0.45, 0.35), knobM = mat(0x111214, 0.35, 0.5);
@@ -714,8 +780,8 @@ export async function buildBuilding(ctx) {
     rig(cz0 - 1.0, top + 0.012, 0.36, 0.13, 0.3, hf, 'HF transceiver', 'HF and 6 m, 100 W, a spectrum scope; the CW key in front of it');
     rig(cz0 + 0.95, top + 0.012, 0.36, 0.13, 0.3, vu, 'VHF/UHF transceiver', '2 m, 70 cm and 23 cm, for satellites; the microphone in front of it');
     rig(cz0 + 1.45, top, 0.3, 0.13, 0.32, psu, 'Power supply, 13.8 V', '50 A, switching, for the radios');
-    rig(cz0 - 0.6, top + 0.8, 0.3, 0.14, 0.26, tuner, 'Antenna tuner', 'Matches the HF antennas to the rig');
-    rig(cz0 + 0.6, top + 0.8, 0.26, 0.12, 0.2, face((g, w, h) => { [140, 370].forEach(x => { g.fillStyle = '#e9e2c8'; g.fillRect(x - 100, 25, 200, 110); g.strokeStyle = '#222'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, 130); g.lineTo(x - 50 + Math.random() * 40, 50); g.stroke(); }); }), 'SWR and power meter', 'Forward and reflected power, cross-needle');
+    rig(cz0 - 1.33, top + 0.29, 0.3, 0.14, 0.26, tuner, 'Antenna tuner', 'Matches the HF antennas to the rig');
+    rig(cz0 - 0.93, top + 0.29, 0.26, 0.12, 0.2, face((g, w, h) => { [140, 370].forEach(x => { g.fillStyle = '#e9e2c8'; g.fillRect(x - 100, 25, 200, 110); g.strokeStyle = '#222'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, 130); g.lineTo(x - 50 + Math.random() * 40, 50); g.stroke(); }); }), 'SWR and power meter', 'Forward and reflected power, cross-needle');
     // the free models: a Morse key (Smithsonian scan), a desk microphone and a handheld
     const key = await placeSized('morse-key', [0.075], H, rd.x1 - 0.5, cz0 - 0.95, -H, top); // the scan's height: its base is about 25 cm long
     if (key) info(key, 'Morse key', 'A straight key for CW, in front of the HF rig');
@@ -739,11 +805,40 @@ export async function buildBuilding(ctx) {
     // the same keyboard and mouse as at your desk, at the bench's front edge in front of the screens
     await placeSized('keyboard', [0.44, 'x'], H, rd.x1 - BD + 0.2, cz0 + 0.03, H, top);
     await placeSized('mouse', [0.129, 'z'], H, rd.x1 - BD + 0.22, cz0 + 0.4, H + 0.12, top);
-    for (const [sd, map] of [[-1, sdr], [1, log]]) {
-      const mo = await placeSized('monitor', [0.615, 'x'], H, rd.x1 - 0.22, cz0 + sd * 0.33, -H - sd * 0.1, top);
-      if (mo) { screenOn(mo, map); info(mo, '27" monitor', sd < 0 ? 'The SDR’s waterfall' : 'The log and a map of the contacts'); }
-      else { const s = grp(rd.x1 - 0.22, top + 0.33, cz0 + sd * 0.33, -H); s.add(new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.34), new THREE.MeshBasicMaterial({ map, toneMapped: false, color: 0xd6dade }))); }
-    }
+    // four more for the station's feeds: the weather station, aircraft (ADS-B), ships (AIS) and the links
+    const dash = (title, col, draw) => cnv(1280, 720, (g, w, h) => { g.fillStyle = '#0b0f16'; g.fillRect(0, 0, w, h); g.fillStyle = col; g.font = 'bold 34px sans-serif'; g.fillText(title, 28, 50); g.fillStyle = '#243042'; g.fillRect(28, 66, w - 56, 3); draw(g, w, h); });
+    const coast = (g, w, h) => { g.fillStyle = '#10202e'; g.fillRect(28, 84, w - 56, h - 112); g.fillStyle = '#1c3324'; g.beginPath(); g.moveTo(28, 300); g.bezierCurveTo(300, 240, 420, 420, 700, 360); g.bezierCurveTo(900, 320, 1000, 180, w - 28, 220); g.lineTo(w - 28, 84); g.lineTo(28, 84); g.fill();
+      g.strokeStyle = 'rgba(120,160,200,.25)'; g.lineWidth = 1; [120, 240, 360].forEach(r => { g.beginPath(); g.arc(640, 400, r, 0, 7); g.stroke(); }); };
+    const wx = dash('WEATHER STATION', '#7ee787', (g, w, h) => { [['TEMP', '18.4 °C'], ['HUMIDITY', '62 %'], ['WIND', '14 km/h NW'], ['PRESSURE', '1016 hPa'], ['RAIN 24 h', '0.0 mm'], ['SOLAR', '412 W/m²']].forEach(([k, v], i) => { const x = 40 + (i % 3) * 410, y = 110 + (i / 3 | 0) * 170; g.fillStyle = '#131b27'; g.fillRect(x, y, 380, 150); g.fillStyle = '#8b98a8'; g.font = '24px sans-serif'; g.fillText(k, x + 20, y + 40); g.fillStyle = '#e6edf3'; g.font = 'bold 54px sans-serif'; g.fillText(v, x + 20, y + 112); });
+      g.strokeStyle = '#58a6ff'; g.lineWidth = 4; g.beginPath(); for (let x = 40; x < w - 40; x += 12) g.lineTo(x, 600 - 60 * Math.sin(x / 190) - Math.random() * 14); g.stroke(); g.fillStyle = '#8b98a8'; g.font = '22px sans-serif'; g.fillText('Temperature, last 24 h', 40, 690); });
+    const craft = (g, n, col, glyph) => { for (let i = 0; i < n; i++) { const x = 80 + (i * 197) % 1100, y = 130 + (i * 131) % 500; g.fillStyle = col; g.font = '30px sans-serif'; g.fillText(glyph, x, y); g.fillStyle = '#c9d1d9'; g.font = '18px monospace'; g.fillText(glyph === '✈' ? ['AEE61' + i, 'RYR7' + i + 'K', 'OAL2' + i, 'DLH1' + i + 'C'][i % 4] + '  FL' + (180 + i * 17) : ['BLUE STAR', 'NISSOS', 'SV-KT' + i, 'HELLENIC'][i % 4] + '  ' + (6 + i % 9) + ' kn', x + 34, y - 4); } };
+    const adsb = dash('ADS-B · AIRCRAFT  ' + 23, '#ffd86b', (g, w, h) => { coast(g, w, h); craft(g, 11, '#ffd86b', '✈'); });
+    const ais = dash('AIS · SHIPS  ' + 14, '#7ee7ff', (g, w, h) => { coast(g, w, h); craft(g, 8, '#7ee7ff', '▲'); });
+    const links = dash('CONNECTIONS', '#bb9af7', (g, w, h) => { [['HF rig CAT', 'up', '14.074 USB-D'], ['VHF/UHF rig CAT', 'up', '145.500 FM'], ['Rotator az/el', 'up', '212° / 34°'], ['SDR server', 'up', '2 clients'], ['APRS iGate', 'up', '38 pkts/h'], ['ADS-B feeder', 'up', '1,240 msg/s'], ['AIS receiver', 'up', '14 vessels'], ['Weather station', 'up', '10 s ago'], ['NetBird remote', 'up', '3 peers'], ['DX cluster', 'down', 'retrying']].forEach(([n, st, v], i) => { const y = 112 + i * 58; g.fillStyle = i % 2 ? '#0f1520' : '#131b27'; g.fillRect(28, y - 34, w - 56, 54); g.fillStyle = st === 'up' ? '#7ee787' : '#ff6b6b'; g.beginPath(); g.arc(60, y - 8, 11, 0, 7); g.fill(); g.fillStyle = '#e6edf3'; g.font = '28px sans-serif'; g.fillText(n, 96, y); g.fillStyle = '#8b98a8'; g.font = '26px monospace'; g.fillText(v, 760, y); }); });
+    [[-1, sdr, 'The SDR’s waterfall'], [1, log, 'The log and a map of the contacts']].forEach(([sd, map, text]) => screen27(cz0 + sd * 0.315, top + 0.12 + SHm / 2, rd.x1 - 0.24, -sd * 0.14, 0, map, text, '', true));
+    [[-1.5, wx, 'Weather station'], [-0.5, adsb, 'Aircraft round the station, from ADS-B'], [0.5, ais, 'Ships, from AIS'], [1.5, links, 'The station’s connections']].forEach(([k, map, text]) =>
+      screen27(cz0 + k * 0.625 - Math.sign(k) * (Math.abs(k) > 1 ? 0.03 : 0), top + 0.12 + SHm + 0.06 + SHm / 2, rd.x1 - 0.1 - (Math.abs(k) > 1 ? 0.1 : 0), -k * 0.2, 0.2, map, text));
+    // the same feeds over your desk in the office: four 27" screens above the three big ones, tipped down to the chair
+    const world = (g, w, h) => { g.fillStyle = '#0f1c2a'; g.fillRect(28, 84, w - 56, h - 112); g.fillStyle = '#1d3327'; [[120, 170, 330, 240], [330, 400, 150, 230], [560, 150, 240, 200], [600, 340, 190, 260], [800, 140, 380, 260], [1000, 470, 150, 110]].forEach(([x, y, a, b]) => { g.beginPath(); g.ellipse(x + a / 2, y + b / 2, a / 2, b / 2, 0, 0, 7); g.fill(); }); };
+    const traffic = dash('SHIPS (AIS) · AIRCRAFT (ADS-B)', '#7ee7ff', (g, w, h) => { coast(g, w, h); craft(g, 7, '#ffd86b', '✈'); g.save(); g.translate(60, 40); craft(g, 6, '#7ee7ff', '▲'); g.restore(); });
+    const fires = dash('NASA FIRMS · ACTIVE FIRES, 24 h', '#ff8a3c', (g, w, h) => { world(g, w, h); for (let i = 0; i < 160; i++) { const c = [[260, 330], [420, 520], [690, 420], [960, 300], [1060, 520], [640, 230]][i % 6], x = c[0] + (Math.random() - 0.5) * 170, y = c[1] + (Math.random() - 0.5) * 120; g.fillStyle = `rgba(255,${60 + Math.random() * 120 | 0},30,.85)`; g.fillRect(x, y, 5, 5); } g.fillStyle = '#c9d1d9'; g.font = '24px monospace'; g.fillText('VIIRS 375 m · 4,812 detections · Greece: 3', 40, 690); });
+    const quakes = dash('EARTHQUAKES · USGS / NOA, 7 days', '#ff6b6b', (g, w, h) => { world(g, w, h); [[300, 300, 4.6], [700, 250, 5.8], [735, 300, 3.9], [745, 270, 4.2], [1040, 330, 6.3], [1100, 420, 5.1], [420, 480, 4.9], [900, 240, 4.4]].forEach(([x, y, m]) => { g.strokeStyle = m >= 5.5 ? '#ff6b6b' : '#ffd86b'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, (m - 3) * 11, 0, 7); g.stroke(); g.fillStyle = '#e6edf3'; g.font = '20px monospace'; g.fillText('M' + m.toFixed(1), x + (m - 3) * 11 + 6, y + 6); }); g.fillStyle = '#c9d1d9'; g.font = '24px monospace'; g.fillText('Latest near you: M3.9, 42 km SW, depth 11 km', 40, 690); });
+    { const dx = keep.deskX === undefined ? RW / 2 : keep.deskX;
+      [[-1.5, wx, 'Weather station'], [-0.5, traffic, 'Ships and aircraft round the station'], [0.5, fires, 'Active fires, from NASA FIRMS'], [1.5, quakes, 'Recent earthquakes']].forEach(([k, map, text]) =>
+        screen27(5.0 - 0.1 - (Math.abs(k) > 1 ? 0.1 : 0), 1.47 + 0.08 + SHm / 2, dx - k * 0.625 + Math.sign(k) * (Math.abs(k) > 1 ? 0.03 : 0), -k * 0.2, 0.22, map, text, '', false, Math.PI)); } // left to right as you sit facing them
+    // by the theater door, in the hallway: a popcorn machine to its right as you face it, the film now showing to its left
+    { const d = L.doors.find(q => q.id === 'theater'), pz = d.a - 0.3 - 0.72;
+      const pop = await placeSized('popcorn', [1.6], 0, -5.12 + 0.4, pz, H);
+      if (pop) { pop.traverse(o => { if (o.isMesh && o.material.transparent && o.material.map) { o.material = o.material.clone(); o.material.map = null; o.material.color.set(0xdfece8); o.material.opacity = 0.18; o.material.depthWrite = false; } }); info(pop, 'Popcorn machine', 'By the theater door'); }
+      else box(0.7, 1.6, 1.4, mat(0xb3181c, 0.5), -5.12 + 0.4, 0.8, pz);
+      rect(-5.12, -5.12 + 0.78, pz - 0.72, pz + 0.72, 1.6);
+      const bill = cnv(720, 1280, (g, w, h) => { const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#050a1c'); sky.addColorStop(0.6, '#1a2d5a'); sky.addColorStop(1, '#0a0d14'); g.fillStyle = sky; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(255,255,255,${Math.random()})`; g.fillRect(Math.random() * w, Math.random() * h * 0.55, 2, 2); }
+        const pl = g.createRadialGradient(w * 0.6, h * 0.86, 20, w * 0.6, h * 0.86, h * 0.42); pl.addColorStop(0, '#c26a3b'); pl.addColorStop(0.7, '#5a2c1a'); pl.addColorStop(1, 'rgba(20,10,8,0)'); g.fillStyle = pl; g.beginPath(); g.arc(w * 0.6, h * 1.0, h * 0.42, 0, 7); g.fill();
+        g.fillStyle = '#ffd86b'; g.font = 'bold 44px sans-serif'; g.textAlign = 'center'; g.fillText('NOW PLAYING', w / 2, 110); g.fillStyle = '#fff'; g.font = 'bold 92px sans-serif'; g.fillText('RED', w / 2, 520); g.fillText('HORIZON', w / 2, 620);
+        g.font = '34px sans-serif'; g.fillStyle = '#c9d1d9'; g.fillText('2 h 18 min · 4K · Dolby Atmos', w / 2, 700); g.fillStyle = '#7ee787'; g.font = 'bold 40px sans-serif'; g.fillText('Next showing 21:00', w / 2, 1190); });
+      screen27(d.b + 0.3 + SHm / 2, 1.55, -5.12 + 0.025, 0, 0, bill, 'Now playing in the theater', '', false, H, true); }
+
     // a tall chair at the radio bench, facing the wall
     const cx = ex - 0.45, cz = ez - 0.2;
     const ch = await placeModelUniform('office-chair', 1.2, H, cx, cz, H); seat(cx, cz, 0, 1, 0, 'Office chair', -1);
@@ -761,7 +856,7 @@ export async function buildBuilding(ctx) {
       const b = sizeOf(g), ax = face[1], sg = face[0] === '+' ? 1 : -1;
       g.position[ax] += sg * ((b.max[ax] - b.min[ax]) / 2 + 0.01);
       if (big) g.traverse(o => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(blk) : blk(o.material); });
-      info(g, big ? 'Air conditioner, large' : 'Air conditioner', `Wall split in ${where}; its outdoor unit in the courtyard`);
+      info(g, big ? 'Air conditioner, large' : 'Air conditioner', `Wall split in ${where}; its outdoor unit is in the courtyard`);
     }
     const th = R('theater'), av = R('av'), mr = R('music'), of = R('office'), rd = R('radio'), hl = R('hall');
     await split(th.x0, th.z0 + 6.75, '+x', true, 'the home theater');
@@ -771,6 +866,18 @@ export async function buildBuilding(ctx) {
     await split(of.x0, 2.5, '+x', false, 'the office');
     await split(rd.x1 - 0.65, rd.z0, '+z', false, 'the radio shack');
   }
+
+  // the comfort splits' six outdoor units in the courtyard, on the server room's wall in two tiers, facing west
+  { const all = new THREE.Group(), steel = mat(0x6d7279, 0.45, 0.6); sc.add(all);
+    for (let k = 0; k < 6; k++) { const z = BZ + 0.75 + (k % 3) * 1.1, y = k < 3 ? 0 : 1.0;
+      const u = await placeSized('ac-outdoor', [1.0, 'x'], 0, -0.4, z, -H, y);
+      if (u) all.add(u); else { const g = grp(-0.4, y, z, -H); gbox(g, 0.94, 0.8, 0.32, mat(0xe8e9e6, 0.5, 0.15), 0, 0.4, 0); all.add(g); }
+      if (y) [-0.38, 0.38].forEach(o => box(0.45, 0.05, 0.05, steel, -0.36, y - 0.025, z + o)); }
+    info(all, 'Outdoor AC units (6)', 'One for each comfort wall split; the top row on wall brackets');
+    rect(-0.7, -0.13, BZ + 0.2, BZ + 3.5, 1.9); }
+  // the hall's face of the office wall (the scene draws that wall in the office's sage): the hall's sand, round the office door
+  { const m = paintM2('hall'), z = 5.1225, sk = (x0, x1, y0, y1) => box(x1 - x0, y1 - y0, 0.005, m, (x0 + x1) / 2, (y0 + y1) / 2, z);
+    sk(-3.0, -1.55, 0, CEIL); sk(-0.65, xE, 0, CEIL); sk(-1.55, -0.65, 2.1, CEIL); }
 
   // ---------- the server room's outdoor AC units: outside its north wall, behind the hot side, three to a row ----------
   {
@@ -802,9 +909,197 @@ export async function buildBuilding(ctx) {
     rect(ox - 0.75, ox + 0.75, BZ + 0.6, BZ + 1.8, 2.5); rect(ox - 1.0, ox + 1.0, BZ + 3.8, BZ + 4.8, 1.4);
   }
 
+  // ---------- the two solar fields in the plot's south-west corner, 500 m² each: 120 × 620 W in east–west tents, fenced ----------
+  for (const [FX0, FZ0, FX1, FZ1, whose] of L.site.fields) {
+    const r = L.roof;
+    plane(FX1 - FX0, FZ1 - FZ0, mat(0xffffff, 1, 0, { map: rep(gravelT.clone(), 13, 10) }), (FX0 + FX1) / 2, -0.012, (FZ0 + FZ1) / 2, -Math.PI / 2);
+    const cellT = cnv(256, 512, (g, w, h) => { g.fillStyle = '#0d1626'; g.fillRect(0, 0, w, h); g.strokeStyle = '#2a3b58'; g.lineWidth = 2; for (let x = 0; x <= w; x += w / 6) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y <= h; y += h / 20) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } g.strokeStyle = '#b8bcc2'; g.lineWidth = 8; g.strokeRect(0, 0, w, h); });
+    const nT = 10, nR = 6, px = r.tentW + 0.3, pz = r.PL + 0.02, ox = (FX0 + FX1) / 2 - (nT * px - 0.3) / 2, oz = (FZ0 + FZ1) / 2 - (nR * pz) / 2;
+    const panels = new THREE.InstancedMesh(new THREE.BoxGeometry(r.PW, 0.035, r.PL), mat(0xffffff, 0.25, 0.4, { map: cellT }), nT * 2 * nR);
+    const legs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.05, 0.75, r.PL), alu, nT * nR);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s1 = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3(); let i = 0, k = 0;
+    for (let t = 0; t < nT; t++) for (let j = 0; j < nR; j++) { const z = oz + j * pz + r.PL / 2, xm = ox + t * px + r.tentW / 2;
+      for (const sd of [-1, 1]) { e.set(0, 0, sd < 0 ? r.tilt : -r.tilt); q.setFromEuler(e); p.set(xm + sd * r.tentW / 4, 0.62 + r.PW / 2 * Math.sin(r.tilt) / 2, z); m4.compose(p, q, s1); panels.setMatrixAt(i++, m4); }
+      p.set(xm, 0.375, z); m4.compose(p, new THREE.Quaternion(), s1); legs.setMatrixAt(k++, m4); }
+    sc.add(panels); sc.add(legs);
+    info({ traverse: f => f(panels) }, `Solar field: ${whose.toLowerCase()}`, '120 × 620 W = 74.4 kWp in east–west tents at 10°, on 500 m²; two 30 kW inverters');
+    rect(ox, ox + nT * px - 0.3, oz, oz + nR * pz, 1.0);
+    // its two inverters on a frame by the gate, and a chain-link fence: posts and three wires
+    [0, 0.8].forEach(o => { const g = grp(FX0 + 1.0, 0, FZ0 + 1.2 + o); gbox(g, 0.3, 0.7, 0.6, mat(0xe9ebec, 0.5, 0.2), 0, 1.1, 0); gbox(g, 0.05, 1.5, 0.05, alu, 0, 0.75, 0); info(g, 'Field inverter, 30 kW', 'One of two, three-phase, feeding the main board through the field cable'); });
+    const post = (x, z) => box(0.05, 1.8, 0.05, alu, x, 0.9, z);
+    for (let x = FX0; x <= FX1 + 0.01; x += 2.6) { post(x, FZ0); post(x, FZ1); } for (let z = FZ0 + 2.4; z < FZ1 - 0.01; z += 2.4) { post(FX0, z); post(FX1, z); }
+    [0.5, 1.1, 1.75].forEach(y => { [FZ0, FZ1].forEach(z => box(FX1 - FX0, 0.015, 0.015, alu, (FX0 + FX1) / 2, y, z)); box(0.015, 0.015, FZ1 - FZ0, alu, FX1, y, (FZ0 + FZ1) / 2); box(0.015, 0.015, FZ1 - FZ0 - 1.4, alu, FX0, y, (FZ0 + 1.4 + FZ1) / 2); });
+    seg(FX0, FZ0, FX1, FZ0, 0.05); seg(FX1, FZ0, FX1, FZ1, 0.05); seg(FX1, FZ1, FX0, FZ1, 0.05); seg(FX0, FZ1, FX0, FZ0 + 1.4, 0.05); // the gate is the gap at its north-west corner
+  }
+  // ---------- the trees (building.js: bldgTrees): the "Olive tree" and "Cypress Tree" models; drawn olives if they will not load ----------
+  // ---------- the gravel paths (building.js: bldgPaths): a ribbon along each curve, just above the meadow ----------
+  { const pathM = mat(0xffffff, 1, 0, { map: rep(gravelT.clone(), 1, 1), side: THREE.DoubleSide }), all = [];
+    for (const pts of L.paths) { const pos = [], uv = [], idx = []; let run = 0;
+      pts.forEach((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)]; let nx = b[1] - a[1], nz = -(b[0] - a[0]); const l = Math.hypot(nx, nz) || 1; nx *= 0.8 / l; nz *= 0.8 / l;
+        if (i) run += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]);
+        pos.push(p[0] + nx, -0.008, p[1] + nz, p[0] - nx, -0.008, p[1] - nz); uv.push(0, run / 1.6, 1, run / 1.6);
+        if (i) { const o = (i - 1) * 2; idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); } });
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+      const m = new THREE.Mesh(g, pathM); m.userData.shared = true; sc.add(m); all.push(m); }
+    info({ traverse: f => all.forEach(f) }, 'Gravel path', 'Between the building, the houses and the solar fields'); }
+  // a model repeated as instances: [x, z, height] each, turned a different way; false if the model will not load
+  async function forest(name, list, text, sub) {
+    let src; try { src = await loadModel(name); } catch (e) { return false; }
+    src.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(src), sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
+    const base = new THREE.Matrix4().makeTranslation(-c.x, -bb.min.y, -c.z), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), sv = new THREE.Vector3(), all = [];
+    src.traverse(o => { if (!o.isMesh) return; const inst = new THREE.InstancedMesh(o.geometry, o.material, list.length), local = new THREE.Matrix4().multiplyMatrices(base, o.matrixWorld);
+      list.forEach(([x, z, h], i) => { const k = h / sz.y; e.set(0, i * 2.4, 0); q.setFromEuler(e); p.set(x, 0, z); sv.set(k, k, k); m4.compose(p, q, sv).multiply(local); inst.setMatrixAt(i, m4); });
+      sc.add(inst); all.push(inst); });
+    info({ traverse: f => all.forEach(f) }, text, sub); return true;
+  }
+  { const T = L.trees, C = T.cypresses;
+    T.forEach(([x, z]) => rect(x - 0.25, x + 0.25, z - 0.25, z + 0.25, 1.6)); C.forEach(([x, z]) => rect(x - 0.5, x + 0.5, z - 0.5, z + 0.5, 3));
+    { const G = T.garden, kinds = [['lemon', 'tree-lemon', 'Lemon trees', 0.3], ['fig', 'tree-fig', 'Fig trees', 0.3], ['palm', 'plant-palm', 'Mediterranean fan palms', 0.25], ['shrub', 'plant-shrub', 'Flowering shrubs', 0], ['cactus', 'plant-cactus', 'Prickly pears', 0.3]];
+      for (const [k, model, text, r] of kinds) { if (r) G[k].forEach(([x, z, h]) => rect(x - r, x + r, z - r, z + r, Math.min(h, 1.6)));
+        await forest(model, G[k], text, `${G[k].length} round the houses, the paths and the building`); } }
+    await forest('tree-cypress', C, 'Cypresses', `${C.length} in a row inside the west and north roads`);
+    if (!(await forest('tree-olive', T.map(([x, z, s]) => [x, z, 4.4 * s]), 'Olive trees', `${T.length} on the plot: the grove across the south and east, a few in the meadow`)))
+    { const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.16, 0.26, 1.5, 7), mat(0x5a4a3a, 0.95), T.length);
+    const leafT = cnv(128, 128, (g, w, h) => { g.fillStyle = '#6f7d58'; g.fillRect(0, 0, w, h); for (let i = 0; i < 1400; i++) { const l = Math.random(); g.fillStyle = `rgba(${70 + l * 90 | 0},${90 + l * 80 | 0},${60 + l * 50 | 0},.7)`; g.fillRect(Math.random() * w, Math.random() * h, 3, 2); } });
+    const crown = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), mat(0xffffff, 1, 0, { map: rep(leafT, 2, 2), flatShading: true }), T.length * 2);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), sv = new THREE.Vector3();
+    T.forEach(([x, z, s], i) => {
+      e.set(0.12 * Math.sin(i * 3.1), i * 1.7, 0.12 * Math.cos(i * 2.3)); q.setFromEuler(e); p.set(x, 0.75 * s, z); sv.set(s, s, s); m4.compose(p, q, sv); trunk.setMatrixAt(i, m4);
+      e.set(0, i * 2.1, 0); q.setFromEuler(e);
+      p.set(x + 0.3 * Math.sin(i), 2.5 * s, z + 0.3 * Math.cos(i)); sv.set(2.0 * s, 1.35 * s, 1.9 * s); m4.compose(p, q, sv); crown.setMatrixAt(i * 2, m4);
+      p.set(x - 0.7 * Math.sin(i * 1.3), 2.1 * s, z - 0.6 * Math.cos(i * 1.3)); sv.set(1.3 * s, 1.0 * s, 1.4 * s); m4.compose(p, q, sv); crown.setMatrixAt(i * 2 + 1, m4);
+    });
+    sc.add(trunk); sc.add(crown);
+    info({ traverse: f => { f(trunk); f(crown); } }, 'Olive trees', `${T.length} on the plot: the grove across the south and east, a few in the meadow`); } }
+  // ---------- the houses: the family house from the plans in house.js, three times ----------
+  // Built once, in metres from its middle, x east and z south as on the plans, then copied to each place. Its walls
+  // run along the rooms' edges, less the doors; windows are glass between a sill and a head. Ground and first floor,
+  // the attic floor, and the tiled roof; the basement is underground and not drawn. Furniture only on the ground floor
+  const houseKit = (() => {
+    const W = HOUSE_W, D = HOUSE_D, FH = 3.1, SL = 0.2, PITCH = Math.PI / 6, OVER = 0.5; // floor to floor, slab, roof
+    // two layers: 0 the ground floor and the stairs, 1 everything over it (the first floor, the attic, the roof), which
+    // Lift the ceiling takes away, so the ground floor shows from above
+    let up = 0; const bins = [new Map(), new Map()], put = (m, geo) => { const b = bins[up]; if (!b.has(m)) b.set(m, []); b.get(m).push(geo); };
+    const blk = (m, x0, x1, y0, y1, z0, z1) => put(m, new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2 - W / 2, (y0 + y1) / 2, (z0 + z1) / 2 - D / 2));
+    const tileT = cnv(256, 256, (g, w, h) => { g.fillStyle = '#9c4a2c'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 32) for (let x = (y / 32) % 2 * 16; x < w + 32; x += 32) { const l = Math.random() * 30 - 15; g.fillStyle = `rgb(${172 + l},${84 + l / 2},${52})`; g.fillRect(x - 16, y, 30, 26); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x - 16, y + 26, 30, 6); } });
+    const M = { ext: mat(0xf1ece0, 0.92), int: mat(0xf4f2ec, 0.9), slab: mat(0xdedad2, 0.9), floor: oakM([6, 3]),
+      glass: new THREE.MeshPhysicalMaterial({ color: 0xcfe3ea, roughness: 0.05, transparent: true, opacity: 0.25, depthWrite: false, side: THREE.DoubleSide }),
+      roof: mat(0xffffff, 0.85, 0, { map: rep(tileT, 8, 4) }), door: mat(0x5b3d22, 0.6),
+      sofa: mat(0x6e6a63, 0.95), counter: mat(0xf3f1ec, 0.5), table: mat(0x8a6a48, 0.6),
+      tread: mat(0x9a6b3f, 0.55), steel: mat(0x2a2c30, 0.4, 0.7), ladder: mat(0xb08a5a, 0.7) };
+    const walls = [], furn = [], HATCH = HOUSE_FLOORS[2].marks[0].slice(0, 4);
+    // a floor or slab over the whole house less a hole [x0, y0, x1, y1], reaching e past the walls
+    const ring = (m, h0, h1, [x0, y0, x1, y1], e) => { blk(m, -e, W + e, h0, h1, -e, y0); blk(m, -e, W + e, h0, h1, y1, D + e); blk(m, -e, x0, h0, h1, y0, y1); blk(m, x1, W + e, h0, h1, y0, y1); };
+    // a beam from (ax, height ay) to (bx, height by) along x, across y0–y1: stringers, rails and ladders
+    const beam = (m, ax, ay, bx, by, y0, y1, t) => put(m, new THREE.BoxGeometry(Math.hypot(bx - ax, by - ay), t, y1 - y0).rotateZ(Math.atan2(by - ay, bx - ax)).translate((ax + bx) / 2 - W / 2, (ay + by) / 2, (y0 + y1) / 2 - D / 2));
+    HOUSE_FLOORS.slice(0, 3).forEach((f, i) => { // the basement, the ground floor and the first floor: k -1, 0, 1
+      const k = i - 1; up = k === 1 ? 1 : 0;
+      const y0 = k < 0 ? -FH : k * FH + (k ? SL / 2 : 0.06), y1 = k < 0 ? 0 : (k + 1) * FH - SL / 2, R = v => Math.round(v * 10);
+      // the walls as 10 cm pieces along lines: h:x,y runs east from (x, y), v:x,y runs south; then the doors cut out
+      const units = (ax, ay, bx, by) => { const out = []; ax = R(ax); ay = R(ay); bx = R(bx); by = R(by);
+        if (ay === by) for (let x = Math.min(ax, bx); x < Math.max(ax, bx); x++) out.push(`h:${x}:${ay}`);
+        else for (let y = Math.min(ay, by); y < Math.max(ay, by); y++) out.push(`v:${ax}:${y}`); return out; };
+      const piece = new Map(), mark = (ax, ay, bx, by, t) => units(ax, ay, bx, by).forEach(q => piece.set(q, t));
+      for (const r of f.rooms) if (!r.arrow) { const p = housePts(r); p.forEach(([x, y], i) => { const [u, v] = p[(i + 1) % p.length]; mark(x, y, u, v, 'int'); }); }
+      [[0, 0, W, 0], [W, 0, W, D], [0, D, W, D], [0, 0, 0, D]].forEach(e => mark(...e, 'ext'));
+      if (k >= 0) for (const [ax, ay, bx, by] of f.windows) mark(ax, ay, bx, by, Math.hypot(bx - ax, by - ay) >= 2.8 && !k ? 'tall' : 'win'); // the basement's are on light wells: not drawn
+      for (const [ax, ay, bx, by] of f.doors) units(ax, ay, bx, by).forEach(q => { const t = piece.get(q); if (t) piece.set(q, t === 'int' ? 'gap' : 'gapx'); });
+      // the stair is open to the hall on its south, west and east sides: the hall's outline runs round it, but no wall
+      { const [x0, y0, x1, y1] = HOUSE_STAIR; [[x0, y1, x1, y1], [x0, y0, x0, y1], [x1, y0, x1, y1]].forEach(e => units(...e).forEach(q => piece.delete(q))); }
+      // runs of one kind along each line become boxes
+      const lines = new Map(); for (const [q, t] of piece) { const [o, a, b] = q.split(':'), key = o === 'h' ? `h:${b}` : `v:${a}`, i = +(o === 'h' ? a : b); if (!lines.has(key)) lines.set(key, []); lines.get(key).push([i, t]); }
+      for (const [key, list] of lines) {
+        list.sort((p, q) => p[0] - q[0]); const [o, c] = key.split(':'), at = +c / 10;
+        for (let i = 0; i < list.length;) { let j = i; while (j + 1 < list.length && list[j + 1][0] === list[j][0] + 1 && list[j + 1][1] === list[i][1]) j++;
+          const t = list[i][1], a0 = list[i][0] / 10, a1 = (list[j][0] + 1) / 10, outer = !(t === 'int' || t === 'gap'), th = outer ? 0.3 : 0.12;
+          const box = (m, h0, h1) => o === 'h' ? blk(m, a0, a1, h0, h1, at - th / 2, at + th / 2) : blk(m, at - th / 2, at + th / 2, h0, h1, a0, a1);
+          if (t === 'int' || t === 'ext') { box(M[t], y0, y1); walls.push([...(o === 'h' ? [a0, a1, at - th / 2, at + th / 2] : [at - th / 2, at + th / 2, a0, a1]), y0, y1 - 0.05]); }
+          else if (t === 'win' || t === 'tall') { const s = t === 'tall' ? y0 : y0 + 0.9, hd = y0 + 2.2; if (s > y0) box(M.ext, y0, s); box(M.ext, hd, y1); box(M.glass, s, hd);
+            walls.push([...(o === 'h' ? [a0, a1, at - 0.15, at + 0.15] : [at - 0.15, at + 0.15, a0, a1]), y0, y1 - 0.05]); }
+          else box(outer ? M.ext : M.int, y0 + 2.15, y1); // over a door or an opening
+          i = j + 1; }
+      }
+      // the floors and slabs: the basement's on the ground; the ground floor's and the slab over it with the stair's hole,
+      // the attic's with the hatch
+      const top = (k + 1) * FH - SL / 2;
+      if (k < 0) { blk(M.slab, 0, W, -FH - 0.1, -FH, 0, D); ring(M.int, -0.15, 0, HOUSE_STAIR, 0); } // the basement's floor and its ceiling
+      if (k === 0) { ring(M.floor, 0, 0.06, HOUSE_STAIR, 0); up = 1; ring(M.slab, top, top + SL, HOUSE_STAIR, 0.15); up = 0; }
+      if (k === 1) { ring(M.slab, top, top + SL, HATCH, 0.15); blk(M.floor, 0, W, y0 - 0.01, y0, 0, D); }
+      for (const [x0, y0f, x1, y1f, kind] of f.furn || []) { const h = { sofa: 0.45, counter: 0.9, table: 0.75 }[kind] || 0.5; blk(M[kind] || M.counter, x0, x1, 0.06, 0.06 + h, y0f, y1f); furn.push([x0, x1, y0f, y1f, h]); }
+    });
+    up = 0;
+    // the stairs, 17 oak treads a flight. Up: from the hall's west end rising east to the first floor, a steel stringer
+    // and a glass rail on the open south side. Down: under it from its east end, west into the basement hall
+    { const [x0, y0, x1, y1] = HOUSE_STAIR, n = 17, run = (x1 - x0) / n, rise = FH / n;
+      for (let i = 0; i < n; i++) {
+        blk(M.tread, x0 + i * run, x0 + (i + 1) * run + 0.03, (i + 1) * rise - 0.05, (i + 1) * rise, y0 + 0.02, y1 - 0.02);
+        blk(M.tread, x1 - (i + 1) * run, x1 - i * run + 0.03, -(i + 1) * rise - 0.05, -(i + 1) * rise, y0 + 0.02, y1 - 0.02);
+      }
+      beam(M.steel, x0, -0.1, x1, FH - 0.1, y1 - 0.06, y1, 0.3); beam(M.steel, x0, -0.1, x1, FH - 0.1, y0, y0 + 0.06, 0.3); // the stringers
+      beam(M.glass, x0, 0.55, x1, FH + 0.55, y1 - 0.03, y1 - 0.01, 0.9); beam(M.steel, x0, 1.0, x1, FH + 1.0, y1 - 0.05, y1 + 0.01, 0.05); // the rail
+      // round the hole on the first floor: a glass rail along its open south and west sides
+      up = 1;
+      blk(M.glass, x0, x1, FH + SL / 2, FH + SL / 2 + 1.0, y1 - 0.02, y1); blk(M.glass, x0 - 0.02, x0, FH + SL / 2, FH + SL / 2 + 1.0, y0, y1);
+      blk(M.steel, x0, x1, FH + SL / 2 + 1.0, FH + SL / 2 + 1.05, y1 - 0.04, y1 + 0.02);
+      up = 0; }
+    // the attic: an open hatch in the first-floor ceiling and its folding ladder down into the hall
+    up = 1;
+    { const [x0, y0, x1, y1] = HATCH, top = 2 * FH + SL / 2, foot = 2 * FH - FH + SL / 2, bx = x1 + 0.5;
+      for (const y of [y0 + 0.08, y1 - 0.08]) beam(M.ladder, x0 + 0.05, top, bx, foot, y - 0.03, y + 0.03, 0.07);
+      for (let i = 1; i < 10; i++) { const f = i / 10, x = x0 + 0.05 + (bx - x0 - 0.05) * f, h = top + (foot - top) * f; blk(M.ladder, x - 0.02, x + 0.02, h - 0.02, h + 0.02, y0 + 0.08, y1 - 0.08); }
+      blk(M.int, x0, x1, top + SL - 0.02, top + SL, y0 - 0.05, y0); blk(M.int, x0, x1, top + SL - 0.02, top + SL, y1, y1 + 0.05); }
+    // the front door, open into the entry
+    up = 0;
+    { const [x0, , x1, y] = HOUSE_FLOORS[1].doors.find(d => d[4] === 'front'); blk(M.door, x0, x0 + 0.05, 0.06, 2.15, y - (x1 - x0) - 0.15, y - 0.15); }
+    up = 1;
+    // the roof: gable walls east and west, and two tiled slopes from eaves overhanging 0.5 m to the ridge
+    const eave = 2 * FH + SL / 2, rise = (D / 2) * Math.tan(PITCH);
+    for (const x of [0, W]) { const sh = new THREE.Shape([new THREE.Vector2(-D / 2, 0), new THREE.Vector2(D / 2, 0), new THREE.Vector2(0, rise)]);
+      put(M.ext, new THREE.ExtrudeGeometry(sh, { depth: 0.3, bevelEnabled: false }).rotateY(Math.PI / 2).translate(x - W / 2 - 0.15, eave, 0)); }
+    const run = D / 2 + OVER, slope = run / Math.cos(PITCH);
+    for (const side of [-1, 1]) put(M.roof, new THREE.BoxGeometry(W + 2 * OVER, 0.12, slope).rotateX(side * PITCH).translate(0, eave + rise - (run / 2) * Math.tan(PITCH) + 0.06, side * run / 2));
+    const g = new THREE.Group(); // the gables are not indexed and the boxes are: merge a mix without indices
+    bins.forEach((b, layer) => { for (const [m, list] of b) { const o = new THREE.Mesh(mergeGeometries(list.some(q => !q.index) ? list.map(q => q.index ? q.toNonIndexed() : q) : list), m); o.userData.upper = layer === 1; g.add(o); list.forEach(q => q.dispose()); } });
+    // what you walk on, in plan metres: the floors over each other, the stairs and the ladder as slopes rising along x
+    // ([rect, height at x = ox, rise per metre, ox]), and the stairwell, where the ground floor is not
+    const [x0, y0, x1, y1] = HOUSE_STAIR, [hx0, hy0, hx1, hy1] = HATCH, F1 = FH + SL / 2, AT = 2 * FH + SL / 2, sx = x1 - x0;
+    const less = ([a, b, c, d], [e, f, g2, h]) => [[a, b, c, f], [a, h, c, d], [a, f, e, h], [g2, f, c, h]]; // a rectangle less a hole in it
+    const floors = [{ r: HOUSE_STAIR, void: true }, { r: [0, 0, W, D], y: -FH },
+      ...less([0, 0, W, D], HOUSE_STAIR).map(r => ({ r, y: F1 })), ...less([0, 0, W, D], HATCH).map(r => ({ r, y: AT })),
+      { r: HOUSE_STAIR, y: 0, k: F1 / sx, ox: x0 }, { r: HOUSE_STAIR, y: -FH, k: FH / sx, ox: x0 },
+      { r: [hx0, hy0, hx1 + 0.5, hy1], y: AT, k: -(AT - F1) / (hx1 + 0.5 - hx0 - 0.05), ox: hx0 + 0.05 }];
+    // and into, [rect, from, to]: the walls of every floor, the furniture, the stair's open sides (rails on the ground and
+    // first floors, the basement under its top), and the attic where it is under 1.5 m
+    const stops = [...walls.map(w => [w.slice(0, 4), w[4], w[5]]), ...furn.map(([a, b, c, d, h]) => [[a, b, c, d], 0, h + 0.1]),
+      [[x0, x1, y1 - 0.03, y1 + 0.03], -FH, F1 + 1.1], [[x0 - 0.03, x0 + 0.03, y0, y1], F1 + 0.05, F1 + 1.1], [[x1 - 0.03, x1 + 0.03, y0, y1], -FH, -0.15],
+      ...[[0, W, 0, 2.6], [0, W, 7.4, D], [0, 0.3, 2.6, 7.4], [W - 0.3, W, 2.6, 7.4]].map(r => [r, AT + 0.05, AT + 3])];
+    return { g, floors, stops };
+  })();
+  for (const [hx, hz, w, d, name] of L.site.houses) {
+    // the long side east–west faces south; a house standing north–south is turned so its front faces west
+    const ry = w >= d ? 0 : -Math.PI / 2;
+    const g = houseKit.g.clone(); g.position.set(hx, 0, hz); g.rotation.y = ry; sc.add(g); g.traverse(o => { if (o.userData.upper) keep.roof.push(o); });
+    info(g, name, `The family house: two storeys over a basement, 4 bedrooms, ${2 * HOUSE_W * HOUSE_D} m². The plans are on Power and room › House. Walk in by the front door: the stair goes up to the bedrooms and down to the basement, a ladder in the upstairs hall up to the attic. Lift the ceiling takes off its roof and first floor`);
+    // its floors, stairs and walls in the world: every floor of it is walkable, the walking finds the one you are on
+    const h = [hx, hz, w, d], box = r => { const [x0, z0, x1, z1] = houseRect(h, r); return { x0, x1, z0, z1 }; };
+    for (const f of houseKit.floors) {
+      if (f.void) { L.floors.push({ ...box(f.r), void: true }); continue; }
+      const q = { ...box(f.r), y: f.y, stack: true };
+      if (f.k) { const [ax, az] = houseWorld(h, f.ox, 0), [bx, bz] = houseWorld(h, f.ox + 1, 0); Object.assign(q, { gx: f.k * (bx - ax), gz: f.k * (bz - az), ox: ax, oz: az }); }
+      L.floors.push(q);
+    }
+    for (const [[x0, x1, y0, y1], from, to] of houseKit.stops) solids.push({ box: true, ...box([x0, y0, x1, y1]), y0: from, y1: to, walkOnly: true });
+  }
+  {
+    // the radio tower east of the building: the "Radio tower Antenna." model, 15 m
+    const tx = xE + 8.5, tz = 2.5, tw = await placeSized('radio-tower', [15], 0, tx, tz);
+    if (tw) info(tw, 'Radio tower, 15 m', 'The HF beam and the satellite Yagis on rotators; coax to the radio shack'); else box(0.25, 15, 0.25, alu, tx, 7.5, tz);
+    box(1.2, 0.2, 1.2, mat(0x8a8780, 0.85), tx, 0.1, tz); rect(tx - 0.6, tx + 0.6, tz - 0.6, tz + 0.6, 3);
+  }
+
   // the edge of what you can walk on outside
-  const fx0 = xW - 12, fx1 = xE + 12, fz0 = BZ - 12, fz1 = zS + 12;
-  seg(fx0, fz0, fx1, fz0, 0.1); seg(fx1, fz0, fx1, fz1, 0.1); seg(fx1, fz1, fx0, fz1, 0.1); seg(fx0, fz1, fx0, fz0, 0.1);
+  // the edge of what you can walk on outside: the plot's boundary
+  L.plot.forEach((p, i) => { const q = L.plot[(i + 1) % L.plot.length]; seg(p[0], p[1], q[0], q[1], 0.1); });
   keep.info = keep.info.filter(i => i.list.length);
   mergeStatic(sc, keep, before);
   return L;

@@ -200,3 +200,51 @@ generator.json
   This work is based on "Power Generator thing" (https://sketchfab.com/3d-models/power-generator-thing-0fd0fdbd068d45ff9fd076ba5bf36a9f)
   by tboiston (https://sketchfab.com/tboiston) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   Changes: quantized with gltfpack, base colour texture scaled down to 512 px, other maps dropped; resized to 1.9 m.
+
+door.json
+  This work is based on "Wooden Indoor Door" (https://sketchfab.com/3d-models/wooden-indoor-door-02091f6a9adc477995bc3a872cb9b398)
+  by som4body (https://sketchfab.com/som4body) licensed under CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)
+  Changes: packed with gltfpack, base colour texture scaled down to 512 px, other maps and the animation dropped; the leaf and
+  the frame are stretched to each doorway. Non-commercial use only, share alike.
+
+door-ext.json
+  This work is based on "door" (https://sketchfab.com/3d-models/door-9b330194983d4393b76b0f28e07b6ec4)
+  by Arun Tiwari (https://sketchfab.com/hari.om.god) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Changes: simplified to about half its triangles and quantized with gltfpack; the frame and the leaf are stretched to each doorway.
+
+radio-tower.json
+  This work is based on "Radio tower Antenna." (https://sketchfab.com/3d-models/radio-tower-antenna-f49da5481d914ab485459b9d7c5dde93)
+  by ocelotlmx (https://sketchfab.com/ocelotlmx) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Changes: quantized with gltfpack, base colour texture scaled down to 512 px, other maps dropped; resized to 15 m.
+
+plant.json
+  This work is based on "Home plant" (https://www.blenderkit.com/asset-gallery-detail/669423c5-21b7-420f-93cc-a7c8767df302/)
+  by Georgy Uvarov, from BlenderKit under its Royalty Free licence (use in projects allowed; the asset itself may not be resold or
+  redistributed as an asset). Changes: Draco decoded, meshes joined, simplified to about 35 % with gltfpack, texture scaled down to 512 px.
+
+popcorn.json
+  This work is based on "Popcorn Machine" (https://sketchfab.com/3d-models/popcorn-machine-c1990ffd11fe407ebd7da837272deb4f)
+  by Jared64 (https://sketchfab.com/Jared64) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Changes: simplified to about half its triangles with gltfpack, textures scaled down to 512 px, other maps dropped; its glass drawn plain.
+
+projector.json
+  This work is based on "Digital Cinema Projector" (https://sketchfab.com/3d-models/digital-cinema-projector-10161309bfd548d8be044c57d7975e2c)
+  by Connor Wassall (https://sketchfab.com/connorwassall), under the SKETCHFAB Standard licence (https://sketchfab.com/licenses).
+  NOT a Creative Commons licence: it does not allow sharing the model file itself. Check before publishing the site or this repository.
+  Changes: simplified to about 40 % of its triangles with gltfpack, base colour texture scaled down to 512 px, other maps dropped.
+
+tree-olive.json, tree-cypress.json
+  These works are based on "Olive tree" (https://poly.pizza/m/cKHksYy9jPk) and "Cypress Tree" (https://poly.pizza/m/eUQDPAFMQfv)
+  by Poly by Google, licensed under CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/).
+  Changes: packed with gltfpack, textures scaled down to 512 px; resized and repeated across the plot.
+
+tree-lemon.json, tree-fig.json, plant-palm.json, plant-shrub.json, plant-cactus.json
+  These works are based on "Realistic HD Lemon tree (26/30)" (https://sketchfab.com/3d-models/6b83a641afee45a0940031b43f47ac24),
+  "Realistic HD Common fig tree (21/30)" (https://sketchfab.com/3d-models/06e6138cbbf145479399c100f448890f),
+  "Realistic HD Mediterranean fan palm (16/30)" (https://sketchfab.com/3d-models/e38e97f7b3db4f76ac7b42970d51837e),
+  "Realistic HD Mexican orange blossom (6/10)" (https://sketchfab.com/3d-models/bb40726ab80a4d529aa283fcc9ef255e) and
+  "Realistic HD Barbary fig (13/54)" (https://sketchfab.com/3d-models/d672d67572e9419ebc2317a3016e8612)
+  by PlantCatalog (https://sketchfab.com/PlantCatalog) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Changes: simplified with gltfpack (lemon to 35 %, fig to 60 %), textures scaled down to 512 px, leaves drawn as cut-outs,
+  other maps dropped; resized and repeated across the plot.
+

@@ -21,7 +21,7 @@ const modelP = {};
 // loader as blob: addresses; the textures beside the file load as usual.
 // Loading progress for the bar over the 3D view: the model files are most of the bytes, their textures come next.
 // The sizes are those of models/*.json, so the bar is right before the server says how big each one is.
-const MODEL_BYTES = { 'generator': 81727, 'coffee-table': 6505, 'tv-stand': 134572, 'boardgame': 107378, 'morse-key': 331869, 'radio-mic': 38527, 'radio-handheld': 71612, 'monitor': 11180, 'studio-desk': 365630, 'workbench': 75197, 'ac-indoor': 301358, 'arcade': 111346, 'sim-rig': 1660174, 'ac-outdoor': 245160, 'acoustic-foam': 22455, 'corner-sofa': 1604005, 'denon': 406881, 'floor-speaker': 386080, 'keyboard': 394769, 'kitchen': 359175, 'leather-sofa': 113724, 'mouse': 459172, 'oak-table': 57750, 'office-chair': 1558435, 'pc-case': 1326868, 'piano': 574110, 'pool-table': 233802, 'ps5': 403532, 'shelves': 23105, 'spk-center': 140410, 'spk-shelf': 98009, 'spk-small': 117439, 'spk-tower': 107601, 'steam-machine': 233655, 'subwoofer': 270998, 'washbasin': 138426, 'wc': 47135 };
+const MODEL_BYTES = { 'tree-lemon': 732919, 'tree-fig': 298409, 'plant-palm': 158768, 'plant-shrub': 188670, 'plant-cactus': 152049, 'tree-olive': 111787, 'tree-cypress': 34250, 'projector': 28849, 'popcorn': 185462, 'plant': 500023, 'door-ext': 297533, 'radio-tower': 70624, 'door': 55864, 'generator': 81707, 'coffee-table': 6505, 'tv-stand': 134572, 'boardgame': 107378, 'morse-key': 331869, 'radio-mic': 38527, 'radio-handheld': 71612, 'studio-desk': 365630, 'workbench': 75197, 'ac-indoor': 301358, 'arcade': 111346, 'sim-rig': 1660174, 'ac-outdoor': 245160, 'acoustic-foam': 22455, 'corner-sofa': 1604005, 'denon': 406881, 'floor-speaker': 386080, 'keyboard': 394769, 'kitchen': 359175, 'leather-sofa': 113724, 'mouse': 459172, 'oak-table': 57750, 'office-chair': 1558435, 'pc-case': 1326868, 'piano': 574110, 'pool-table': 233802, 'ps5': 403532, 'shelves': 23105, 'spk-center': 140410, 'spk-shelf': 98009, 'spk-small': 117439, 'spk-tower': 107601, 'steam-machine': 233655, 'subwoofer': 270998, 'washbasin': 138426, 'wc': 47135 };
 const loadState = { want: { ...MODEL_BYTES }, got: {}, tex: [0, 0], cb: null, shown: 0 };
 function loadReport() {
   if (!loadState.cb) return;
@@ -151,9 +151,9 @@ export async function mount(host, ui) {
   RectAreaLightUniformsLib.init();
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  const camera = new THREE.PerspectiveCamera(50, W0() / H0(), 0.05, 220);
+  const camera = new THREE.PerspectiveCamera(50, W0() / H0(), 0.05, 600);
   const controls = new OrbitControls(camera, renderer.domElement);
-  controls.maxPolarAngle = Math.PI * 0.495; controls.minDistance = 0.4; controls.maxDistance = 48;
+  controls.maxPolarAngle = Math.PI * 0.495; controls.minDistance = 0.4; controls.maxDistance = 220;
 
   let scene = null, plan = null, cut = false, air = false, built = null, frame = 0;
   const sound = makeRoomSound();
@@ -172,6 +172,7 @@ export async function mount(host, ui) {
       av: [[r('av').x1 - 0.3, 2.2, r('av').z1 - 0.2], [r('av').x0 + 0.4, 0.9, r('av').z0 + 1.1]],
       building: [[mx, 30, mz + 9], [mx, 0, mz + 0.5]],
       outside: [[L.xE + 13, 8.5, L.zS + 13], [mx + 1, 1.5, mz + 1]],
+      plot: [[15, 165, 100], [15, 0, 14]],
       glass: [[-1.0, 1.65, 3.0], [RW * 0.42, 1.1, PZ]],
       desk: [[RW / 2, 1.8, 1.9], [RW / 2, 1.0, 4.6]],
       cold: [[RW - 0.95, 1.55, -0.12], [plan.rackX / 100 + 0.8, 1.0, PZ]],
@@ -964,9 +965,23 @@ export async function mount(host, ui) {
 
   // ---------- collisions: push a circle out of every wall, door and rack it overlaps ----------
   const BODY = 0.25, EYE = 1.65, SIT = 1.15;
-  // the floor under (x, z): 0, or a sunken or raised floor from the building (the lounge pit and its step, the theater riser)
-  const groundAt = (x, z) => { let y = 0; if (built && built.floors) for (const f of built.floors) if (x > f.x0 && x < f.x1 && z > f.z0 && z < f.z1) y = f.y; return y; };
-  let ground = 0, sitting = null; // the eye follows the floor smoothly; sitting: the seat you are on
+  // the floor under (x, z) for feet at cur: the highest floor there no more than a step above them. The ground is at 0,
+  // or a sunken or raised floor from the building (the lounge pit and its step, the theater riser: later ones win), but
+  // not in a void (a house's stairwell). Stacked floors are there as well: a house's storeys, its stairs as slopes.
+  // With nothing in reach, you stay where you are
+  const STEP = 0.5;
+  const groundAt = (x, z, cur = level) => {
+    if (!built || !built.floors) return 0;
+    let base = 0, open = true, best = -Infinity;
+    const take = y => { if (y <= cur + STEP && y > best) best = y; };
+    for (const f of built.floors) {
+      if (!(x > f.x0 && x < f.x1 && z > f.z0 && z < f.z1)) continue;
+      if (f.void) open = false; else if (f.stack) take(f.y + (f.gx || 0) * (x - (f.ox || 0)) + (f.gz || 0) * (z - (f.oz || 0))); else base = f.y;
+    }
+    if (open) take(base);
+    return best > -Infinity ? best : cur;
+  };
+  let ground = 0, level = 0, sitting = null; // level: the floor you stand on; the eye follows it smoothly; sitting: the seat you are on
   function resolve(p, r, y0, y1, walking) {
     if (!built) return;
     const list = built.solids.concat(doorSolids());
@@ -1000,7 +1015,7 @@ export async function mount(host, ui) {
   // move by (dx, dz) in small steps so nothing thin can be skipped
   function moveBy(p, dx, dz, r, y0, y1, walking) {
     const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.06));
-    for (let i = 0; i < n; i++) { p.x += dx / n; p.z += dz / n; const g = walking ? groundAt(p.x, p.z) : 0; resolve(p, r, y0 + g, y1 + g, walking); }
+    for (let i = 0; i < n; i++) { p.x += dx / n; p.z += dz / n; const g = walking ? (level = groundAt(p.x, p.z, level)) : 0; resolve(p, r, y0 + g, y1 + g, walking); }
   }
   // sit on the seat the crosshair is on: the nearest within 2.6 m and about 25° of where you look, aiming at its back
   function pickSeat() {
@@ -1017,10 +1032,10 @@ export async function mount(host, ui) {
     }
     return best;
   }
-  function sit(s) { sitting = s; camera.position.set(s.x, s.y + SIT, s.z); ground = s.y; yaw = s.yaw; pitch = -0.08; applyLook(); render(); centreTip(); }
+  function sit(s) { sitting = s; camera.position.set(s.x, s.y + SIT, s.z); ground = level = s.y; yaw = s.yaw; pitch = -0.08; applyLook(); render(); centreTip(); }
   function standUp() { // a step forward off the seat, onto the floor
     const s = sitting; sitting = null;
-    const k = 0.6 * (typeof s.out === 'number' ? s.out : 1), p = Array.isArray(s.out) ? { x: s.x + s.out[0], z: s.z + s.out[1] } : { x: s.x - Math.sin(s.yaw) * k, z: s.z - Math.cos(s.yaw) * k }; ground = groundAt(p.x, p.z); resolve(p, BODY, ground + 0.1, ground + 1.8, true);
+    const k = 0.6 * (typeof s.out === 'number' ? s.out : 1), p = Array.isArray(s.out) ? { x: s.x + s.out[0], z: s.z + s.out[1] } : { x: s.x - Math.sin(s.yaw) * k, z: s.z - Math.cos(s.yaw) * k }; ground = level = groundAt(p.x, p.z, s.y); resolve(p, BODY, ground + 0.1, ground + 1.8, true);
     camera.position.set(p.x, ground + EYE, p.z); render(); centreTip();
   }
 
@@ -1053,7 +1068,7 @@ export async function mount(host, ui) {
       camera.getWorldDirection(fwd);
       if (c.y < 3 && (inRoom || outside)) { yaw = Math.atan2(-fwd.x, -fwd.z); pitch = 0; }
       else { c.set(cm(plan.glassDoorX) + 0.45, EYE, 2.2); yaw = 0; pitch = 0; }
-      sitting = null; ground = groundAt(c.x, c.z); c.y = ground + EYE;
+      sitting = null; ground = level = groundAt(c.x, c.z, 0); c.y = ground + EYE;
       const p = { x: c.x, z: c.z }; resolve(p, BODY, ground + 0.1, ground + 1.8, true); c.x = p.x; c.z = p.z;
       applyLook(); render(); tell(); centreTip();
     } else if (!on && mode === 'walk') {
@@ -1097,7 +1112,7 @@ export async function mount(host, ui) {
 
   function step(now) {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
-    if ((!keys.size && !stick.on) || !plan) { walkF = 0; if (mode === 'walk') { if (!sitting) ground = groundAt(camera.position.x, camera.position.z); camera.position.y = sitting ? sitting.y + SIT : ground + EYE; render(); } return; }
+    if ((!keys.size && !stick.on) || !plan) { walkF = 0; if (mode === 'walk') { if (!sitting) ground = level = groundAt(camera.position.x, camera.position.z, level); camera.position.y = sitting ? sitting.y + SIT : ground + EYE; render(); } return; }
     const RW = plan.p.W / 100, BZ = -plan.D / 100, c = camera.position;
     const tl = (keys.has('ArrowLeft') ? 1 : 0) - (keys.has('ArrowRight') ? 1 : 0), tu = (keys.has('ArrowUp') ? 1 : 0) - (keys.has('ArrowDown') ? 1 : 0);
     if (mode === 'walk') {
@@ -1119,7 +1134,7 @@ export async function mount(host, ui) {
           const p = { x: c.x, z: c.z }; moveBy(p, mv.x, mv.z, BODY, 0.1, 1.8, true); c.x = p.x; c.z = p.z;
           bob += dt * (fast ? 13 : 9);
         }
-        ground += (groundAt(c.x, c.z) - ground) * Math.min(1, dt * 12); // down a step or up the riser over a moment
+        ground += ((level = groundAt(c.x, c.z, level)) - ground) * Math.min(1, dt * 12); // down a step or up the riser over a moment
         c.y = ground + EYE + (walking ? Math.sin(bob) * 0.022 : 0);
       }
       centreTipSoon();
@@ -1138,7 +1153,7 @@ export async function mount(host, ui) {
       if (keys.has('KeyQ')) mv.y -= sp;
       const ny = Math.max(0.25, Math.min(34, c.y + mv.y));
       const p = { x: c.x, z: c.z }; moveBy(p, mv.x, mv.z, 0.2, ny - 0.1, ny + 0.1, false);
-      p.x = Math.max(-28, Math.min(RW + 18, p.x)); p.z = Math.max(BZ - 16, Math.min(BZ + 36, p.z));
+      p.x = Math.max(-60, Math.min(120, p.x)); p.z = Math.max(-70, Math.min(140, p.z)); // the plot and a little round it
       mv.set(p.x - c.x, ny - c.y, p.z - c.z);
       camera.position.add(mv); controls.target.add(mv);
       if (tl || tu) {
@@ -1512,12 +1527,12 @@ export async function mount(host, ui) {
     fix: id => { statusMap.delete(id); paintStatus(); },
     fault: (id, level) => { statusMap.set(id, { level, issue: pickIssue(level), since: Date.now() }); paintStatus(); }, // for tests
     walk: on => walkMode(on),
-    place: (x, z, y, tilt) => { if (mode !== 'walk') return; sitting = null; ground = groundAt(x, z); camera.position.set(x, ground + EYE, z); yaw = y || 0; pitch = tilt || 0; const p = { x, z }; resolve(p, BODY, ground + 0.1, ground + 1.8, true); camera.position.x = p.x; camera.position.z = p.z; applyLook(); render(); centreTip(); }, // for tests
+    place: (x, z, y, tilt, at = 0) => { if (mode !== 'walk') return; sitting = null; ground = level = groundAt(x, z, at); camera.position.set(x, ground + EYE, z); yaw = y || 0; pitch = tilt || 0; const p = { x, z }; resolve(p, BODY, ground + 0.1, ground + 1.8, true); camera.position.x = p.x; camera.position.z = p.z; applyLook(); render(); centreTip(); }, // for tests
     sit: () => { const s = pickSeat(); if (s) sit(s); return s && s.name; }, // for tests: sit on the seat in view
     seated: () => sitting && sitting.name,
     stand: () => { if (sitting) standUp(); }, // for tests
     walking: () => mode === 'walk',
-    move: (dx, dz) => { const c = camera.position, p = { x: c.x, z: c.z }; moveBy(p, dx, dz, BODY, 0.1, 1.8, true); c.x = p.x; c.z = p.z; render(); return [p.x, p.z]; }, // for tests: walk by (dx, dz) as W would
+    move: (dx, dz) => { const c = camera.position, p = { x: c.x, z: c.z }; moveBy(p, dx, dz, BODY, 0.1, 1.8, true); c.x = p.x; c.z = p.z; ground = level; c.y = level + EYE; render(); return [p.x, p.z, level]; }, // for tests: walk by (dx, dz) as W would, and the floor you end on
     door: (id, open) => { if (doorState[id] && !!doorState[id].want !== !!open) toggleDoor(id); },
     doorOpen: id => doorState[id] && doorState[id].o,
     setCut: on => { cut = on; render(); },

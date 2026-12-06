@@ -489,7 +489,7 @@ const NAV_GROUPS = [
   { id: 'start', label: 'Overview', views: [['overview', 'Overview'], ['projects', 'Projects']] },
   { id: 'hw', label: 'Hardware', views: [['rack', 'Racks'], ['bom', 'Datacenter BoM'], ['bldgbom', 'Building BoM']] },
   { id: 'netw', label: 'Network', views: [['net', 'Logical'], ['phys', 'Physical'], ['ipam', 'IPs and ports'], ['sites', 'Remote sites']] },
-  { id: 'fac', label: 'Power and room', views: [['power', 'Power'], ['room', 'Room'], ['bldg', 'Building'], ['room3d', '3D view']] },
+  { id: 'fac', label: 'Power and room', views: [['power', 'Power'], ['room', 'Room'], ['bldg', 'Building'], ['house', 'House'], ['room3d', '3D view']] },
   { id: 'sw', label: 'Software', views: [['specs', 'Services'], ['k8s', 'Kubernetes'], ['tls', 'Encryption'], ['siem', 'SIEM']] },
   { id: 'labs', label: 'Labs', views: [['retro', 'Retro lab'], ['side', 'Side quests']] },
   { id: 'pitch', label: 'Pitch', views: [['pitch', 'Slides']] },
