@@ -16,6 +16,12 @@ const BLDG_PLOT = [[34.3, 19.6], [75.9, 12.7], [80.7, 29.4], [95.4, 25.7], [91.8
 const BLDG_SITE = {
   fields: [[-26.2, 33.2, 2.8, 50.5, 'Datacenter and building'], [-26.2, 51.5, 2.8, 68.8, 'Houses']],
   houses: [[-3.2, -26.5, 20, 10, 'North house'], [39.8, -13.8, 10, 20, 'East house'], [40.6, 38.0, 10, 20, 'South-east house']],
+  // the way in for cars: a sliding gate, 6 m, across the mouth of the notch in the north side (plot corners 1 to 4), at
+  // t along it, off the road; the notch inside it is the plot's, the drive in
+  gate: { from: 1, to: 4, t: 0.5, w: 6 },
+  // parking, [x0, z0, x1, z1, bays, name, nose]: by the gate on the left as you drive in, beside the east house, and a
+  // pad beside each of the other two. nose: the side the bays' cars face (n, s, e, w), away from where the drive comes in
+  parking: [[27, -33.6, 42, -25.6, 5, 'Parking by the gate, beside the east house', 'n'], [7.8, -23, 14.5, -16.8, 2, 'North house parking', 'w'], [33.5, 20.5, 40.6, 26.5, 2, 'South-east house parking', 'e']],
 };
 const BLDG_ROADS = [[10, 11, 12, 13, 0, 1], [4, 5, 6, 7, 8, 9]]; // runs of plot corners with a road outside them
 
@@ -37,6 +43,31 @@ function bldgPaths(L) {
     return out; });
 }
 
+// The land inside the boundary: the plot, with the notch between the gate's corners taken in (the drive comes in there)
+function bldgLand(L) { const g = L.site.gate; return L.plot.filter((_, i) => !(i > g.from && i < g.to)); }
+// The gate on the plot's boundary: its middle, the boundary's direction there, and the way in (into the plot)
+function bldgGate(L) {
+  const g = L.site.gate, a = L.plot[g.from], b = L.plot[g.to], l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l;
+  const x = a[0] + (b[0] - a[0]) * g.t, z = a[1] + (b[1] - a[1]) * g.t, c = L.plot.reduce((s, p) => [s[0] + p[0], s[1] + p[1]], [0, 0]).map(v => v / L.plot.length);
+  let nx = -uz, nz = ux; if (nx * (c[0] - x) + nz * (c[1] - z) < 0) { nx = -nx; nz = -nz; }
+  return { x, z, ux, uz, nx, nz, w: g.w };
+}
+// The drives, 3.5 m of asphalt for cars: from the gate past the parking by it, down in front of the east and the
+// south-east houses to the pad beside the south-east one, and across to the pad beside the north house. Curves through
+// a few points, as the paths
+function bldgDrives(L) {
+  const G = bldgGate(L);
+  const routes = [
+    [[G.x, G.z], [G.x + G.nx * 3, G.z + G.nz * 3], [20.4, -43.5], [22.4, -37], [24.4, -29.6], [26.6, -27.2], [29.6, -22], [29.6, -5], [29.6, 15], [31.2, 21.8], [34.8, 23.5]],
+    [[27.9, -18], [26, -15], [17, -15], [14.6, -17.2], [13.6, -19.9]],
+  ];
+  const cr = (p0, p1, p2, p3, t) => 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t);
+  return routes.map(pts => { const out = [];
+    for (let i = 0; i < pts.length - 1; i++) { const a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[i + 1], d = pts[Math.min(pts.length - 1, i + 2)], n = Math.max(4, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / 0.8));
+      for (let k = i ? 1 : 0; k <= n; k++) out.push([+cr(a[0], b[0], c[0], d[0], k / n).toFixed(2), +cr(a[1], b[1], c[1], d[1], k / n).toFixed(2)]); }
+    return out; });
+}
+
 // The olive trees, as in the aerial photo: a grove in rows about 6 m apart across the south and east of the plot, and a
 // few loose trees in the meadow. [x, z, size]; none where something is built, nor within 3 m of the boundary.
 function bldgTrees(L) {
@@ -44,7 +75,9 @@ function bldgTrees(L) {
   const inside = (x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = P[i], [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
   const clear = (x, z) => [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]].every(([a, b]) => inside(x + a, z + b));
   const built = [[L.xW - 4, L.BZ - 5, L.xE + 12, L.zS + 5], ...L.site.fields.map(f => [f[0] - 3, f[1] - 3, f[2] + 3, f[3] + 3]), ...L.site.houses.map(([x, z, w, d]) => [x - w / 2 - 4, z - d / 2 - 4, x + w / 2 + 4, z + d / 2 + 4])];
-  const onPath = (x, z) => L.paths.some(p => p.some(([a, b]) => Math.abs(a - x) < 2.2 && Math.abs(b - z) < 2.2));
+  const onPath = (x, z) => L.paths.some(p => p.some(([a, b]) => Math.abs(a - x) < 2.2 && Math.abs(b - z) < 2.2)) || L.drives.some(p => p.some(([a, b]) => Math.hypot(a - x, b - z) < 3.6));
+  L.site.parking.forEach(([x0, z0, x1, z1]) => built.push([x0 - 2.5, z0 - 2.5, x1 + 2.5, z1 + 2.5]));
+  { const G = bldgGate(L); built.push([G.x - 5, G.z - 5, G.x + 5, G.z + 5]); }
   const free = (x, z) => clear(x, z) && !onPath(x, z) && !built.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1);
   const rnd = i => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }; // the same grove every time
   // the grove's edge in the photo runs from the west road up to the north-east: rows lie along it
@@ -63,10 +96,11 @@ function bldgTrees(L) {
   // the garden planting, [x, z, height] by kind: lemon and fig trees by the houses, fan palms at the doors and where the
   // paths meet, flowering shrubs along the paths, prickly pears in clumps by the west boundary and the solar fields
   const g = { lemon: [], fig: [], palm: [], shrub: [], cactus: [] }, taken = [];
-  const hard = [[L.xW - 1.5, L.BZ - 1.5, L.xE + 7, L.zS + 1.5], ...L.site.fields.map(f => [f[0] - 1.5, f[1] - 1.5, f[2] + 1.5, f[3] + 1.5]), ...L.site.houses.map(([x, z, w, d]) => [x - w / 2 - 1.5, z - d / 2 - 1.5, x + w / 2 + 1.5, z + d / 2 + 1.5])];
+  const hard = [[L.xW - 1.5, L.BZ - 1.5, L.xE + 7, L.zS + 1.5], ...L.site.fields.map(f => [f[0] - 1.5, f[1] - 1.5, f[2] + 1.5, f[3] + 1.5]), ...L.site.houses.map(([x, z, w, d]) => [x - w / 2 - 1.5, z - d / 2 - 1.5, x + w / 2 + 1.5, z + d / 2 + 1.5]),
+    ...L.site.parking.map(([x0, z0, x1, z1]) => [x0 - 1.2, z0 - 1.2, x1 + 1.2, z1 + 1.2])];
   const near = (x, z, r, list) => list.some(([a, b]) => Math.hypot(a - x, b - z) < r);
   const put = (kind, x, z, h, r) => { if (!clear(x, z) || hard.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1)) return;
-    if (L.paths.some(p => near(x, z, 1.3, p)) || near(x, z, r, out) || near(x, z, r, cyp) || near(x, z, r, taken)) return;
+    if (L.paths.some(p => near(x, z, 1.3, p)) || L.drives.some(p => near(x, z, 2.6, p)) || near(x, z, r, out) || near(x, z, r, cyp) || near(x, z, r, taken)) return;
     g[kind].push([+x.toFixed(1), +z.toFixed(1), +h.toFixed(2)]); taken.push([x, z]); };
   L.site.houses.forEach(([x, z, w, d], i) => { const a = w / 2 + 3.2, b = d / 2 + 3.2;
     put('lemon', x - a, z + b, 2.6 + rnd(i + 40) * 0.6, 3); put('lemon', x + a, z + b, 2.4 + rnd(i + 41) * 0.6, 3);
@@ -165,10 +199,13 @@ function bldgLayout(Wcm, Dcm) {
     [0.0, 4.5, 0.7, 0],                  // office: on the far wall between the door and the desk
     [-5.24 - 0.6, BZ + 10.12 + 0.6, 0.7, 0], // music room: the corner by the AV room's wall
   ];
-  const L = { RW, BZ, zS, xW, xE, rooms, doors, port, win, lounge, pit, floors, shelves, U, fit, screens, plants, plot: BLDG_PLOT, roads: BLDG_ROADS, site: BLDG_SITE };
+  // the stair down to the basement: in the storage room, along its west wall between the racks, top at the north end
+  const cellar = { x0: xW + 0.6, x1: xW + 1.8, z0: BZ + 14.7, z1: BZ + 19.3 };
+  const L = { RW, BZ, zS, xW, xE, rooms, doors, port, win, lounge, pit, floors, shelves, U, fit, screens, plants, cellar, plot: BLDG_PLOT, roads: BLDG_ROADS, site: BLDG_SITE };
   L.room = id => rooms.find(q => q.id === id);
   L.roof = bldgRoof(L);
   L.paths = bldgPaths(L);
+  L.drives = bldgDrives(L);
   L.trees = bldgTrees(L);
   // floor area inside the outer walls, less the open-air yard
   L.area = (xE + BLDG_EXT - (xW - BLDG_EXT)) * (zS + BLDG_EXT - (BZ - BLDG_EXT)) - (-0.12 - -3.0) * (0 - (BZ - BLDG_EXT));
@@ -422,7 +459,7 @@ function initBldg() {
     wc: 'One wall-hung WC and a basin',
     pass: 'A 1 m passage behind a door from the hallway, between the WC and the kitchen, open to the storage room',
     kitchen: '3 m of units along the west wall with the appliances',
-    storage: 'Steel shelving on three walls; reached by its own passage, with a door at the hallway',
+    storage: 'Steel shelving on three walls, and the stair down to the makerspace and on to the bunker; reached by its own passage, with a door at the hallway',
     hallway: 'Joins the theater, AV room, music room, WC, kitchen and the storage passage; three oak slat screens with gaps between them divide it from the hall south of the office; a door to the courtyard',
     yard: 'Open to the sky behind a timber screen. The comfort wall splits’ outdoor units stand here; the server room’s hang on its north wall',
     dc: 'The glass server room, unchanged: see the Room page',
@@ -445,6 +482,12 @@ function initBldg() {
     <div class="scroll"><table class="stack"><thead><tr><th>Room</th><th class="num">Size</th><th class="num">Area</th><th>What is in it</th></tr></thead><tbody>
       ${L.rooms.map(r => `<tr><td><b>${esc(r.name)}</b></td><td class="num">${(r.x1 - r.x0).toFixed(2)} × ${(r.z1 - r.z0).toFixed(2)} m</td><td class="num">${area(r).toFixed(1)} m²</td><td>${esc(what[r.id] || '')}</td></tr>`).join('')}
     </tbody></table></div>
+    <h2>Below ground</h2>
+    <ul class="note">
+      <li><b>The makerspace</b>, the basement under the whole building, ${Math.round((L.xE - L.xW + 2 * BLDG_EXT) * (L.zS - L.BZ + 2 * BLDG_EXT))} m², 2.5 m high, down the stair in the storage room. A wood shop on the west: table saw, bandsaw, drill press, metal lathe, dust extraction, a timber rack and a workbench. Digital fabrication in the middle: a 3 × 2 m CNC router, a 100 W laser cutter, a print farm of 24 FDM printers and two resin printers. On the east: an electronics bench, a welding bay and the compressor. Tool walls, rolling tool chests, a sewing and vinyl table and material shelves.</li>
+      <li>The tunnels from the three houses come in on its north and south sides; the way between them is kept clear.</li>
+      <li><b>The bunker</b>, a floor further down under the west half, reached by a second flight beside the first: 40 cm of reinforced concrete, 2.6 m high. An airlock at the foot of the stair with the NBC air filtration, two 1,000 L water tanks and a 15 kWh battery; then a steel blast door into the room, with six bunks, a table for six, a kitchenette, three months of supplies and a radio desk.</li>
+    </ul>
     <h2>Roof</h2>
     <p class="note">Every panel on the roof: east–west tents at 10°, 30 cm walkways between them, 1 m clear of the edge and of the open courtyard. Low tents keep the wind load down and need no holes in the roof; the panels sit on ballast. The 30 next to the power room are the hybrid inverter’s (P9 on the datacenter’s list); the rest are 620 W panels, the same as the field, on a 25 kW inverter in the power room (BR1–BR3 on the Building BoM). The Power page counts them with the field.</p>
     <div class="diagram">${bldgPlanSVG(L, rf)}</div>

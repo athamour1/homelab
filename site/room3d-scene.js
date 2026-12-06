@@ -157,7 +157,7 @@ export async function mount(host, ui) {
 
   let scene = null, plan = null, cut = false, air = false, built = null, frame = 0;
   const sound = makeRoomSound();
-  const render = () => { if (frame) return; frame = requestAnimationFrame(() => { frame = 0; if (scene) { applyCut(); renderer.render(scene, camera); soundMix(); } }); };
+  const render = () => { if (frame) return; frame = requestAnimationFrame(() => { frame = 0; if (scene) { applyCut(); if (built && built.follow) built.follow(camera.position, built.lightsOn !== false); renderer.render(scene, camera); soundMix(); } }); };
   controls.addEventListener('change', render);
 
 
@@ -216,6 +216,8 @@ export async function mount(host, ui) {
     const zOf = y => (y - plan.D) / 100; // plan depth (cm from the back wall) to z
     const sc = new THREE.Scene();
     sc.background = new THREE.Color(0x15130f);
+    // the sky all round: a 360° panorama of sky alone (Poly Haven, CC0); the dark colour until it has loaded
+    new THREE.TextureLoader().load('models/sky.jpg', t => { t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; sc.background = t; sc.backgroundIntensity = 0.85; }, undefined, () => {});
     sc.environment = envTex; sc.environmentIntensity = 0.32;
     const keep = { ceilings: [], slab: [], air: [], fronts: [], FC, CEIL, doors: {}, solids: [], RW, BZ, PZ, room: [], frontMats: [], extraSolids: [], info: [] };
     const tex = (canvas, srgb = true) => { const t = new THREE.CanvasTexture(canvas); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t; };
@@ -959,7 +961,7 @@ export async function mount(host, ui) {
     if (g) { const x = g.x0 + 0.9 * doorEase(doorState.glass.o); out.push({ ax: x, az: 0.045, bx: x + 0.9, bz: 0.045, t: 0.03, y0: 0, y1: g.top }); }
     [[h, 'hot'], [od, 'office']].forEach(([d, id]) => { if (!d) return; const a = doorEase(doorState[id].o) * Math.PI / 2, [hx, hz] = d.hinge; out.push({ ax: hx, az: hz, bx: hx + d.len * Math.cos(a), bz: hz - d.len * Math.sin(a), t: 0.03, y0: 0, y1: d.top }); });
     // the building's doors: closed along a0, they swing by s × 90°
-    Object.entries(built.doors).forEach(([id, d]) => { if (d.a0 === undefined || !doorState[id]) return; const th = d.a0 + d.s * doorEase(doorState[id].o) * Math.PI / 2, [hx, hz] = d.hinge; out.push({ ax: hx, az: hz, bx: hx + d.len * Math.cos(th), bz: hz + d.len * Math.sin(th), t: 0.03, y0: 0, y1: d.top }); });
+    Object.entries(built.doors).forEach(([id, d]) => { if (d.a0 === undefined || !doorState[id]) return; const th = d.a0 + d.s * doorEase(doorState[id].o) * Math.PI / 2, [hx, hz] = d.hinge; out.push({ ax: hx, az: hz, bx: hx + d.len * Math.cos(th), bz: hz + d.len * Math.sin(th), t: 0.03, y0: d.y0 || 0, y1: (d.y0 || 0) + d.top }); }); // a house's doors upstairs and down start at their floor
     return out;
   }
 
@@ -1180,7 +1182,7 @@ export async function mount(host, ui) {
     fast = ev.shiftKey;
     if (ev.ctrlKey || ev.metaKey || ev.altKey || typing(ev.target) || !active() || !host.isConnected || !host.offsetParent) return;
     sound.gesture();
-    if (ev.code === 'KeyL' && !ev.repeat) { ev.preventDefault(); setLights(!lightsOn); return; }
+    if (ev.code === 'KeyL' && !ev.repeat) { ev.preventDefault(); lightsHere(); return; }
     if (ev.code === 'KeyM' && !ev.repeat) { ev.preventDefault(); sound.toggle(); if (ui.onSound) ui.onSound(sound.on()); return; }
     if (mode === 'walk' && (ev.code === 'KeyE' || ev.code === 'KeyF')) { ev.preventDefault(); if (!ev.repeat) use(); return; }
     if (!MOVE.has(ev.code)) return;
@@ -1332,11 +1334,20 @@ export async function mount(host, ui) {
 
   function paintLights() {
     if (!built) return;
+    built.lightsOn = lightsOn; // the houses' lamps follow it (room3d-building.js: keep.follow)
     built.room.forEach(l => { l.intensity = lightsOn ? l.userData.on : 0; });
     built.panelM.emissiveIntensity = lightsOn ? 2.2 : 0.015;
     ambient();
     built.frontMats.forEach(m => { m.emissiveIntensity = lightsOn ? 0.05 : 0.11; });
     paintRoomStatus(); paintLeds();
+  }
+  // L: walking in a room, that room's lights and LED strip, on or off together (the office's, a building room's or a
+  // house room's); anywhere else, every light
+  function lightsHere() {
+    const id = mode === 'walk' && built && built.roomHere ? built.roomHere(camera.position) : null;
+    if (id === 'office') { const on = !office.lights; setOffice({ lights: on, strip: on }); return; }
+    if (id && built.rooms && built.rooms[id]) { const on = !roomState(id).lights; setRoom(id, { lights: on, strip: on }); return; }
+    setLights(!lightsOn);
   }
   function setLights(on) { lightsOn = on; paintLights(); render(); if (ui.onLights) ui.onLights(on); tellStatus(); }
   // the soft fill and reflections come from both rooms: the server room's lights and the office's ceiling lights

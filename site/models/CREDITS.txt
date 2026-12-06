@@ -248,3 +248,8 @@ tree-lemon.json, tree-fig.json, plant-palm.json, plant-shrub.json, plant-cactus.
   Changes: simplified with gltfpack (lemon to 35 %, fig to 60 %), textures scaled down to 512 px, leaves drawn as cut-outs,
   other maps dropped; resized and repeated across the plot.
 
+
+sky.jpg
+  "Kloofendal 48d Partly Cloudy (Pure Sky)" (https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky)
+  by Greg Zaal (original) and Jarod Guest (sky edits), Poly Haven, CC0 (https://polyhaven.com/license).
+  Changes: the tonemapped JPG scaled down from 8192 x 4096 to 4096 x 2048.
