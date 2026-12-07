@@ -101,7 +101,16 @@ What runs where, from the Ceph hosts up to the apps. Versions are current as of 
 | Notifications | ntfy | Alertmanager and apps push to your phone |
 | GPUs | NVIDIA GPU Operator, with its driver and toolkit turned off | Talos ships the driver. The operator adds the device plugin, the MIG manager and the DCGM exporter for GPU metrics. Whole GPUs for big models; MIG cuts a B300 into up to seven isolated parts for small ones |
 | GPU networking | NVIDIA Network Operator, RDMA shared device plugin | Gives vLLM and NCCL pods the eight 800G rails between the two B300 servers |
+| LLM serving | KServe with llm-d | One LLMInferenceService per model in Git, so Argo CD deploys models like any app; canary rollouts swap the big model without downtime. llm-d’s inference gateway (Gateway API Inference Extension) routes each request to the vLLM pod that already holds its prefix in cache, and can split prefill and decode. The APIs are still alpha or beta: pin versions and upgrade on the test namespace first |
+| GPU queues | Kueue | Fair-share queues and quotas per namespace, so a fine-tuning job never starves the chat models |
 | Housekeeping | metrics-server, Reloader, descheduler | Restart pods on config changes, rebalance after node maintenance |
+| Sandboxed pods | gVisor and Kata Containers RuntimeClasses | Talos system extensions. Untrusted code (ComfyUI nodes, Open WebUI tools, agent sandboxes, CI jobs from forks) runs on its own kernel, not the host’s. Kyverno forces the RuntimeClass in those namespaces |
+| Runtime enforcement | Tetragon | eBPF from the Cilium team: kills a process that reads secrets it should not or opens an unexpected connection, and sends the events to the SIEM. NeuVector stays for segmentation and CVEs |
+| Continuous scanning | Trivy Operator | Scans what is running, not only what was pushed: CVEs, RBAC, misconfigurations, exposed secrets, CIS checks. Reports as Kubernetes resources and Prometheus metrics |
+| Policy reports | Kyverno Policy Reporter | A UI and alerts for what Kyverno blocked or warned about |
+| Audit log | Kubernetes API audit policy on Talos | Who changed what, shipped by Alloy to Loki and the SIEM |
+| Access | Pomerium (or Teleport Community) | Identity-aware access through Authentik to kubectl, SSH, databases and admin UIs, with session logs; nothing admin is exposed without it |
+| Traces and profiles | Tempo, Pyroscope and Beyla | Completes the Grafana stack: traces, continuous profiling and eBPF auto-instrumentation without code changes |
 
 ## Directory and sign-in
 
@@ -226,14 +235,35 @@ One account per person, everywhere: Samba Active Directory is the directory, the
 
 | Service | What for | Runs on | Data | When |
 | --- | --- | --- | --- | --- |
-| **vLLM** | Fast serving with batching, many users at once | Server 1: the big model on all eight GPUs. Server 2: mid-size models | Local NVMe | Start |
+| **vLLM** | Fast serving with batching, many users at once | Server 1: the big model on all eight GPUs. Server 2: mid-size models. Each one a KServe LLMInferenceService behind the llm-d gateway | Local NVMe | Start |
 | **Ollama** | Try a new open model with one command | GPU server 2, one GPU or a MIG slice | Local NVMe | Start |
 | **Open WebUI** | Chat interface for the family, with SSO | Kubernetes | PostgreSQL | Start |
 | **LiteLLM** | One OpenAI-compatible endpoint: model names like big and small, a key and limits per person | Kubernetes | PostgreSQL | Start |
 | **Coding agents** | Kilo Code or a similar agent in your editor, pointed at LiteLLM | Your computers; friends over NetBird | None | Next |
 | **Text Embeddings Inference** | Embeddings and reranking for chatting with documents | GPU server 2, one MIG slice | None | Later |
 | **Qdrant** | Vector database for chatting with your documents | Kubernetes | RBD | Later |
-| **ComfyUI** | Image and video generation; agents can call its API | GPU server 2, one or two whole GPUs | NFS | Next |
+| **ComfyUI** | Image and video generation; agents can call its API. Custom nodes are pinned and scanned in CI and baked into the image; the Manager cannot install at runtime, safetensors models only | GPU server 2, one or two whole GPUs, gVisor, no internet egress | NFS | Next |
+| **Langfuse** | Traces every prompt and tool call, cost per person, scores and evaluations | Kubernetes; LiteLLM sends it every call | PostgreSQL, ClickHouse, RGW | Next |
+| **Guardrails: Llama Guard or NeMo Guardrails** | Checks prompts and answers for the family and friends: unsafe content, prompt injection, leaked secrets | GPU server 2, one MIG slice, called by LiteLLM | None | Next |
+| **garak and promptfoo** | Nightly red-team of your own models, guardrails and LiteLLM setup; results to DefectDojo | Kubernetes CronJob | RGW | Later |
+| **LMCache** | Keeps the KV cache of long agent sessions in the GPU servers’ 3 TB of system RAM, so context is not computed again | Inside the vLLM pods | Server RAM | Next |
+| **JupyterHub and MLflow** | Notebooks with a MIG slice through Authentik; experiment and model tracking | Kubernetes, GPU server 2 for GPU profiles | RBD, PostgreSQL, RGW | Later |
+| **KubeRay with Unsloth or Axolotl** | LoRA fine-tunes of your own models: your docs, Greek, your code style | GPU servers through Kueue, when the chat models allow | RGW | Later |
+| **KTransformers or llama.cpp on CPU** | A second giant MoE model mostly in system RAM when the GPUs are busy. Slow, but it runs | GPU server 2, CPU and RAM | Local NVMe | Later |
+| **Perplexica** | A private Perplexity: SearXNG plus the big model, answers with sources | Kubernetes | RBD | Next |
+| **OpenHands or agent-sandbox** | Autonomous coding agents in gVisor pods that open pull requests in Gitea | Kubernetes, gVisor, egress only to Gitea, Harbor and the package proxies | RBD | Later |
+| **ToolHive** | Approved MCP servers only: a registry, one pod per server, a gateway behind Authentik with per-tool rules and audit logs. Claude Code is locked to it with managed settings | Kubernetes operator | None | Next |
+| **LLM Matrix bot** | Ask the local models from any family room in Element | Kubernetes, through LiteLLM | PostgreSQL | Later |
+
+### Security and supply chain
+
+| Service | What for | Runs on | Data | When |
+| --- | --- | --- | --- | --- |
+| **Package proxies: Nexus OSS (or Verdaccio and devpi)** | Every npm, PyPI, Go, Maven and apt fetch goes through you, cached, scanned and blockable. CI and dev pods get no other way out | Kubernetes | RGW | Next |
+| **DefectDojo** | One list of findings from Trivy, SonarQube, Dependency-Track, the skill scanners and the red-team jobs | Kubernetes | PostgreSQL | Later |
+| **Skill and plugin gate** | Approved Claude Code plugins and agent skills live in a Gitea marketplace repo. A merge request runs SkillSpector and GuardDog, then a person approves. Claude Code only trusts that marketplace through managed settings; Hermes and OpenCode read skills from the same repo | Gitea Actions | Gitea | Next |
+| **Extension images** | Plugins for ComfyUI, Open WebUI, Grafana and the other web apps are pinned in Git, scanned in CI and baked into images in Harbor. In-app installs off, read-only filesystems, no internet egress | Gitea Actions, Harbor | Harbor | Next |
+| **Chaos Mesh** | Kills pods, cuts networks and fills disks on purpose to prove failover works | Test cluster only | None | Later |
 
 ### Games
 
@@ -242,6 +272,16 @@ One account per person, everywhere: Samba Active Directory is the directory, the
 | **LANCache (monolithic)** | Caches Steam, Epic, Battle.net, EA, Riot and Windows Update downloads: a game downloads once from the internet, then at LAN speed for every other computer | Kubernetes, a LoadBalancer address on VLAN 10 | 20 TB dataset on the bulk pool over NFS | Next |
 | **Cache DNS** | OPNsense Unbound points the game CDNs at the cache, using the uklans cache-domains list | OPNsense | None | Next |
 | **SteamPrefill** | Downloads your Steam library into the cache at night, so new updates are already there | Kubernetes CronJob | None | Later |
+| **Agones** | Game servers as Kubernetes resources: Minecraft, Valheim and others for friends over NetBird | Kubernetes | RBD | Later |
+
+### Offline and archives
+
+| Service | What for | Runs on | Data | When |
+| --- | --- | --- | --- | --- |
+| **Kiwix** | Offline Wikipedia, Stack Overflow, manuals and more; works from the bunker with the internet down, and Open WebUI can search it | Kubernetes | ZIM files on NFS | Later |
+| **OpenStreetMap tile server** | Offline maps of Greece for phones and the house dashboards | Kubernetes | PostgreSQL, tiles on RBD | Later |
+| **ArchiveBox** | Saves a copy of every page you bookmark, in case it disappears | Kubernetes | NFS | Later |
+| **Tube Archivist** | Keeps the YouTube channels you care about, searchable | Kubernetes | NFS, Elasticsearch | Later |
 
 ### Development
 
@@ -254,6 +294,12 @@ One account per person, everywhere: Samba Active Directory is the directory, the
 | **SonarQube Community Build** | Code quality and security findings | Kubernetes | PostgreSQL | Next |
 | **Dependency-Track** | SBOM inventory and CVE tracking | Kubernetes | PostgreSQL | Later |
 | **Coder** | Remote dev workspaces on the big-RAM nodes | Kubernetes | RBD | Later |
+| **vcluster** | A throwaway virtual cluster per developer or pull request: cluster-admin inside, nothing outside | Test cluster, 2 to 8 GB each | RBD | Next |
+| **Argo CD PR previews and Argo Rollouts** | Every pull request gets its own preview; production deploys as a canary and rolls back on bad metrics | Kubernetes | None | Next |
+| **Backstage** | Developer portal: catalog of every service, templates for new ones, links to Gitea, Argo CD and Grafana | Kubernetes | PostgreSQL | Later |
+| **GlitchTip (or Sentry)** | Error tracking for your own apps. Sentry wants about 32 GB | Kubernetes | PostgreSQL | Later |
+| **Build caches in RAM** | bazel-remote, sccache and Attic for Nix on tmpfs, so CI rebuilds in seconds | Kubernetes, next to the runners | RAM, RGW behind it | Later |
+| **Data playground** | Redpanda or Kafka (Strimzi), NATS, Temporal, ClickHouse and Memgraph for knowledge graphs | Kubernetes | RBD | Later |
 
 ### Operations and family
 
@@ -331,7 +377,7 @@ LiteLLM sends each request to the right model by name, so agent tools only choos
 2. **Install and join.** Boot the ISO from the BMC's virtual media. Apply the worker config with a patch: install disk on the M.2 boot drive, your schematic as the installer image, kernel modules nvidia, nvidia_uvm, nvidia_drm, nvidia_modeset and ib_umad, label gpu=b300 and taint nvidia.com/gpu:NoSchedule. Talos installs, reboots and joins the cluster with the join token in the config.
 3. **Check.** talosctl get extensions lists the three NVIDIA extensions. A test pod running nvidia-smi sees eight B300s, and Fabric Manager reports the NVLink fabric as ready.
 4. **Cluster add-ons.** Install the GPU Operator with its driver and toolkit off, the Network Operator for the 800G rails, and a Kyverno policy that lets only approved namespaces tolerate the GPU taint. DaemonSets such as Cilium must tolerate it too; most already tolerate everything.
-5. **Deploy an app.** In the Helm values of vLLM, ComfyUI or any GPU app, set three things: the GPU limit, a toleration for the taint and a node selector. The toleration only lets the pod in; the selector and the GPU limit pull it there.
+5. **Deploy an app.** Language models are KServe LLMInferenceService resources in Git: the model, the vLLM arguments and a pod template with the lines below; KServe and llm-d create the vLLM pods, the routing and the rollout. For ComfyUI and any other GPU app, put the same lines in its Helm values. Three things: the GPU limit, a toleration for the taint and a node selector. The toleration only lets the pod in; the selector and the GPU limit pull it there.
 
 ```
 resources:
@@ -345,7 +391,7 @@ nodeSelector:
   gpu: b300                # gpu: media for Jellyfin and Tdarr
 ```
 
-6. **One endpoint.** LiteLLM gives every person their own key and limits. Open WebUI is the chat page, with Authentik sign-in. Coding agents use the LiteLLM address as their OpenAI-compatible endpoint. Friends reach it through NetBird.
+6. **One endpoint.** LiteLLM sits in front of the llm-d inference gateway and gives every person their own key and limits. Open WebUI is the chat page, with Authentik sign-in. Coding agents use the LiteLLM address as their OpenAI-compatible endpoint. Friends reach it through NetBird.
 7. **Measure.** Before you rely on it, run the same benchmark (vllm bench serve, for example) against your cloud provider and your servers. Compare tokens per second per user and time to first token.
 
 ### How many people it serves

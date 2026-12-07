@@ -46,7 +46,7 @@ Line colours: AC, DC / battery, Solar, Generator, Control signal (dashed), Rack 
 
 ## Solar field, roof array and big battery
 
-A 500 m² field on the same land, 50–200 m from the house: 74.4 kWp of panels in east–west rows, two 30 kW inverters on the field, and a 215 kWh battery by the house. The rest of the building’s roof adds 36 kWp of the same panels on a 25 kW inverter in the power room (the [Building](building.md) page). Both connect to the main board, so they serve every load, the GPU servers included. Nothing is exported: a meter at the supply holds the flow to the grid at zero. In a power cut the battery runs the whole site.
+The plot has 1,000 m² of solar in two fenced 500 m² fields side by side in its south-west corner (the [3D view](#room3d) shows them). This section is the first field, for the datacenter and the building, about 50 m south of it: 74.4 kWp of panels in east–west rows, two 30 kW inverters on the field, and a 215 kWh battery by the building. The second field is the houses’ (below). The rest of the building’s roof adds 36 kWp of the same panels on a 25 kW inverter in the power room (the [Building](building.md) page). Both connect to the main board, so they serve every load, the GPU servers included. Nothing is exported: a meter at the supply holds the flow to the grid at zero. In a power cut the battery runs the whole site.
 
 ![Solar field, roof array and big battery: the field inverters, the roof inverter and the battery on the main board, with zero export at the supply](../img/power-2.png)
 
@@ -80,6 +80,16 @@ The site uses about 255,000 kWh a year. The field and battery save about €21,7
 - *Check* · **Cable length.** The trench and cable are priced at 120 m. Set the quantity of line F6 to the real distance; the cable stays the same size up to about 150 m.
 - *Check* · **Let the roof help the main board.** The hybrid inverter only feeds its own output, so on sunny days about 6,000 kWh a year of roof power goes unused. Its “zero export to CT” mode would let it feed the cooling and the rest of the main board too, still without exporting.
 - *Correct* · **Panels are cheap now.** A 620 W bifacial panel costs about €0.11–0.14 per watt, so the panels are under a seventh of the field’s cost. The battery is the biggest line.
+
+### The second field: 500 m² for the houses
+
+The other 500 m² field is for the three houses on the plot. It is the same build as the first: 120 × 620 W panels, 74.4 kWp, in east–west rows on two 30 kW inverters, about 100,000 kWh a year. It is not on the datacenter’s main board and is in none of the numbers above: it feeds the houses’ own board, behind their own supply and zero-export meter.
+
+## Houses’ field check
+
+- *Check* · **Far more than three houses use.** Three houses use perhaps 15,000–25,000 kWh a year between them, with heat pumps and car charging. This field makes about four times that. Without export, most of it is throttled away unless something else uses it.
+- *Check* · **Where the surplus could go.** Wire it to the datacenter’s main board too, where it would cover most of what the first field and battery leave to the grid; or build it smaller; or apply for net billing for the houses’ connection. All three change the HEDNO application, so decide before applying.
+- *Check* · **Not on the parts list yet.** The datacenter list prices one field (F1–F6). The houses’ field would cost about the same again without the battery: panels, mounting, two inverters, the field board and its cable.
 
 ## UPS layout options
 

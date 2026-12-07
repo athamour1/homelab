@@ -4,7 +4,7 @@
 
 | Total | Amount |
 | --- | --- |
-| One-time | € 752,204 |
+| One-time | € 739,459 |
 
 ## Shell, permits and site
 
@@ -19,20 +19,22 @@ Subtotal € 567,400
 
 ## Fit-out: comfort cooling, sound isolation, glass, lighting
 
-Subtotal € 91,800
+Subtotal € 58,750
 
 | Ref | Item | Spec | Qty | Unit € | Line € | Status | Buy | Room |
 | --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
-| BF1 | **Glass wall on the hall’s south side** | 35 m², floor to ceiling: aluminium frames and low-e double glazing. Faces south: blinds or an awning for summer | 35 | 600 | 21,000 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CE%B1%CE%BB%CE%BF%CF%85%CE%BC%CE%AF%CE%BD%CE%B9%CE%B1%20%CF%83%CF%85%CF%81%CF%8C%CE%BC%CE%B5%CE%BD%CE%B1) | Hall |
-| BF2 | **Comfort air conditioning: ducted heat pumps for the people** | Separate from the server room’s units. Six quiet ducted sets: hall 2, office, theater, music room, hallway with WC and kitchen. About 326 m² to heat and cool. Outdoor units in the AC yard. Installed | 6 | 4,500 | 27,000 | get quotes | [Skroutz search](https://www.skroutz.gr/search?keyphrase=Daikin%20FBA%20ducted) | Whole building |
+| BF1 | **Windows on the hall’s south side, 140 × 140 cm** | 3 windows, sill at 90 cm: aluminium frames and low-e double glazing. Face south: blinds or an awning for summer | 3 | 850 | 2,550 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CF%80%CE%B1%CF%81%CE%AC%CE%B8%CF%85%CF%81%CE%BF%20%CE%B1%CE%BB%CE%BF%CF%85%CE%BC%CE%B9%CE%BD%CE%AF%CE%BF%CF%85%20140x140) | Hall |
+| BF2 | **Comfort air conditioning: wall splits for the people, 12,000 BTU** | Separate from the server room’s units. Office, radio shack, music room and AV room, about 97 m². Inverter heat pumps, high on the wall; the outdoor units in the courtyard. Installed | 4 | 1,100 | 4,400 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CE%BA%CE%BB%CE%B9%CE%BC%CE%B1%CF%84%CE%B9%CF%83%CF%84%CE%B9%CE%BA%CF%8C%20inverter%2012000%20btu) | Whole building |
+| BF7 | **Comfort air conditioning: large wall splits, 24,000 BTU, black** | The hall (open to the hallway) and the home theater, about 229 m². Installed | 2 | 2,000 | 4,000 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CE%BA%CE%BB%CE%B9%CE%BC%CE%B1%CF%84%CE%B9%CF%83%CF%84%CE%B9%CE%BA%CF%8C%20inverter%2024000%20btu) | Whole building |
 | BF3 | **Theater sound isolation: room within a room** | Double drywall on resilient channels, an isolated ceiling, a solid-core acoustic door and quiet ducts. Keeps the film out of the hall and the hall out of the film | 1 | 18,000 | 18,000 | get quotes | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CE%B7%CF%87%CE%BF%CE%BC%CF%8C%CE%BD%CF%89%CF%83%CE%B7%20%CE%B3%CF%85%CF%88%CE%BF%CF%83%CE%B1%CE%BD%CE%AF%CE%B4%CE%B1) | Home theater |
 | BF4 | **Theater finish: fabric walls, bass traps, star ceiling, carpet, riser** | Dark fabric over absorbers, corner bass traps, a fibre-optic star ceiling, dark carpet and the 30 cm riser for the back row | 1 | 9,000 | 9,000 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=fiber%20optic%20star%20ceiling%20kit) | Home theater |
 | BF5 | **Music room sound isolation** | Same build as the theater, lighter: double drywall, an acoustic door, an isolated ceiling. Lets the piano play at night | 1 | 12,000 | 12,000 | get quotes | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CE%B7%CF%87%CE%BF%CE%BC%CF%8C%CE%BD%CF%89%CF%83%CE%B7%20%CE%B3%CF%85%CF%88%CE%BF%CF%83%CE%B1%CE%BD%CE%AF%CE%B4%CE%B1) | Music room |
-| BF6 | **Hidden LED lighting in every room: RGB strips in aluminium coves, drivers, a light panel by each door** | Nine rooms. The theater adds columns up the side walls, a halo round the screen, the step light and a glow under each sofa; its panel starts the projector when the lights go off | 1 | 4,800 | 4,800 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=RGBW%20LED%20strip%20%CF%80%CF%81%CE%BF%CF%86%CE%AF%CE%BB%20%CE%B1%CE%BB%CE%BF%CF%85%CE%BC%CE%B9%CE%BD%CE%AF%CE%BF%CF%85) | Whole building |
+| BF6 | **Hidden LED lighting in every room: RGB strips in aluminium coves, drivers, a light panel by each door** | Ten rooms. The theater adds columns up the side walls, a halo round the screen, the step light and a glow under each sofa; its panel starts the projector when the lights go off | 1 | 4,800 | 4,800 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=RGBW%20LED%20strip%20%CF%80%CF%81%CE%BF%CF%86%CE%AF%CE%BB%20%CE%B1%CE%BB%CE%BF%CF%85%CE%BC%CE%B9%CE%BD%CE%AF%CE%BF%CF%85) | Whole building |
+| BF8 | **Sunken lounge: slab lowered 40 cm, two steps, finished edge** | About 34 m² from the TV wall to the east wall; oak floor in the pit | 1 | 4,000 | 4,000 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CF%83%CE%BA%CE%B1%CE%BB%CE%BF%CF%80%CE%AC%CF%84%CE%B9%CE%B1%20%CE%B4%CF%81%CF%85%CF%82) | Hall |
 
 ## Hall: pool, games table, sofa and consoles
 
-Subtotal € 14,601
+Subtotal € 33,306
 
 | Ref | Item | Spec | Qty | Unit € | Line € | Status | Buy | Room |
 | --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
@@ -41,10 +43,17 @@ Subtotal € 14,601
 | BH3 | **Pool table lamp, three shades** | Hung 80 cm above the cloth | 1 | 300 | 300 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CF%86%CF%89%CF%84%CE%B9%CF%83%CF%84%CE%B9%CE%BA%CF%8C%20%CE%BC%CF%80%CE%B9%CE%BB%CE%B9%CE%AC%CF%81%CE%B4%CE%BF%CF%85) | Hall |
 | BH4 | **Solid oak table, 240 × 120 cm, for D&D and board games** | Eight seats round it | 1 | 1,800 | 1,800 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CF%84%CF%81%CE%B1%CF%80%CE%AD%CE%B6%CE%B9%20%CE%B4%CF%81%CF%85%CF%82%20%CE%BC%CE%B1%CF%83%CE%AF%CF%86%20240) | Hall |
 | BH5 | **Dining chairs for the games table** |  | 8 | 150 | 1,200 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CE%BA%CE%B1%CF%81%CE%AD%CE%BA%CE%BB%CE%B1%20%CF%84%CF%81%CE%B1%CF%80%CE%B5%CE%B6%CE%B1%CF%81%CE%AF%CE%B1%CF%82%20%CE%BE%CF%8D%CE%BB%CE%B9%CE%BD%CE%B7) | Hall |
-| BH6 | **Corner sofa, about 334 × 250 cm** | The model in the 3D view | 1 | 2,500 | 2,500 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CE%B3%CF%89%CE%BD%CE%B9%CE%B1%CE%BA%CF%8C%CF%82%20%CE%BA%CE%B1%CE%BD%CE%B1%CF%80%CE%AD%CF%82) | Hall |
-| BH12 | **Cube bookshelf, 4 × 4, 147 × 147 cm (IKEA KALLAX)** | Four in the hall as an L round the lounge, one on the office’s west wall. Open both sides, so they work as room dividers; fix them to the floor<br>*Price check: €129 at IKEA Germany, €149 in Spain* | 5 | 129 | 645 | checked | [IKEA](https://www.ikea.com/de/en/p/kallax-shelving-unit-white-30275861/) | Hall |
+| BH6 | **Corner sofa, about 334 × 250 cm, one left- and one right-handed** | Two, mirror images, in the sunken lounge facing the TV | 2 | 2,500 | 5,000 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CE%B3%CF%89%CE%BD%CE%B9%CE%B1%CE%BA%CF%8C%CF%82%20%CE%BA%CE%B1%CE%BD%CE%B1%CF%80%CE%AD%CF%82) | Hall |
+| BH12 | **Cube bookshelf, 4 × 4, 147 × 147 cm (IKEA KALLAX), black-brown** | 10 in all: seven round the sunken lounge, behind the sofas and down its west side, three on the office’s west wall. Open both sides, so they work as room dividers; fix them to the floor<br>*Price check: €129 at IKEA Germany, €149 in Spain* | 10 | 129 | 1,290 | checked | [IKEA](https://www.ikea.com/de/en/p/kallax-shelving-unit-white-30275861/) | Hall |
 | BH7 | **Coffee table and rug** |  | 1 | 700 | 700 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CF%84%CF%81%CE%B1%CF%80%CE%B5%CE%B6%CE%AC%CE%BA%CE%B9%20%CF%83%CE%B1%CE%BB%CE%BF%CE%BD%CE%B9%CE%BF%CF%8D) | Hall |
-| BH8 | **85" TV, 4K Mini LED (Samsung QN80F class)** | On the east wall, about 189 × 108 cm. With a wall mount<br>*Price check: Samsung QE85QN80F 636,490 Ft new at Alza (about €1,650); mount about €100* | 1 | 1,750 | 1,750 | checked | [Alza.hu](https://www.alza.hu/85-samsung-qe85qn80f-d12899160.htm) | Hall |
+| BH13 | **Home bar: counter, back bar and three stools** | On the hall’s east wall between the front door and the lounge, 2.6 m long. A placeholder in the 3D view until its model is chosen | 1 | 3,000 | 3,000 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CE%BC%CF%80%CE%AC%CF%81%CE%B1%20%CF%83%CE%B1%CE%BB%CE%BF%CE%BD%CE%B9%CE%BF%CF%8D) | Hall |
+| BH18 | **Oak slat screens, floor to ceiling, about 2.4 m wide** | Three between the hallway and the hall, with walk-through gaps | 3 | 900 | 2,700 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CE%B4%CE%B9%CE%B1%CF%87%CF%89%CF%81%CE%B9%CF%83%CF%84%CE%B9%CE%BA%CF%8C%20%CE%BE%CF%8D%CE%BB%CE%B9%CE%BD%CE%BF%20%CF%80%CE%B5%CF%81%CF%83%CE%AF%CE%B4%CE%B5%CF%82) | Hall |
+| BH19 | **Indoor plants in pots** | 7 round the hall, hallway, office and music room, 0.3–0.8 m tall | 7 | 80 | 560 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CF%86%CF%85%CF%84%CF%8C%20%CE%B5%CF%83%CF%89%CF%84%CE%B5%CF%81%CE%B9%CE%BA%CE%BF%CF%8D%20%CF%87%CF%8E%CF%81%CE%BF%CF%85) | Whole building |
+| BH14 | **Arcade cabinet, upright (Defender-style)** | Two, side by side against the south wall behind the sim rig | 2 | 1,200 | 2,400 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=arcade%20cabinet) | Hall |
+| BH15 | **Sim racing rig: cockpit, direct-drive wheel, pedals, seat, triple screens** | West of the lounge, facing north; its PC behind the seat | 1 | 3,500 | 3,500 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=sim%20racing%20cockpit) | Hall |
+| BH16 | **Gaming PC for the sim rig** | Beside the rig | 1 | 2,200 | 2,200 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=gaming%20PC%20RTX) | Hall |
+| BH17 | **Sofa, three seats, for the office** | On the office’s east wall, by the radio shack’s door | 1 | 1,200 | 1,200 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CE%BA%CE%B1%CE%BD%CE%B1%CF%80%CE%AD%CF%82%20%CF%84%CF%81%CE%B9%CE%B8%CE%AD%CF%83%CE%B9%CE%BF%CF%82) | Office |
+| BH8 | **85" TV, 4K Mini LED (Samsung QN80F class)** | On the south wall between the windows, about 189 × 108 cm. With a wall mount<br>*Price check: Samsung QE85QN80F 636,490 Ft new at Alza (about €1,650); mount about €100* | 1 | 1,750 | 1,750 | checked | [Alza.hu](https://www.alza.hu/85-samsung-qe85qn80f-d12899160.htm) | Hall |
 | BH9 | **Steam Machine, 512 GB, with controller** | Valve’s living-room PC<br>*Price check: Valve: €1,108 with the Steam Controller, €1,039 without* | 1 | 1,108 | 1,108 | checked | [Skroutz search](https://www.skroutz.gr/search?keyphrase=Steam%20Machine) | Hall |
 | BH10 | **PlayStation 5 Pro, 2 TB** | <br>*Price check: PS5 Pro 2 TB €899* | 1 | 899 | 899 | checked | [Skroutz search](https://www.skroutz.gr/search?keyphrase=PS5%20Pro) | Hall |
 | BH11 | **Extra controllers, so four can play** | Two DualSense and a second Steam Controller | 1 | 250 | 250 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=DualSense) | Hall |
@@ -71,18 +80,19 @@ Subtotal € 34,026
 
 ## Music room: piano and DAW desk
 
-Subtotal € 15,991
+Subtotal € 17,591
 
 | Ref | Item | Spec | Qty | Unit € | Line € | Status | Buy | Room |
 | --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
 | BM1 | **Upright piano with silent system: Yamaha b1 SC3** | Plays as an acoustic piano, or silent on headphones and into the Mac<br>*Price check: b1 SC3 PE €5,999 in Greece (RRP €7,058); €6,490 in Germany* | 1 | 5,999 | 5,999 | checked | [Skroutz search](https://www.skroutz.gr/search?keyphrase=Yamaha%20b1%20SC3) | Music room |
 | BM2 | **Mac Studio, M4 Max, 16-core CPU, 64 GB, 2 TB** | For Logic Pro, large sample libraries and many tracks<br>*Price check: About €4,292 in Greek shops for this build* | 1 | 4,292 | 4,292 | checked | [BestPrice search](https://www.bestprice.gr/search?q=Mac+Studio+M4+Max) | Music room |
-| BM3 | **27" 4K monitors** | Two, on their own stands | 2 | 450 | 900 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CE%BF%CE%B8%CF%8C%CE%BD%CE%B7%2027%204K) | Music room |
+| BM3 | **Screens for the studio desk** | Three on its arms, one turned upright, and a small touch screen | 3 | 450 | 1,350 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CE%BF%CE%B8%CF%8C%CE%BD%CE%B7%2027%204K) | Music room |
 | BM4 | **Audio interface, 8 inputs** | Microphones, the piano’s line out, guitar | 1 | 600 | 600 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=Focusrite%20Scarlett%2018i20) | Music room |
-| BM5 | **Bookshelf speakers, pair (Yamaha NS-6490 class), and a small stereo amplifier** | On the desk either side of the screens | 1 | 650 | 650 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=Yamaha%20NS-6490) | Music room |
+| BM5 | **Studio monitors, pair (KRK Rokit 7 class)** | On the studio desk either side of the screens | 1 | 500 | 500 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=KRK%20Rokit%207) | Music room |
 | BM6 | **Logic Pro** | One-time licence from the Mac App Store | 1 | 230 | 230 | list price | [Apple](https://www.apple.com/logic-pro/) | Music room |
-| BM7 | **Corner desk 225 × 120 cm, headphones with a stand, microphone** | The L in the south-west corner: its long side on the outside wall | 1 | 1,300 | 1,300 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CE%B3%CF%89%CE%BD%CE%B9%CE%B1%CE%BA%CF%8C%20%CE%B3%CF%81%CE%B1%CF%86%CE%B5%CE%AF%CE%BF) | Music room |
-| BM9 | **Office chair, keyboard and mouse, the same as at your desk** | The chair model and the keyboard and mouse from the office | 1 | 900 | 900 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CE%BA%CE%B1%CF%81%CE%AD%CE%BA%CE%BB%CE%B1%20%CE%B3%CF%81%CE%B1%CF%86%CE%B5%CE%AF%CE%BF%CF%85%20%CE%B5%CF%81%CE%B3%CE%BF%CE%BD%CE%BF%CE%BC%CE%B9%CE%BA%CE%AE) | Music room |
+| BM7 | **Studio desk with rack bays and monitor arms, headphones, microphone** | On the outside wall, facing into the room | 1 | 1,500 | 1,500 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=studio%20desk%20rack) | Music room |
+| BM10 | **MIDI controller keyboard, 88 keys (Arturia KeyLab 88 class), and a MIDI mixer (Akai MIDImix class)** | On the studio desk | 1 | 1,100 | 1,100 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=Arturia%20KeyLab%2088) | Music room |
+| BM9 | **Office chair, the same as at your desk** | Pulled up to the studio desk | 1 | 900 | 900 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CE%BA%CE%B1%CF%81%CE%AD%CE%BA%CE%BB%CE%B1%20%CE%B3%CF%81%CE%B1%CF%86%CE%B5%CE%AF%CE%BF%CF%85%20%CE%B5%CF%81%CE%B3%CE%BF%CE%BD%CE%BF%CE%BC%CE%B9%CE%BA%CE%AE) | Music room |
 | BM8 | **Acoustic panels, 60 × 60 cm (Vicoustic class)** | On the walls at the first reflections and behind the desk | 32 | 35 | 1,120 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=Vicoustic) | Music room |
 
 ## WC, kitchen and storage

@@ -324,7 +324,7 @@ More: [Side quests page](side-quests.md)
 
 An ANAN-G2 open-source SDR for HF, an IC-9700 for satellites, a hexbeam and satellite Yagis on rotators. Operate from anywhere through NetBird.
 
-- **Uses:** Radio mast, shack at your desk
+- **Uses:** Radio mast, the radio shack
 - **Effort:** 4 of 5
 - **Stupidity:** 1 of 5
 - **Extra cost:** In the BoM
