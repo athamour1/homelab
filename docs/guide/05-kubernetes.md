@@ -145,9 +145,14 @@ Install Argo CD with Helm, then hand it an app-of-apps from the config repo (Git
 | 1 | Rook (external mode) and ceph-csi, NGINX Gateway Fabric with the `*.int` wildcard Gateway, external-dns |
 | 2 | OpenBao, External Secrets Operator, CloudNativePG, Valkey |
 | 3 | Authentik, FreeRADIUS, kube-prometheus-stack, Loki and Alloy, ntfy |
-| 4 | Harbor, Kyverno, NeuVector, Velero, metrics-server, Reloader, descheduler |
-| 5 | NVIDIA GPU Operator (driver and toolkit off) and Network Operator |
+| 4 | Harbor, Kyverno and Policy Reporter, NeuVector, Tetragon, Trivy Operator, Velero, metrics-server, Reloader, descheduler, Tempo, Pyroscope and Beyla, Pomerium |
+| 5 | NVIDIA GPU Operator (driver and toolkit off) and Network Operator, KServe with llm-d, Kueue |
 | 6 | The apps ([chapter 8](08-services.md)) |
+
+### Sandboxes and the audit log
+
+- **gVisor and Kata.** Add the `gvisor` and `kata-containers` system extensions to the worker schematic, then create a `RuntimeClass` for each. A Kyverno policy sets `runtimeClassName: gvisor` on every pod in the untrusted namespaces: ComfyUI, Open WebUI tools, agent sandboxes and CI jobs from forks. Test each app there first; some need Kata instead.
+- **API audit log.** Add an audit policy to the Talos control-plane config (`cluster.apiServer.auditPolicy`) and let Alloy ship the log to Loki and the SIEM.
 
 ### Rook in external mode
 
@@ -198,6 +203,7 @@ Four Minisforum MS-R1s (CIX P1, 12 Arm cores, 64 GB ECC, 2× 10GbE each) in two 
 - A test Service of type LoadBalancer gets an address from the pool and answers from a laptop on VLAN 70.
 - A PVC on `k8s-rbd` and one on CephFS bind and survive a pod restart on another node.
 - `kubectl get nodes` works through kubelogin with your AD account.
+- A pod in an untrusted namespace runs under gVisor (`dmesg` inside it shows the gVisor kernel), and Tetragon logs a test `cat /etc/shadow` in any pod.
 - Shut down one Proxmox node: the control plane keeps answering and pods move within about five minutes. See the plan's [When a Proxmox node fails](../plan/kubernetes.md#when-a-proxmox-node-fails).
 
 Next: [6. Encryption everywhere](06-encryption.md)

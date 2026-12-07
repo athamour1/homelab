@@ -22,7 +22,8 @@ Line colours: Into the SIEM, Storage, Alerts, Local LLM, Blocking (later) (dashe
 | Search and storage | Elasticsearch | Heavy node NVMe | About 90 days searchable; snapshots to bulk storage for a year |
 | Endpoints | Elastic Agent with Elastic Defend and osquery | Home computers and servers | Managed from Security Onion’s Fleet: malware, ransomware, process and network events, live queries |
 | Kubernetes | Vector DaemonSet, Cilium Hubble, Tetragon | Production and test clusters | API audit log, process launches, network flows, policy events |
-| Community blocklists | CrowdSec on OPNsense and HAProxy | Existing hosts | Next |
+| Community blocklists | CrowdSec on OPNsense and all four HAProxies | Existing hosts | Next: nftables bouncer on the Hetzner pair, SPOA bouncer on the home pair |
+| Web application firewall | CrowdSec AppSec with the OWASP Core Rule Set | Home HAProxy pair | Next: WAF alerts to Loki and the SIEM; a blocked attacker is banned on all four HAProxies |
 | Automatic response | Shuffle (open source SOAR) driving the OPNsense API | Kubernetes | Later: block an address from an alert |
 | Alerts | ntfy and email | Kubernetes | High-severity alerts only, so they stay worth reading |
 | Alternative | Wazuh 4.14 |  | If you prefer a GPL stack with file integrity and vulnerability scanning. Do not run both endpoint agents |

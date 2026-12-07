@@ -47,6 +47,7 @@ A Proxmox node or the OPNsense pair can then change only its own TXT record, nev
 | OPNsense | os-acme-client plugin | Both nodes and the CARP name |
 | Ceph dashboard and RGW, iDRACs, Samba DCs, Security Onion | The R330 cert bench | lego in a Semaphore job, then the deploy step for each device |
 | UPS cards, PDUs, NVR, inverter, switch UIs | Caddy on the R330 tools VM | Caddy holds the certificate and forwards to the device |
+| Home HAProxy (WAF) | cert-manager, pushed through the HAProxy Data Plane API | The public web names, so HAProxy can end TLS for the WAF ([chapter 7](07-ingress-and-remote-sites.md)). Or HAProxy's own ACME client in 3.2 and later |
 
 ### Proxmox, PBS and PDM
 
@@ -103,6 +104,7 @@ Run the jobs weekly; they renew only what is close to expiry. Certificate lifeti
 | --- | --- |
 | Pods and nodes | Cilium WireGuard (`encryption.type=wireguard`, and `encryption.nodeEncryption=true`) in both Talos clusters |
 | Ceph | msgr2 secure mode: `ceph config set global ms_cluster_mode secure`, then `ms_service_mode` and `ms_client_mode`. ceph-csi and CephFS mounts use `ms_mode=secure` |
+| Home HAProxy to the Gateway | After the WAF reads a published request, a new TLS connection to the Gateway with `ssl verify required` |
 | Apps to RGW | `https://s3.int.example.gr` with a real certificate |
 | Apps to PostgreSQL | CloudNativePG's TLS, `sslmode=verify-full` |
 | Proxmox to PBS and off-site | Client-side backup encryption with a key kept in OpenBao and on paper |

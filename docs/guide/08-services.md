@@ -19,6 +19,9 @@ Each app is one folder in the config repo and one Argo CD Application. Before yo
 | Backups | Velero schedule; for databases, CloudNativePG's own backups too |
 | Monitoring | ServiceMonitor or blackbox probe, an Uptime Kuma check, a Homepage tile |
 | Images | From Harbor's proxy cache, allowed by Kyverno |
+| Plugins and extensions | Pinned in Git, scanned in CI and baked into the image; in-app installs off, read-only filesystem where the app allows it |
+| Untrusted code | Apps that run other people's code (ComfyUI nodes, Open WebUI tools, agents) run under gVisor with no internet egress |
+| Published apps | Added to the WAF on the home HAProxies, with any Core Rule Set exclusions they need ([chapter 7](07-ingress-and-remote-sites.md)) |
 
 ## Wave 1: the platform's own users (Start)
 
@@ -81,6 +84,7 @@ Jellyfin on the media node with NVENC, the *arr apps, Jellyseerr and the downloa
 2. **DNS:** generate Unbound files with the uklans `cache-domains` scripts, pointing every game CDN at the cache address, and drop them into `/usr/local/etc/unbound.opnsense.d/` on both OPNsense nodes.
 3. **Firewall:** allow family (VLAN 70) to reach the cache address.
 4. **SteamPrefill** as a nightly CronJob, so updates are cached before anyone plays.
+5. Later: **Agones** for game servers (Minecraft, Valheim) that friends reach over NetBird.
 
 It caches HTTP downloads only. HTTPS downloads pass through uncached.
 
@@ -88,11 +92,27 @@ It caches HTTP downloads only. HTTPS downloads pass through uncached.
 
 Gitea is already running. Add Jenkins, SonarQube and Dependency-Track as you need them, and **Coder** workspaces on the big-RAM workers. Build multi-arch images (amd64, arm64, riscv64) in CI and push them to Harbor.
 
+- **vcluster** on the test cluster: a throwaway virtual cluster per developer or pull request, cluster-admin inside and nothing outside.
+- **Argo CD PR previews** (the pull request generator) and **Argo Rollouts**, so production deploys as a canary and rolls back on bad metrics.
+- Later: **Backstage** as the portal over all of it, **GlitchTip** for errors, RAM build caches (bazel-remote, sccache, Attic) next to the runners, and a data playground (Redpanda, NATS, Temporal, ClickHouse, Memgraph).
+
+## Wave 8: security and supply chain
+
+1. **Package proxies.** Nexus OSS (or Verdaccio and devpi) for npm, PyPI, Go, Maven and apt. Point every runner and dev pod at it and block their direct internet access, so every package is cached, scanned and blockable.
+2. **Extension images.** One repo per app with plugins (ComfyUI, Open WebUI, Grafana): the approved list pinned to versions or commits, a Gitea Actions job that scans it (Semgrep, Bandit, GuardDog, Trivy; ModelScan for model files) and builds the image into Harbor.
+3. **Skill and plugin gate** for AI clients ([chapter 12](12-local-ai.md)).
+4. Later: **DefectDojo** collects findings from Trivy, SonarQube, Dependency-Track, the scanners and the AI red-team jobs; **Chaos Mesh** on the test cluster breaks things on purpose.
+
+## Wave 9: offline and archives (Later)
+
+**Kiwix** with Wikipedia, Stack Overflow and manuals, an **OpenStreetMap tile server** for Greece, **ArchiveBox** for bookmarks and **Tube Archivist** for YouTube channels. ZIM files, archives and videos live on the bulk pool over NFS.
+
 ## Check it works
 
 - Every app in the Start column opens with your AD account and a valid certificate.
 - Delete a test app's namespace, then restore it with Velero and its database with CloudNativePG.
 - Download a Steam game on one PC, then on a second: the second runs at LAN speed.
 - A message from WhatsApp appears in Element, and a reply goes back.
+- A CI job that runs `pip install` straight from PyPI fails; through the package proxy it works.
 
 Next: [9. Backups](09-backups.md)

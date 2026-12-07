@@ -37,8 +37,12 @@
 
 The plan encrypts almost everything ([chapter 6](06-encryption.md)). Zeek still logs every TLS handshake (names, certificates, fingerprints) but not content, and pod traffic between nodes shows up only as WireGuard. Inside the clusters, **Hubble and Tetragon are the main source**.
 
+## Next: CrowdSec and the WAF
+
+CrowdSec on OPNsense and all four HAProxies: the nftables bouncer on the Hetzner pair, the AppSec WAF and SPOA bouncer on the home pair ([chapter 7](07-ingress-and-remote-sites.md)). Send WAF events to Loki and here, and let a ban from either side reach every box. Add two detections: many WAF hits from one address, and any WAF hit on a sign-in page.
+
 ## Later
 
-CrowdSec on OPNsense and HAProxy; Shuffle driving the OPNsense API to block an address from an alert. **Do not** run Wazuh's agent alongside Elastic Agent.
+Shuffle driving the OPNsense API to block an address from an alert. **Do not** run Wazuh's agent alongside Elastic Agent.
 
 Next: [11. Power](11-power.md)

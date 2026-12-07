@@ -65,6 +65,7 @@ const HW = {
   E3: [
     ['Hardware', 'Any 1U server with 16 GB RAM and 2 × 10GbE; the photo shows a Supermicro 1U'],
     ['Software', 'HAProxy and keepalived on bare metal, no VMs'],
+    ['WAF', 'Ends TLS for published web names and checks each request with CrowdSec AppSec (OWASP Core Rule Set and virtual patches) through the CrowdSec SPOA bouncer, then re-encrypts to the Gateway. Detection only at first'],
     ['Pair', 'Shares a virtual IP with the other HAProxy host'],
   ],
   W1: [

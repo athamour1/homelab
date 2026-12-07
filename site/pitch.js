@@ -149,7 +149,7 @@ function pitchSlides() {
       id: 'net', kick: 'The network', title: 'Out through Greece, in through Hetzner',
       body: `<p class="pk-lede pk-in">Everyday traffic leaves straight through the two OTE lines. Published services arrive from Hetzner through two WireGuard tunnels, so the house never opens a port.</p>
         <div class="pk-chains pk-c">${pkChain('Everyday traffic', COL.uplink, [['Phones, PCs, TVs', 'family, guest, IoT'], [`${vlans} VLANs`, 'one per purpose'], ['OPNsense', 'HA pair, DEC4280'], ['OTE lines 1 and 2', 'both active'], ['Internet', 'stays in Greece']])}
-        ${pkChain('Published services', COL.tunnel, [['Visitors', 'family and friends'], ['Hetzner', '2 × HAProxy'], ['WireGuard ×2', 'one per OTE line'], ['OPNsense', 'filters every packet'], ['HAProxy', 'at home'], ['Kubernetes', 'the apps']])}</div>
+        ${pkChain('Published services', COL.tunnel, [['Visitors', 'family and friends'], ['Hetzner', '2 × HAProxy'], ['WireGuard ×2', 'one per OTE line'], ['OPNsense', 'filters every packet'], ['HAProxy + WAF', 'at home'], ['Kubernetes', 'the apps']])}</div>
         <div class="pk-chips pk-in"><span>10 and 40 GbE: two Dell S4048-ON</span><span>Wi-Fi 7 mesh</span><span>8 wired cameras on their own VLAN</span><span>Every IP and port written down</span></div>`,
       notes: 'Two paths, never mixed. If Hetzner disappears, the house still works; if one OTE line drops, the other tunnel carries the published services.',
     },
@@ -166,8 +166,8 @@ function pitchSlides() {
         [COL.remote, 'Talk', ['Matrix', 'Element', 'WhatsApp bridge', 'Stalwart mail', 'Calendars']],
         [COL.compute, 'Home', ['Home Assistant', 'Zigbee2MQTT', 'ESPHome', 'Frigate']],
         [COL.edge, 'Media', ['Jellyfin', 'Tdarr', 'LANCache', '1 PB library']],
-        [COL.mgmt, 'Build', ['Gitea', 'Harbor', 'Renovate', 'Coder']],
-        AI_ON && [COL.gen, 'AI', ['vLLM', 'Open WebUI', 'LiteLLM', 'ComfyUI']],
+        [COL.mgmt, 'Build', ['Gitea', 'Harbor', 'Renovate', 'Coder', 'vcluster']],
+        AI_ON && [COL.gen, 'AI', ['vLLM', 'Open WebUI', 'LiteLLM', 'ComfyUI', 'Langfuse']],
       ].filter(Boolean).map(([c, h, list]) => `<div class="pk-app pk-in" style="--c:${c}"><b>${h}</b>${list.map(x => `<span>${esc(x)}</span>`).join('')}</div>`).join('')}</div>
       <p class="pk-strip pk-in"><b>One account for everything:</b> Samba AD with three domain controllers and Authentik single sign-on, from the photo app to the iDRACs.</p>`,
       notes: 'Each column replaces a paid service from the problem slide. One password per person, and leaving the family plan is just disabling one account.',
@@ -182,6 +182,7 @@ function pitchSlides() {
           <li class="pk-in"><b>Coding agents</b> through one LiteLLM endpoint that speaks the OpenAI API.</li>
           <li class="pk-in"><b>Images</b> in ComfyUI, on the same GPUs.</li>
           <li class="pk-in"><b>Search</b> over our own documents with local embeddings.</li>
+          <li class="pk-in"><b>Safe by default:</b> guardrails on every answer, only approved skills and MCP servers, every call traced.</li>
         </ul>
       </div>
       <p class="pk-strip pk-in warn"><b>The honest part:</b> the AI setup adds about ${pkK(on.once - off.once)} one-time and ${pkK(on.month - off.month)} a month, ${aiShare}% of the whole plan. The BoM lets you start with one server, or none.</p>`,
@@ -416,7 +417,7 @@ function pkAppendix() {
       legend: pkLegend(['cp', 'w', 'gpu', 'media']),
       facts: [
         ['API', 'Shared address <code>10.10.10.50</code>; the nodes have .51 to .70 on VLAN 10'],
-        ['Platform', 'Cilium with Gateway API, cert-manager, Argo CD, Harbor, Kyverno, NeuVector, Authentik'],
+        ['Platform', 'Cilium with Gateway API, cert-manager, Argo CD, Harbor, Kyverno, NeuVector, Tetragon, Authentik; gVisor for untrusted code'],
         ['Storage', 'Rook in external mode: RBD, CephFS and S3 buckets from the Ceph cluster'],
         ['Load balancers', 'Cilium hands out <code>10.10.10.200</code> to .249'],
         ['Deploys', 'Argo CD from Git. Every change lands on the test cluster first'],
@@ -472,7 +473,7 @@ function pkAppendix() {
         ['Between them', '8 × ConnectX-8 800G, rail to rail, on <code>10.98.1.0/30</code> to <code>10.98.8.0/30</code>'],
         ['To the cluster', '40G to switches A and B: services, Ceph and NFS'],
         ['Power', '6 × 6.6 kW power supplies each, up to about 14.5 kW, on two 63 A grid circuits'],
-        ['Runs', 'vLLM, Ollama, ComfyUI, embeddings and Whisper, behind LiteLLM'],
+        ['Runs', 'vLLM through KServe and llm-d, Ollama, ComfyUI, embeddings and Whisper, behind LiteLLM; Kueue shares the GPUs'],
         ['Weight', '119 kg each; rack 2 reaches about 800 kg, so check the floor first'],
       ],
       strip: '<b>GPU nodes exist only in production.</b> Test GPU changes in their own namespace, limited to one GPU, before rolling them out.',
@@ -527,7 +528,7 @@ function pkAppendix() {
         ['Tunnels', 'WireGuard wg1 and wg2 to Hetzner, one per OTE line'],
         ['Switch A', 'Dell S4048-ON: Ceph, NFS and migration. Never routed'],
         ['Switch B', 'Dell S4048-ON: services, VM networks, house, lab and the uplinks'],
-        ['HAProxy', 'Listens on <code>10.10.10.40</code> and <code>.44</code>, one per tunnel, and passes traffic to Kubernetes'],
+        ['HAProxy', 'Listens on <code>10.10.10.40</code> and <code>.44</code>, one per tunnel. Ends TLS for published sites, runs the CrowdSec WAF, then re-encrypts to Kubernetes'],
       ],
       strip: '<b>Open decision:</b> pairing the two switches with VLT would remove switch A as a single point of failure.',
       notes: 'Every port of these switches, and which cable lands where, is on the IPs and ports page.',
@@ -611,8 +612,8 @@ function pkAppendix() {
       title: 'Off-site: Hetzner and the two other houses',
       lede: 'Three rented Hetzner servers are the front door; the parents’ and the friend’s houses keep the backups.',
       boxes: [
-        { name: 'HAProxy 1', tag: 'AX42', lines: [pkCode('vSwitch', hzN(1)), 'wg1 to OPNsense'], chips: [['public /29']] },
-        { name: 'HAProxy 2', tag: 'AX42', lines: [pkCode('vSwitch', hzN(2)), 'wg2 to OPNsense'], chips: [['keepalived']] },
+        { name: 'HAProxy 1', tag: 'AX42', lines: [pkCode('vSwitch', hzN(1)), 'wg1 to OPNsense'], chips: [['public /29'], ['CrowdSec']] },
+        { name: 'HAProxy 2', tag: 'AX42', lines: [pkCode('vSwitch', hzN(2)), 'wg2 to OPNsense'], chips: [['keepalived'], ['CrowdSec']] },
         { name: 'NetBird', tag: 'AX42', lines: [pkCode('vSwitch', hzN(3)), 'Also runs acme-dns'], chips: [['self-hosted']] },
         { name: 'Parents', tag: 'Remote site', lines: ['PBS and a NetBird router', 'Pulls from home'], chips: [['second copy']], c: COL.compute },
         { name: 'Friend', tag: 'Remote site', lines: ['PBS and a NetBird router', 'Pulls from the parents'], chips: [['third copy']], c: COL.edge },
@@ -817,7 +818,7 @@ function pkOpsHTML() {
   const flow = [
     ['A pull request', 'Renovate or we open one in Gitea: a new chart, an upgrade, a new app.'],
     ['Test first', 'It merges to the test overlay and Argo CD syncs the test cluster.'],
-    ['Checks run', 'Argo CD health, Gatus probes, NeuVector and Kyverno reports, a Velero restore test.'],
+    ['Checks run', 'Argo CD health, Gatus probes, NeuVector, Kyverno and Trivy reports, a Velero restore test.'],
     ['Production', 'The same commit is promoted. Talos and Kubernetes upgrades reach production a few days later.'],
   ];
   const watch = [
@@ -825,7 +826,7 @@ function pkOpsHTML() {
     ['On the phone', 'ntfy pushes every alert; nothing goes through Google'],
     ['Status page', 'Gatus probes every service from outside and inside'],
     ['Hardware', 'OpenManage Enterprise watches every iDRAC for disks, fans and power supplies'],
-    ['Security', 'Security Onion on the wire, NeuVector inside the cluster'],
+    ['Security', 'Security Onion on the wire, a CrowdSec WAF at the front door, NeuVector and Tetragon inside the cluster'],
   ];
   return `<div class="pk-ops pk-c">
       <div class="pk-in"><div class="pk-sub">How a change reaches the family</div><ol class="pk-flow">${flow.map(([h, t]) => `<li><b>${esc(h)}</b><span>${esc(t)}</span></li>`).join('')}</ol></div>

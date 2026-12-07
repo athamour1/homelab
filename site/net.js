@@ -97,7 +97,7 @@ const SITES = {
     { id: 'nb', x: 700, y: 170, w: 220, h: 80, title: 'NetBird server', sub: 'Box 3: management, signal and relay', color: 'mgmt' },
     { id: 'vsw', x: 380, y: 290, w: 540, h: 60, title: 'Hetzner vSwitch', sub: 'VLAN 4000, MTU 1400, public /29. The active HAProxy reaches both tunnels', color: 'vsw' },
     { id: 'home', x: 50, y: 370, w: 230, h: 80, title: 'Home OPNsense ×2', sub: 'Two WireGuard tunnels, one per OTE line', color: 'core' },
-    { id: 'homeha', x: 50, y: 530, w: 230, h: 80, title: 'Home HAProxy ×2', sub: 'Routes to Proxmox VMs', color: 'compute' },
+    { id: 'homeha', x: 50, y: 530, w: 230, h: 80, title: 'Home HAProxy ×2', sub: 'WAF for published sites, routes to VMs', color: 'compute' },
     { id: 'par', x: 430, y: 520, w: 180, h: 80, title: 'NetBird router + NAS', sub: 'NAS runs Proxmox Backup Server', color: 'remote' },
     { id: 'fri', x: 730, y: 520, w: 180, h: 80, title: 'NetBird router + NAS', sub: 'NAS runs Proxmox Backup Server', color: 'remote' },
   ],
@@ -251,7 +251,7 @@ function initSites() {
     ${legendHTML([['Public', COL.wan], ['WireGuard tunnel', COL.tunnel], ['NetBird data', COL.control], ['NetBird control', COL.control, true], ['vSwitch', COL.vsw], ['Backup sync', COL.backup, true]])}
     <h2>How traffic flows</h2>
     <ol class="flow">
-      <li><b>Public visitor.</b> Hetzner VIP, then HAProxy in TCP mode reading the SNI name, then one of the two WireGuard tunnels (its own, or the other server’s over the vSwitch), OPNsense at home, home HAProxy and the VM. HAProxy spreads visitors over both tunnels, so they share both lines’ upload; one connection uses one line.</li>
+      <li><b>Public visitor.</b> Hetzner VIP, then HAProxy in TCP mode reading the SNI name, then one of the two WireGuard tunnels (its own, or the other server’s over the vSwitch), OPNsense at home, home HAProxy and the VM. CrowdSec drops known-bad addresses on the Hetzner boxes before HAProxy sees them; for published web names, home HAProxy ends TLS and runs the WAF before passing the request on. HAProxy spreads visitors over both tunnels, so they share both lines’ upload; one connection uses one line.</li>
       <li><b>Family and friends.</b> The NetBird client gets keys and the peer list from the NetBird server, then connects by WireGuard straight to the routing peer on Hetzner HAProxy. From there it follows the same path home. The NetBird server carries traffic only when a direct connection fails.</li>
       <li><b>Backups.</b> Proxmox backs up to the PBS datastore on the bulk storage server at home. The parents' PBS pulls a copy over NetBird, peer to peer between the two houses, and the friend's PBS pulls from the parents'. Backups never pass through Hetzner.</li>
     </ol>
@@ -264,6 +264,10 @@ function initSites() {
       ['check', 'Traffic on 10G servers is metered.', 'The unlimited traffic policy does not cover servers with the 10G uplink. Hetzner includes 20 TB of outgoing traffic per month on them, then charges about €1 per TB. Only published services and NetBird relaying count now; house traffic and backups no longer pass through Hetzner.'],
       ['check', 'No Robot firewall with 10G.', 'Filter on each Hetzner server with nftables, starting with the two public HAProxy boxes.'],
       ['ok', 'TLS stays at home.', 'Hetzner HAProxy passes TLS through by SNI and adds the PROXY protocol header, so certificates and keys never leave home and home HAProxy sees real client addresses.'],
+      ['changed', 'Edge protection on the Hetzner pair.', 'They only see encrypted bytes, so no WAF there. Instead: the CrowdSec firewall bouncer in nftables drops addresses from the community blocklist and from your own WAF and SIEM decisions; stick tables limit connections and connection rate per address; short client and request timeouts stop slowloris.'],
+      ['changed', 'WAF on the home pair.', 'Home HAProxy ends TLS for published web names, so the keys stay at home, and checks each request with CrowdSec AppSec: the OWASP Core Rule Set plus virtual patches for new CVEs. A blocked attacker lands on the blocklist all four boxes share. Mail ports and Element Call’s UDP bypass it.'],
+      ['check', 'Detection mode first.', 'The Core Rule Set flags normal Matrix, Immich uploads, OpenCloud WebDAV and Collabora traffic. Log only for a few weeks, add per-app exclusions, then block.'],
+      ['check', 'Certificates on the home HAProxies.', 'cert-manager keeps issuing the public names; a small job pushes them to both hosts through the HAProxy Data Plane API, or HAProxy fetches them itself with its built-in ACME client in 3.2 and later.'],
     ])}
     <h2>Sites</h2>
     <div class="scroll"><table class="stack">

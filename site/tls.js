@@ -75,6 +75,7 @@ function initTls() {
         ['Security Onion', 'R330 cert bench', 'Its web UI gets the int name. Agents keep Security Onion’s own CA'],
         ['UPS cards, PDUs, NVR, inverter, switch UIs', 'Caddy on the R330 Docker VM', 'Caddy holds the certificate (ups-a.int and so on) and forwards to the device’s own HTTPS. The devices accept connections only from Caddy and Prometheus'],
         ['NetBird and Hetzner HAProxy', 'Their own ACME clients', 'Public services, as before'],
+        ['Home HAProxy (WAF)', 'cert-manager, pushed through the HAProxy Data Plane API (or HAProxy’s own ACME client)', 'The public web names, so HAProxy can end TLS and run the WAF. Keys stay at home'],
       ])}</tbody>
     </table></div>
 
@@ -86,6 +87,7 @@ function initTls() {
         ['Pod to pod across nodes', 'WireGuard, by Cilium', 'encryption.type=wireguard in both Talos clusters. Pods on the same node never leave the host', 'Turn on'],
         ['Node to node', 'WireGuard node encryption, by Cilium', 'encryption.nodeEncryption=true. Cilium leaves control-plane nodes out; their traffic is TLS anyway', 'Turn on'],
         ['Kubernetes API, etcd, kubelet, Talos API', 'TLS, the cluster’s own CAs', 'Talos sets it up', 'Default'],
+        ['Home HAProxy to Gateway', 'TLS, re-encrypted', 'After the WAF has read a published request, HAProxy opens a new TLS connection to the Gateway and verifies its certificate', 'Turn on'],
         ['Gateway to app pods', 'Inside WireGuard', 'Apps that speak TLS themselves get a cert-manager certificate and the Gateway verifies it', 'Turn on'],
         ['Apps to PostgreSQL', 'TLS, CloudNativePG CA', 'Apps connect with sslmode=verify-full', 'Default'],
         ['Ceph daemons and clients', 'msgr2 secure mode', 'ms_cluster_mode, ms_service_mode and ms_client_mode set to secure. ceph-csi and CephFS mounts use ms_mode=secure; Proxmox VMs use librbd', 'Turn on'],

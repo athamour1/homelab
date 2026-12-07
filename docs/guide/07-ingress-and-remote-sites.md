@@ -63,9 +63,39 @@ backend home_tls
     server line2 10.10.10.44:443 send-proxy-v2 check
 ```
 
-Home HAProxy binds with `accept-proxy`, so it sees the real visitor address, and passes TLS to the Kubernetes Gateway. If a line or a Hetzner box fails, the health checks drop that path and the other carries everything. One connection always uses one line.
+Home HAProxy binds with `accept-proxy`, so it sees the real visitor address, and passes TLS to the Kubernetes Gateway (published web names go through the WAF first, below). If a line or a Hetzner box fails, the health checks drop that path and the other carries everything. One connection always uses one line.
 
 Mail and Matrix calls need more than port 443: mail ports through HAProxy with the PROXY protocol, and LiveKit's UDP range through nftables. The plan's [publishing section](../plan/specs.md#publishing-chat-and-mail-from-home) lists them.
+
+### Protection at the edge: all four HAProxies
+
+The Hetzner pair only sees encrypted bytes, so it cannot run a WAF. It filters by address and connection instead:
+
+- **CrowdSec** on hz1 and hz2 with the **nftables firewall bouncer**. It drops addresses on the community blocklist and every address your own WAF or SIEM bans, before HAProxy sees them. Run one CrowdSec engine per box, and share decisions through a CrowdSec LAPI at home so all four boxes block the same addresses.
+- **Stick tables** limit connections per address:
+
+```
+frontend public_tls
+    stick-table type ip size 1m expire 10m store conn_cur,conn_rate(10s)
+    tcp-request connection track-sc0 src
+    tcp-request connection reject if { sc0_conn_cur gt 50 } || { sc0_conn_rate gt 100 }
+    timeout client 30s
+```
+
+Tune the numbers from real traffic: Matrix clients and Immich uploads keep many connections open.
+
+### The WAF on the home pair
+
+Home HAProxy is where TLS can end without keys leaving the house, so the WAF lives there:
+
+1. **Certificates.** The home HAProxies need the public web names. cert-manager keeps issuing them; a small job pushes them to both hosts through the HAProxy Data Plane API. HAProxy 3.2 and later can fetch them itself with its built-in ACME client instead.
+2. **Split the frontend.** Pick by SNI name: published web names go to an `mode http` frontend that ends TLS; everything else (internal names, mail, anything not HTTP) stays in TCP passthrough to the Gateway as before.
+3. **CrowdSec AppSec.** Install CrowdSec on both home HAProxies with the AppSec component (the OWASP Core Rule Set plus CrowdSec's virtual patches for new CVEs) and the **CrowdSec HAProxy SPOA bouncer**. HAProxy asks the bouncer about every request through SPOE and blocks or lets it through.
+4. **Re-encrypt.** The HTTP frontend sets `X-Forwarded-For` and opens a new TLS connection to the Gateway, verifying its certificate (`ssl verify required ca-file ...`).
+5. **Detection mode first.** Log only for a few weeks. The Core Rule Set flags normal Matrix, Immich uploads, OpenCloud WebDAV and Collabora traffic; add per-app exclusions, then switch to blocking.
+6. **Logs.** WAF events to Loki and the SIEM. A ban there reaches all four boxes through the shared decisions.
+
+Check the current CrowdSec AppSec and SPOA bouncer docs for the exact config; they change often.
 
 ## Part B: NetBird and the remote sites
 
@@ -102,6 +132,8 @@ The friend's PBS does the same against the parents'. Backups are encrypted on th
 - From a phone on mobile data, a published service opens with a valid certificate, and home HAProxy logs the phone's real address.
 - Pull OTE line 1: the service keeps working through line 2. Power off hz1: the VIP moves to hz2.
 - `nmap` from outside against your OTE addresses shows nothing open.
+- A request with `?id=1' OR '1'='1` to a published app shows up as a WAF event (detection mode) or gets a 403 (blocking), and the address appears in `cscli decisions list` on all four HAProxies.
+- Opening 200 connections at once from one address gets refused at Hetzner.
 - A NetBird client at the parents' reaches only what its group allows.
 - Restore one VM from the friend's PBS.
 

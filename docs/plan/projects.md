@@ -8,7 +8,7 @@ Every setup in the plan as its own project, in the order you would build it, the
 
 | Figure | Value | Detail |
 | --- | --- | --- |
-| In the plan | 21 | In build order, each linked to its page |
+| In the plan | 23 | In build order, each linked to its page |
 | Side quests | 8 | In the plan, on the Side quests page |
 | Extreme | 12 | Serious, just far too much |
 | Stupid | 18 | No good reason at all |
@@ -73,7 +73,7 @@ More: [Specs page](specs.md)
 
 *In the plan · step 5* · 16 Talos nodes
 
-Talos with Cilium, Gateway API, cert-manager, Rook, Argo CD, Harbor, Kyverno, NeuVector, Authentik and monitoring. Everything else runs on it.
+Talos with Cilium, Gateway API, cert-manager, Rook, Argo CD, Harbor, Kyverno, NeuVector, Tetragon, Trivy Operator, Authentik and monitoring with traces and profiles. gVisor and Kata sandboxes for untrusted code. Everything else runs on it.
 
 - **Uses:** Proxmox VMs, the media node and both GPU servers
 - **Effort:** 5 of 5
@@ -110,9 +110,9 @@ More: [Encryption page](encryption.md)
 
 ### Ingress at Hetzner
 
-*In the plan · step 8* · Published services, nothing else
+*In the plan · step 8* · Published services, behind a WAF
 
-Two HAProxy servers at Hetzner, one WireGuard tunnel per OTE line to OPNsense. The house never exposes a port.
+Two HAProxy servers at Hetzner, one WireGuard tunnel per OTE line to OPNsense. The house never exposes a port. CrowdSec blocklists and rate limits on all four HAProxies, and a CrowdSec AppSec WAF on the home pair, where TLS ends.
 
 - **Uses:** Hetzner AX42 ×2, HAProxy pair at home
 - **Effort:** 3 of 5
@@ -186,13 +186,39 @@ LANCache in Kubernetes caches Steam, Epic, Battle.net and Windows Update on the 
 
 More: [Specs page](specs.md)
 
+### Offline library
+
+*In the plan · step 14* · The internet, kept at home
+
+Kiwix with Wikipedia and Stack Overflow, offline maps of Greece, ArchiveBox for bookmarks and Tube Archivist for YouTube. Works from the bunker with the internet down.
+
+- **Uses:** Production Kubernetes, bulk storage
+- **Effort:** 1 of 5
+- **Stupidity:** 2 of 5
+- **Extra cost:** In the BoM
+
+More: [Specs page](specs.md)
+
 ### Developer platform
 
-*In the plan · step 14* · Your own GitHub
+*In the plan · step 15* · Your own GitHub
 
-Gitea with Actions runners, Harbor, Renovate, SonarQube, Dependency-Track and Coder workspaces on the big-RAM nodes.
+Gitea with Actions runners, Harbor, Renovate, SonarQube, Dependency-Track and Coder workspaces on the big-RAM nodes; vcluster per pull request, Argo previews and canary rollouts, Backstage on top.
 
-- **Uses:** Production Kubernetes
+- **Uses:** Production Kubernetes, the test cluster
+- **Effort:** 3 of 5
+- **Stupidity:** 1 of 5
+- **Extra cost:** In the BoM
+
+More: [Specs page](specs.md)
+
+### Supply-chain gate
+
+*In the plan · step 16* · Nothing runs unscanned
+
+Package proxies for npm, PyPI, Go and apt; app plugins pinned, scanned and baked into images; approved Claude Code plugins, agent skills and MCP servers only; every finding in DefectDojo.
+
+- **Uses:** Gitea Actions, Harbor, Nexus OSS, DefectDojo, ToolHive
 - **Effort:** 3 of 5
 - **Stupidity:** 1 of 5
 - **Extra cost:** In the BoM
@@ -201,7 +227,7 @@ More: [Specs page](specs.md)
 
 ### Security Onion SIEM
 
-*In the plan · step 15* · See everything on the wire
+*In the plan · step 17* · See everything on the wire
 
 A heavy node fed by mirror ports on both switches, plus logs from every device, Kubernetes and the home computers.
 
@@ -214,7 +240,7 @@ More: [SIEM page](siem.md)
 
 ### Power island
 
-*In the plan · step 16* · Grid, sun, battery, diesel
+*In the plan · step 18* · Grid, sun, battery, diesel
 
 Two UPS on day one; then 13.5 kWp of solar on the roof, a 12 kW hybrid inverter, 10 kWh of LiFePO4 and a 15 kVA generator.
 
@@ -227,7 +253,7 @@ More: [Power page](power.md)
 
 ### Solar field and big battery
 
-*In the plan · step 17* · 74 kWp and 215 kWh
+*In the plan · step 19* · 74 kWp and 215 kWh
 
 120 panels in east–west rows on the 500 m² field, two 30 kW inverters and a 215 kWh battery by the house, all on the main board with zero export; in a power cut it runs the whole site. About 43 % of the year’s electricity, 56 % with the building’s roof array.
 
@@ -240,7 +266,7 @@ More: [Power page](power.md)
 
 ### Family and friends sites
 
-*In the plan · step 18* · Three houses, one network
+*In the plan · step 20* · Three houses, one network
 
 NetBird to the parents’ and the friend’s houses, with a PBS chain: home to parents, parents to friend.
 
@@ -253,9 +279,9 @@ More: [Remote sites page](remote-sites.md)
 
 ### Local AI
 
-*In the plan · step 19* · Two HGX B300 servers
+*In the plan · step 21* · Two HGX B300 servers
 
-vLLM, Open WebUI, LiteLLM, ComfyUI and embeddings for the family and your coding agents, on 16 B300 GPUs.
+vLLM through KServe and llm-d, Open WebUI, LiteLLM, ComfyUI and embeddings for the family and your coding agents, on 16 B300 GPUs. Guardrails on every answer, Langfuse traces, and only approved skills and MCP servers.
 
 - **Uses:** Rack 2: GPU servers
 - **Effort:** 5 of 5
@@ -266,7 +292,7 @@ More: [Specs page](specs.md)
 
 ### Retro telco lab
 
-*In the plan · step 20* · Your own phone company and ISP
+*In the plan · step 22* · Your own phone company and ISP
 
 Asterisk exchange, a real PBX, an MDF, a DSLAM and a Cisco 7206 BRAS: analog phones and VDSL in every room, real outside calls through the OTE lines, and missed calls in Matrix.
 
@@ -279,7 +305,7 @@ More: [Retro lab page](retro-lab.md)
 
 ### Arm and RISC-V corner
 
-*In the plan · step 21* · Three CPU architectures
+*In the plan · step 23* · Three CPU architectures
 
 An Ampere Altra Max as the Arm worker in the test cluster, four MS-R1s as the Arm lab k0s cluster with 256 GB, and four RISC-V boards as their own k0s cluster.
 

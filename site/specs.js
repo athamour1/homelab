@@ -217,7 +217,7 @@ function initSpecs() {
       <li>Build images in the Talos Image Factory. VMs get the QEMU guest agent extension. ${ai('The B300 servers get nvidia-open-gpu-kernel-modules, nvidia-container-toolkit and nvidia-fabricmanager, all on one driver version, plus AMD microcode. The media node gets the first two.', 'The media node gets nvidia-open-gpu-kernel-modules and nvidia-container-toolkit on one driver version.')} Blackwell needs NVIDIA's open kernel modules.</li>
       <li data-ai="on">The B300 servers need Fabric Manager and its NVLink Subnet Manager running before CUDA can start. Load ib_umad next to the nvidia modules. In Talos 1.14 the subnet manager crashed until an extensions fix in October 2026 (siderolabs/extensions issue 1283), so use an extensions build that includes it.</li>
       <li>Manage the cluster with talosctl and a config generator such as talhelper, kept in Git. Omni is Sidero's optional manager.</li>
-      <li>The home HAProxy pair forwards to the Gateway's LoadBalancer address on VLAN 10. TLS ends at the Gateway.</li>
+      <li>The home HAProxy pair forwards to the Gateway's LoadBalancer address on VLAN 10. Internal traffic passes through and TLS ends at the Gateway. Published web names are the exception: HAProxy ends their TLS, runs the WAF, then opens a new TLS connection to the Gateway with X-Forwarded-For set.</li>
     </ul>
 
     <h2>Platform services</h2>
@@ -381,6 +381,7 @@ function initSpecs() {
     ]) : ''}
     ${appTable('Security and supply chain', [
       ['Package proxies: Nexus OSS (or Verdaccio and devpi)', 'Every npm, PyPI, Go, Maven and apt fetch goes through you, cached, scanned and blockable. CI and dev pods get no other way out', 'Kubernetes', 'RGW', 'Next'],
+      ['WAF: CrowdSec AppSec', 'Checks every request to a published web service against the OWASP Core Rule Set and CrowdSec’s virtual patches for new CVEs. Run in detection mode for a few weeks and add exclusions for Matrix, Immich uploads, OpenCloud WebDAV and Collabora before blocking. Mail and Element Call’s UDP bypass it: it only understands HTTP', 'Home HAProxy pair, CrowdSec SPOA bouncer; CrowdSec engine on the same hosts', 'Logs to Loki and the SIEM', 'Next'],
       ['DefectDojo', 'One list of findings from Trivy, SonarQube, Dependency-Track, the skill scanners and the red-team jobs', 'Kubernetes', 'PostgreSQL', 'Later'],
       AI_ON && ['Skill and plugin gate', 'Approved Claude Code plugins and agent skills live in a Gitea marketplace repo. A merge request runs SkillSpector and GuardDog, then a person approves. Claude Code only trusts that marketplace through managed settings; Hermes and OpenCode read skills from the same repo', 'Gitea Actions', 'Gitea', 'Next'],
       ['Extension images', 'Plugins for ComfyUI, Open WebUI, Grafana and the other web apps are pinned in Git, scanned in CI and baked into images in Harbor. In-app installs off, read-only filesystems, no internet egress', 'Gitea Actions, Harbor', 'Harbor', 'Next'],

@@ -20,6 +20,8 @@ Runbooks for after the build. Keep them short, keep them current, and print the 
 | Talos | `talosctl upgrade` node by node, test cluster first | Use the saved Image Factory schematic, or extensions disappear |
 | Kubernetes | `talosctl upgrade-k8s` | Check deprecated APIs first |
 | Apps | Renovate opens pull requests; merge to test, then production | |
+| KServe, llm-d, Kueue | Pinned versions, GPU test namespace first | Alpha and beta APIs: read the release notes for resource changes |
+| CrowdSec rules | Hub updates on all four HAProxies | New WAF rules start in detection mode for a week |
 
 ## When something fails
 
@@ -44,6 +46,9 @@ Runbooks for after the build. Keep them short, keep them current, and print the 
 - [ ] No certificate under 30 days.
 - [ ] Renovate pull requests reviewed.
 - [ ] Security Onion: no unreviewed high-severity alerts.
+- [ ] WAF: blocked requests reviewed for false positives; CrowdSec decisions in step on all four HAProxies.
+- [ ] Trivy Operator and Kyverno Policy Reporter: no new critical findings; DefectDojo triaged.
+- [ ] Extension, skill and plugin repos: pending merge requests scanned and reviewed.
 - [ ] Pull one PDU plug ([chapter 11](11-power.md)).
 
 ## Adding a person

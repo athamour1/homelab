@@ -95,7 +95,7 @@ function initK8s() {
       <tbody>${rows([
         ['Control plane', 'Both Talos', '3 VMs each', 'node-role.kubernetes.io/control-plane', 'NoSchedule (Talos default)', 'etcd, the API server, scheduler and controllers. No apps'],
         ['General workers', 'Production', '10 VMs, two per Proxmox node', 'topology.kubernetes.io/zone = its Proxmox node', 'None', 'Every app without special needs'],
-        AI_ON && ['GPU', 'Production', '2 HGX B300 servers', 'gpu=b300', 'nvidia.com/gpu:NoSchedule', 'vLLM, Ollama, ComfyUI, embeddings, Whisper'],
+        AI_ON && ['GPU', 'Production', '2 HGX B300 servers', 'gpu=b300', 'nvidia.com/gpu:NoSchedule', 'vLLM through KServe and llm-d, Ollama, ComfyUI, embeddings, guardrails, Whisper; Kueue queues the jobs'],
         ['Media', 'Production', 'The media node', 'gpu=media', 'nvidia.com/gpu:NoSchedule', ai('Jellyfin, Tdarr, Immich machine learning', 'Jellyfin, Tdarr, Immich machine learning, Whisper')],
         ['Test workers', 'Test', '5 VMs, one per test node', 'topology.kubernetes.io/zone = its test node', 'None', 'The same apps as production, from the test overlay'],
         ['Arm', 'Test', 'The Ampere server in rack 3', 'kubernetes.io/arch=arm64 (set by Kubernetes)', 'arch=arm64:NoSchedule', 'Native arm64 CI builds and multi-arch image tests'],
@@ -107,6 +107,7 @@ function initK8s() {
     <h2>How a pod finds its node</h2>
     <ol class="flow">
       <li><b>Ordinary apps.</b> They land on the general workers. A topology spread constraint on the zone label puts replicas on different Proxmox nodes, not just different VMs.</li>
+      <li><b>Untrusted code.</b> In the namespaces that run other people’s code (ComfyUI nodes, Open WebUI tools, agent sandboxes, CI from forks) Kyverno sets runtimeClassName: gvisor, so the pod gets its own kernel. Kata is the fallback for apps gVisor cannot run.</li>
       ${ai('<li><b>GPU apps.</b> A GPU limit, a toleration for nvidia.com/gpu and the node selector gpu: b300. Video apps use gpu: media instead.</li>', '<li><b>Video apps.</b> A GPU limit, a toleration for nvidia.com/gpu and the node selector gpu: media.</li>')}
       <li><b>Arm jobs.</b> A toleration for arch=arm64 and the node selector kubernetes.io/arch: arm64. The image must include an arm64 build; Harbor keeps both architectures under one tag.</li>
       <li><b>Control planes.</b> Nothing else runs there. Talos keeps the taint on.</li>
