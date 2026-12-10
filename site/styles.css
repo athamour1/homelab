@@ -722,6 +722,15 @@ body.pk-lock { overflow: hidden; }
 /* 3D view of the room */
 .r3d-tools .lbl { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); margin-left: 6px; }
 .r3d-tools button.on, .r3d-tools button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); }
+/* the views, a menu per category: the category with the current view is marked like a pressed button */
+.r3d-cat { position: relative; }
+.r3d-cat > summary { list-style: none; font-size: 14px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); cursor: pointer; user-select: none; }
+.r3d-cat > summary::-webkit-details-marker { display: none; }
+.r3d-cat > summary::after { content: '▾'; margin-left: 6px; color: var(--mute); }
+.r3d-cat > summary:hover, .r3d-cat[open] > summary { border-color: var(--accent); }
+.r3d-cat:has(button.on) > summary { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); }
+.r3d-pop { position: absolute; top: calc(100% + 4px); left: 0; z-index: 30; display: flex; flex-direction: column; gap: 4px; min-width: 220px; padding: 6px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); }
+.r3d-pop button { text-align: left; }
 .r3d-stage { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 78vh; border-radius: 12px; overflow: hidden; background: #15130f; border: 1px solid var(--line); touch-action: none; }
 .r3d-stage canvas { display: block; width: 100% !important; height: 100% !important; }
 .r3d-stage canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -794,6 +803,8 @@ body.pk-lock { overflow: hidden; }
   #r3d-wrap.menu .r3d-tools { transform: none; visibility: visible; transition: transform .22s ease; }
   #r3d-wrap .r3d-tools button { text-align: left; padding: 10px 12px; font-size: 15px; }
   #r3d-wrap .r3d-tools .lbl { margin: 10px 0 0 2px; }
+  #r3d-wrap .r3d-cat > summary { padding: 10px 12px; font-size: 15px; }
+  #r3d-wrap .r3d-pop { position: static; margin-top: 4px; padding: 0 0 0 10px; border: 0; box-shadow: none; background: none; min-width: 0; }
   .r3d-dhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
   .r3d-dhead b { font-weight: 500; font-size: 16px; }
   #r3d-wrap .r3d-dhead .r3d-x { padding: 0 10px; font-size: 22px; line-height: 34px; text-align: center; color: var(--ink); border-color: var(--line); background: var(--panel); }

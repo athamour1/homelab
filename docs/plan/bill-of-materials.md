@@ -4,7 +4,7 @@
 
 | Total | Amount |
 | --- | --- |
-| One-time | € 1,573,953 |
+| One-time | € 1,603,873 |
 | Recurring | € 5,181 per month |
 
 ## Compute: 5× Proxmox nodes
@@ -62,20 +62,24 @@ Subtotal € 14,596
 
 ## House: Wi-Fi mesh and CCTV
 
-Subtotal € 4,510
+Subtotal € 24,130
 
 | Ref | Item | Spec | Qty | Unit € | Line € | Status | Buy | Where |
 | --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
 | W1 | **PoE+ switch for Wi-Fi, 8–16 ports, SFP+ uplink** | Trunks VLAN 70, 71, 72 and 79 to the access points. Check the PoE budget: Wi-Fi 7 access points can need 25–30 W each | 1 | 350 | 350 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=PoE+switch+16+port+SFP%252B) | Rack 1 |
 | W2 | **Wi-Fi 7 mesh access point, ceiling, PoE** | Set qty for your house. Wired backhaul where you can run cable; wireless mesh hop elsewhere. Multi-SSID with VLAN tags | 4 | 200 | 800 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=WiFi+7+access+point+PoE) |  |
-| V1 | **PoE+ switch for CCTV, 16 ports, SFP+ uplink** | VLAN 60 only. Cameras and the NVR | 1 | 300 | 300 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=PoE+switch+16+port+SFP%252B) | Rack 1 |
-| V2 | **IP camera, 4 MP, PoE, H.265, ONVIF** | Set qty for your house. No internet access; the NVR records them | 8 | 120 | 960 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=IP+camera+4MP+PoE) |  |
-| V3 | **NVR host, 2U, with 4× 8 TB HDD** | Frigate or similar. 8 cameras at about 4 Mbit/s fill about 10 TB in 30 days, so 24 TB usable keeps roughly 70 days. Kept off Ceph<br>*Price check: 8 TB NAS drives cost €215–420 in EU shops in late 2026, so the four drives are most of this line* | 1 | 1,800 | 1,800 | checked | [MaxMyBuild](https://www.maxmybuild.com/de/storage/hard-drives/seagate-ironwolf-pro/8tb) | Rack 1 |
-| V4 | **Cat6 house runs: cable, keystones, outdoor-rated cable for cameras** | Kit | 1 | 300 | 300 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=cat6+cable+305m) |  |
+| V1 | **PoE+ switch for CCTV, 48 ports, SFP+ uplink, about 740 W PoE** | VLAN 60 only. The building’s 26 cameras and the NVR; the cameras out on the property use the cabinet and house switches | 1 | 1,100 | 1,100 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=PoE+switch+48+port+SFP%252B) | Rack 1 |
+| V2 | **IP camera, 4 MP, PoE, H.265, ONVIF** | 64 across the property, as on the 3D view’s CCTV monitor. No internet access; the NVR records them | 64 | 120 | 7,680 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=IP+camera+4MP+PoE) |  |
+| V3 | **NVR host, 2U 12-bay, 8× 20 TB HDD, 2 Corals, Intel Arc A380, 64 GB** | Frigate. 64 cameras at about 4 Mbit/s write 2.8 TB a day; RAID-Z2 over 8 × 20 TB keeps about 105 TB, about five weeks, with 4 bays to grow. Detection at 5 frames a second is up to 320 frames a second when every camera sees motion: two dual Edge TPU Corals manage about 400. The Arc A380 decodes the 64 detect streams. Kept off Ceph<br>*Price check: The eight 20 TB drives are about €3,000 of this line* | 1 | 5,200 | 5,200 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=ironwolf+pro+20tb) | Rack 1 |
+| V4 | **Cat6 runs: cable, keystones, outdoor-rated cable for cameras** | Kit: the building’s camera and access point runs, and each outdoor camera to its cabinet or house switch | 1 | 1,200 | 1,200 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=cat6+cable+305m) |  |
+| V5 | **PoE+ switch for each house, 16 ports, 2× SFP+** | In each house’s basement: its 8 cameras and its access points. Trunk from its cabinet: the house’s own family VLAN, guest, IoT, CCTV and AP management | 3 | 300 | 900 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=PoE+switch+16+port+SFP%252B) |  |
+| V6 | **Outdoor distribution cabinet: IP55 street cabinet on a plinth, fibre splice and patch, telephone terminations, 8-port industrial PoE+ switch with 2× SFP+, surge protection** | Four round the property: north by the gate, east, south-east and south-west by the solar fields. Each feeds the nearest house with fibre and phone pairs and powers the cameras near it | 4 | 1,200 | 4,800 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=industrial+PoE+switch+SFP) |  |
+| V7 | **Single-mode fibre, ducts and 10G LR optics for the cabinets and houses** | Switch B to each cabinet through the tunnels and ducts, and each cabinet on to its house | 1 | 1,500 | 1,500 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=single+mode+fiber+outdoor) |  |
+| V8 | **Outdoor multi-pair telephone cable, 20 pairs, with LSA blocks for the cabinets** | From the MDF to each cabinet, and on to each house | 1 | 600 | 600 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=kalodio+tilefonou+exoterikou+xorou) |  |
 
 ## Rack 2: GPU servers, bulk storage, test cluster
 
-Subtotal € 1,234,500
+Subtotal € 1,244,800
 
 | Ref | Item | Spec | Qty | Unit € | Line € | Status | Buy | Where |
 | --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
@@ -86,7 +90,11 @@ Subtotal € 1,234,500
 | G4 | **E1.S NVMe 7.68 TB for the model cache** | Eight per GPU server: about 61 TB each<br>*Price check: The Gold Series configuration priced in G1 already includes the E1.S drives (60.8 TB per server). Bought separately they are about $1,660–3,000 each* | 16 | 0 | 0 | included in G1 | [Supermicro store](https://store.supermicro.com/nl_en/as-8126gs-nb3rt-01-g2-pre-config.html) | Rack 2 |
 | B1 | **Bulk storage head, 2U 12-bay LFF (R730xd LFF class), used** | Proxmox Backup Server on ZFS: PBS datastore and NFS media share. 256 GB RAM for the ZFS cache, external SAS HBA to the JBOD, 2× 10 GbE<br>*Price check: R730xd 12-bay with 2× E5-2680 v4 from about €162 used; 256 GB as 8× 32 GB LRDIMM at $50–79 each is most of it* | 1 | 1,100 | 1,100 | checked | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=R730xd+12+LFF+E5-2680+v4) | Rack 2 |
 | B3 | **60-bay 4U SAS JBOD, used** | Supermicro or WD Data60 class, dual expanders, staggered spin-up<br>*Price check: EMC DS60 and NetApp DS460C 60-bay SAS3 shelves €340–540 on eBay.de, plus freight for about 100 kg* | 1 | 900 | 900 | checked | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=60+bay+JBOD+SAS3) | Rack 2 |
-| B4 | **External SAS HBA (9300-8e class) and SAS cables** | Head to JBOD | 1 | 200 | 200 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=LSI+9300-8e) |  |
+| B4 | **External SAS HBA (9300-8e class) and SAS cables** | Two in the head: one to the JBOD, one to the tape autoloader | 2 | 200 | 400 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=LSI+9300-8e) |  |
+| B5 | **LTO-9 tape autoloader, 2U, 16 slots, SAS (Quantum SuperLoader 3 class)** | One LTO-9 drive, two 8-slot magazines: 288 TB native in the loader. Proxmox Backup Server writes its tape backups to it through its own changer support | 1 | 7,000 | 7,000 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=SuperLoader+3+LTO-9) |  |
+| B6 | **LTO-9 tape cartridges, 18 TB native** | 16 in the loader, 8 rotating off-site to the parents’ safe; plus a cleaning tape | 25 | 100 | 2,500 | estimate | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=LTO-9+tape) |  |
+| B7 | **External USB BDXL Blu-ray burner with M-DISC support** | Used at the desk workstation, which reads the photos and documents from the bulk pool over NFS. Burns 100 GB M-DISC BDXL | 1 | 150 | 150 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=BDXL+M-DISC+burner) |  |
+| B8 | **M-DISC BDXL 100 GB write-once discs** | Yearly archive of the Immich photos, the Paperless documents and an encrypted Vaultwarden export, in two copies: one at home, one at the friend’s house. 25 discs is a few years’ worth | 25 | 18 | 450 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=M-DISC+BDXL+100GB) |  |
 | B2 | **20 TB enterprise HDD** | 72 drives: seven RAIDZ2 groups of ten plus two hot spares. About 1.12 PB after parity, roughly 1 PiB. 2026 prices are around €50 per TB<br>*Price check: New in the EU: Exos X20 20 TB about €1,099 (Oct 2026, Germany). Recertified 20 TB drives sell for about $330–470, which would cut this line by roughly two thirds* | 72 | 1,000 | 72,000 | checked | [Skroutz search](https://www.skroutz.gr/search?keyphrase=Exos+X20+20TB) | Rack 2 |
 | Y1 | **SIEM heavy node, 2U, one AMD EPYC (64 cores), 512 GB DDR5** | Security Onion sensor and search node. Dual 100G ConnectX-6 Dx for the two 40G mirror ports, dual 25G for data, 2× boot SSD<br>*Price check: A refurbished Dell R7615 with an 84-core EPYC 9634 and 512 GB DDR5 was listed at $12,979; add about $1,500 for the 100G and 25G cards. DDR5 alone is $890–1,200 per 64 GB stick now* | 1 | 15,000 | 15,000 | checked | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=PowerEdge+R7615+512GB) | Rack 2 |
 | Y2 | **NVMe 7.68 TB for Elasticsearch and packet capture** | Eight in the heavy node: about 30 TB usable in RAID 10<br>*Price check: Samsung PM9A3 7.68 TB U.2 was $1,250 new in July 2026 but swings up to $3,000–4,000 at some sellers; QLC drives like the Solidigm D5-P5336 are about $960. Buy when cheap* | 8 | 1,500 | 12,000 | checked, volatile | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=PM9A3+7.68TB+U.2) | Rack 2 |
@@ -266,7 +274,6 @@ Subtotal € 0
 
 | Ref | Item | Spec | Qty | Unit € | Line € | Status | Buy | Where |
 | --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
-| O1 | **LTO-9 tape drive (optional tape tier)** | Set qty 1 to include | 0 | 2,500 | 0 | optional | [eBay.de search](https://www.ebay.de/sch/i.html?_nkw=LTO-9+drive) |  |
 | O2 | **Raspberry Pi 4 as a third-site vote** | Not needed for one 5-node cluster on one site | 0 | 80 | 0 | optional | [Skroutz search](https://www.skroutz.gr/search?keyphrase=Raspberry+Pi+4) |  |
 | O3 | **VyOS vRouter inside Hetzner (only if you need segmentation)** | Runs as a VM on existing boxes. If you add it, use two units with VRRP | 0 | 0 | 0 | optional | [VyOS](https://vyos.io/) |  |
 

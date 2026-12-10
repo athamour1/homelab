@@ -16,18 +16,12 @@ function initRoom3d() {
       <div class="tools r3d-tools" id="r3d-tools">
         <div class="r3d-dhead"><b>3D view</b><button type="button" class="r3d-x" id="r3d-menux" aria-label="Close the menu">×</button></div>
         <span class="lbl">View</span>
-        <button type="button" data-r3v="glass" class="on">Through the glass</button>
-        <button type="button" data-r3v="cold">Cold side</button>
-        <button type="button" data-r3v="hot">Hot side</button>
-        <button type="button" data-r3v="above">From above</button>
-        <button type="button" data-r3v="desk">Your desk</button>
-        <button type="button" data-r3v="hall">Hall</button>
-        <button type="button" data-r3v="theater">Theater</button>
-        <button type="button" data-r3v="av">AV room</button>
-        <button type="button" data-r3v="music">Music room</button>
-        <button type="button" data-r3v="building">Whole building</button>
-        <button type="button" data-r3v="plot">The plot</button>
-        <button type="button" data-r3v="outside">Outside</button>
+        ${[['Server room', [['glass', 'Through the glass'], ['cold', 'Cold side'], ['hot', 'Hot side'], ['above', 'From above'], ['desk', 'Your desk']]],
+          ['Building', [['hall', 'Hall'], ['theater', 'Theater'], ['av', 'AV room'], ['music', 'Music room'], ['building', 'Whole building']]],
+          ['Underground', [['basement', 'Basement'], ['tunnel', 'Tunnel to the north house'], ['bunker', 'Bunker']]],
+          ['Houses', [['nhOut', 'North house'], ['nhLiving', 'North house: living room'], ['nhKitchen', 'North house: kitchen and dining'], ['nhBedroom', 'North house: main bedroom'], ['nhBasement', 'North house: basement'], ['ehOut', 'East house'], ['sehOut', 'South-east house']]],
+          ['Outside', [['outside', 'Outside'], ['plot', 'The plot'], ['solar', 'Solar fields'], ['generator', 'Generator and battery']]]]
+          .map(([cat, vs]) => `<details class="r3d-cat"><summary>${cat}</summary><div class="r3d-pop">${vs.map(([v, t]) => `<button type="button" data-r3v="${v}"${v === 'glass' ? ' class="on"' : ''}>${t}</button>`).join('')}</div></details>`).join('')}
         <button type="button" id="r3d-walk" aria-pressed="false">Walk in</button>
         <span class="lbl">Show</span>
         <button type="button" id="r3d-cut" aria-pressed="false">Lift the ceiling</button>
@@ -42,8 +36,13 @@ function initRoom3d() {
       </div>`;
     host.querySelectorAll('[data-r3v]').forEach(b => b.addEventListener('click', () => {
       host.querySelectorAll('[data-r3v]').forEach(x => x.classList.toggle('on', x === b));
+      b.closest('details').open = false;
       if (r3d) r3d.setView(b.dataset.r3v);
     }));
+    // one category menu open at a time; a click anywhere else closes it
+    const cats = [...host.querySelectorAll('.r3d-cat')];
+    cats.forEach(d => d.addEventListener('toggle', () => { if (d.open) cats.forEach(o => { if (o !== d) o.open = false; }); }));
+    document.addEventListener('click', ev => { if (!ev.target.closest('.r3d-cat')) cats.forEach(d => { d.open = false; }); });
     document.getElementById('r3d-walk').addEventListener('click', () => { if (r3d) { r3d.sound.gesture(); r3d.walk(!r3d.walking()); } });
     document.getElementById('r3d-lights').addEventListener('click', () => { if (r3d) r3d.setLights(!r3d.lights()); });
     const statB = document.getElementById('r3d-statb');

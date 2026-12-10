@@ -22,7 +22,8 @@ Line colours: WAN, Uplink, Storage, Management, Corosync, Wi-Fi, CCTV, Retro lab
 - *Changed* · **Wi-Fi and CCTV added as their own physical planes.** Each has its own PoE switch, so a camera or access point problem never touches the server switches. Each switch has one uplink to switch B carrying only its own VLANs, and OPNsense routes and filters them.
 - *Check* · **Mesh backhaul.** Run cable to every access point you can. Each wireless mesh hop roughly halves the speed for the devices behind it.
 - *Check* · **PoE budget.** Wi-Fi 7 access points can need 25 to 30 W each and cameras 5 to 12 W. Check the total against each switch’s PoE budget.
-- *Check* · **CCTV storage stays off Ceph.** 8 cameras at about 4 Mbit/s write about 10 TB in 30 days. The NVR keeps that on its own disks, so Ceph’s flash is not spent on recordings.
+- *Changed* · **Outdoor distribution cabinets.** Four cabinets round the property carry the fibre from switch B, the phone pairs from the MDF and a PoE switch for the cameras near them. Each feeds the nearest house, whose switch trunks its own family VLAN (73, 74 or 75) with the shared guest, IoT, CCTV and AP management VLANs.
+- *Check* · **CCTV storage stays off Ceph.** 64 cameras at about 4 Mbit/s write about 83 TB in 30 days. The NVR keeps about five weeks on its own disks, so Ceph’s flash is not spent on recordings.
 - *Correct* · **Cameras have no internet.** That stops vendor clouds and remote access through the camera maker. Update camera firmware by hand from the family network.
 
 ## VLANs and addresses
@@ -50,7 +51,11 @@ The VLAN list, every machine’s IP addresses and the switch port at the end of 
 | Wi-Fi | Wi-Fi PoE switch SFP+ uplink | Switch B | SFP+ DAC | 1 |
 | Wi-Fi | Mesh access points | Patch panel E, then the Wi-Fi PoE switch | Cat6 house runs | 4 |
 | CCTV | CCTV PoE switch SFP+ uplink | Switch B | SFP+ DAC | 1 |
-| CCTV | Cameras | Patch panel E, then the CCTV PoE switch | Cat6, outdoor-rated outside | 8 |
+| CCTV | The building’s cameras | Patch panel E, then the CCTV PoE switch | Cat6 | 26 |
+| CCTV | House and outdoor cameras | Their house switch or the nearest cabinet | Cat6, outdoor-rated | 38 |
+| Property | Distribution cabinets | Switch B 1/1/38–41 | Single-mode fibre through the tunnels and ducts | 4 |
+| Property | House switches | The nearest cabinet | Single-mode fibre | 3 |
+| Property | Phone pairs to the cabinets and houses | The MDF | 20-pair outdoor telephone cable | 4 |
 | CCTV | NVR | CCTV PoE switch | Cat6 | 1 |
 | Rack 2 | GPU servers 40 GbE, two each | Switch A and switch B | QSFP+ DAC | 4 |
 | Rack 2 | GPU server 1 to GPU server 2, 800G, one per GPU rail | Each other, no switch | 800G OSFP DAC | 8 |

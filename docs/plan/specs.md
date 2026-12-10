@@ -415,6 +415,8 @@ The figures in this table are estimates, not measurements. Speed depends on the 
 | Disks | 72 × 20 TB: seven RAIDZ2 groups of ten, two hot spares | About 1.12 PB after parity, roughly 1 PiB |
 | Layout | One pool, two datasets: media (NFS) and the PBS datastore | Only the PBS dataset is copied off-site; the parents’ NAS cannot hold a petabyte |
 | Network | 2 × 10 GbE to switch A, VLAN 22 | Enough for media streams and nightly backups |
+| Tape | LTO-9 autoloader, 2U, 16 slots, on a second SAS HBA | PBS writes the datastore to tape weekly; a monthly set goes to the parents’ safe, offline |
+| M-DISC | USB BDXL burner at the desk, 100 GB write-once discs | Once a year the photos, documents and a Vaultwarden export, encrypted, in two copies: home and the friend’s house |
 | Power | About 1 kW | Roughly 9 W per drive plus the head and JBOD |
 
 ## Concept check
@@ -433,6 +435,8 @@ The figures in this table are estimates, not measurements. Speed depends on the 
 - *Check* · **Fabric Manager on Talos.** HGX systems need Fabric Manager and its NVLink Subnet Manager, which Talos ships as the nvidia-fabricmanager extension. A 1.14 build had a subnet manager crash, fixed in October 2026. Test on one server before you rely on it.
 - *Check* · **Test pools share production Ceph.** That keeps the test cluster identical to production, but heavy test load still uses the same SSDs. If tests start to slow production, give the test nodes six SSDs each and their own Ceph.
 - *Changed* · **Local backups first.** PBS now sits on the bulk storage server, so restores are fast. The parents’ and friend’s PBS keep the off-site copies.
+- *Changed* · **M-DISC for what cannot be replaced.** Photos and documents also go on write-once discs once a year. A third kind of medium that no software can wipe, kept at the friend’s house.
+- *Changed* · **A tape tier.** An LTO-9 autoloader under the SIEM node takes the PBS datastore to tape. Tapes on a shelf cannot be reached by ransomware or a stolen admin login, which the online off-site copies can.
 - *Check* · **GPU server price.** Configured HGX B300 servers were priced at about $551,000 to 600,000 each in late 2026, with lead times of up to several months. The BoM uses €550,000 each, about three quarters of the whole plan. Get quotes, and set the qty to 1 to start with one.
 - *Check* · **Power and cooling for the GPUs.** Both servers at full load draw about 29 kW and turn it into heat. They get two 63 A three-phase circuits, the room gets six ducted units behind a drywall partition, and the grid connection must grow. See the power page.
 - *Check* · **Home Assistant stays out of Kubernetes.** Its add-ons, backups and updates are built for Home Assistant OS. Use a network Zigbee coordinator so the VM can move between nodes.

@@ -4,7 +4,7 @@
 
 | Figure | Value | Detail |
 | --- | --- | --- |
-| Datacenter, one-time (estimate) | € 1,573,953 |  |
+| Datacenter, one-time (estimate) | € 1,603,873 |  |
 | Recurring per month (estimate) | € 5,181 / mo |  |
 | Building and its rooms (estimate) | € 739,459 | The building in the field, the hall, theater, music room, kitchen and the roof solar. Not in the datacenter total |
 | RAM, racks 1 and 2 | 11.2 TB | Production 2.5 TB (2 TB with one node down), test cluster 1.25 TB, GPU servers 6 TB, everything else 1.4 TB |

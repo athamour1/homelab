@@ -210,17 +210,17 @@ export function drawK8s(c, s, ai, now = Date.now()) {
 }
 
 // ---------- the CCTV board: a header and four panels; the scene lays the camera feeds over the panels ----------
-export const CCTV = ['CAM 01 · Cold aisle', 'CAM 02 · Hot aisle', 'CAM 03 · Office', 'CAM 04 · Glass door'];
 // where each feed goes on the 1280 × 720 board, in pixels
 export const CCTV_FEEDS = [0, 1, 2, 3].map(i => {
   const pw = (1280 - 32 - 12) / 2, ph = (720 - 56 - 16 - 12) / 2, x = 16 + (i % 2) * (pw + 12), y = 56 + Math.floor(i / 2) * (ph + 12);
   return { x: x + 6, y: y + 34, w: pw - 12, h: ph - 40, panel: [x, y, pw, ph] };
 });
-export function drawCctv(c, now = Date.now()) {
+// four feeds at a time: names, the four cameras' names; first, the first one's number (from 1); total, how many there are
+export function drawCctv(c, names, first, total, now = Date.now()) {
   const g = c.getContext('2d'), W = c.width, H = c.height, t = clock(), rec = Math.floor(now / 1000) % 2 === 0;
-  head(g, W, H, 'CCTV  /  4 cameras', `recording   ·   1 frame/s   ·   ${t}`);
+  head(g, W, H, `CCTV  /  ${total} cameras  /  ${first}–${first + names.length - 1}`, `next four every minute or on click   ·   ${t}`);
   CCTV_FEEDS.forEach((f, i) => {
-    const [x, y, w, h] = f.panel; panel(g, x, y, w, h, CCTV[i]);
+    const [x, y, w, h] = f.panel; panel(g, x, y, w, h, names[i] ? `CAM ${String(first + i).padStart(2, '0')} · ${names[i]}` : '');
     g.fillStyle = '#05060a'; g.fillRect(f.x, f.y, f.w, f.h);
     g.font = F(13, 500); g.textAlign = 'right'; g.fillStyle = K.mute; g.fillText(t, x + w - 12, y + 24);
     const tw = g.measureText(t).width; g.fillStyle = rec ? K.red : '#5a1d24'; g.beginPath(); g.arc(x + w - 12 - tw - 50, y + 19, 5, 0, 7); g.fill();

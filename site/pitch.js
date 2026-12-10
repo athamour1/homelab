@@ -130,7 +130,7 @@ function pitchSlides() {
       id: 'racks', cls: 'pk-split', kick: 'The hardware', title: 'Three racks, side by side',
       body: `<div class="pk-rackgrid"><div class="pk-in pk-rackpic">${pkRackRow(11)}</div><div class="pk-rackfacts">
         <div class="pk-in"><b>Rack 1 · production</b><p>OPNsense pair, both core switches, five Proxmox nodes, five Ceph hosts, the R330 control bench and two UPS. ${used('r1')} of 42 U.</p></div>
-        <div class="pk-in"><b>${esc(RACKS.r2.label)}</b><p>${ai('Two HGX B300 servers, the', 'The')} media node, a petabyte of disks, the SIEM and the five-node test cluster. ${used('r2')} of 42 U.</p></div>
+        <div class="pk-in"><b>${esc(RACKS.r2.label)}</b><p>${ai('Two HGX B300 servers, the', 'The')} media node, a petabyte of disks with a tape autoloader, the SIEM and the five-node test cluster. ${used('r2')} of 42 U.</p></div>
         <div class="pk-in"><b>Rack 3 · retro lab</b><p>A phone exchange, a DSLAM, a Cisco 7206 and Sun servers, plus the Arm and RISC-V corner. ${used('r3')} of 42 U.</p></div>
       </div></div>`,
       notes: 'Real front photos, to scale. Rack 1 is what the family depends on; rack 2 is where things are tried first; rack 3 is for fun.',
@@ -150,7 +150,7 @@ function pitchSlides() {
       body: `<p class="pk-lede pk-in">Everyday traffic leaves straight through the two OTE lines. Published services arrive from Hetzner through two WireGuard tunnels, so the house never opens a port.</p>
         <div class="pk-chains pk-c">${pkChain('Everyday traffic', COL.uplink, [['Phones, PCs, TVs', 'family, guest, IoT'], [`${vlans} VLANs`, 'one per purpose'], ['OPNsense', 'HA pair, DEC4280'], ['OTE lines 1 and 2', 'both active'], ['Internet', 'stays in Greece']])}
         ${pkChain('Published services', COL.tunnel, [['Visitors', 'family and friends'], ['Hetzner', '2 × HAProxy'], ['WireGuard ×2', 'one per OTE line'], ['OPNsense', 'filters every packet'], ['HAProxy + WAF', 'at home'], ['Kubernetes', 'the apps']])}</div>
-        <div class="pk-chips pk-in"><span>10 and 40 GbE: two Dell S4048-ON</span><span>Wi-Fi 7 mesh</span><span>8 wired cameras on their own VLAN</span><span>Every IP and port written down</span></div>`,
+        <div class="pk-chips pk-in"><span>10 and 40 GbE: two Dell S4048-ON</span><span>Wi-Fi 7 mesh</span><span>64 wired cameras on their own VLAN</span><span>Every IP and port written down</span></div>`,
       notes: 'Two paths, never mixed. If Hetzner disappears, the house still works; if one OTE line drops, the other tunnel carries the published services.',
     },
     {
@@ -486,13 +486,14 @@ function pkAppendix() {
       boxes: [
         { name: 'Bulk head', tag: `Rack 2 ${pkUnit('bulk')}`, lines: [pkCode('NFS and PBS', pkIp('bulk', /^10\.22\./)), '12 × 20 TB in the front'], chips: [['PBS'], ['NFS']] },
         { name: 'JBOD', tag: `Rack 2 ${pkUnit('jbod')}`, lines: ['60 × 20 TB, 4U', 'SAS to the head'], chips: [['the heaviest box']] },
+        { name: 'Tape', tag: `Rack 2 ${pkUnit('tape')}`, lines: ['LTO-9, 16 slots, 2U', '288 TB native'], chips: [['offline copy']] },
         { name: 'media-1', tag: `Rack 2 ${pkUnit('media')}`, lines: [pkCode('Talos', pkIp('media', /^10\.10\.10\./)), '2 × RTX PRO 4000 SFF'], chips: [['gpu=media']], c: COL.wifi },
       ],
       facts: [
         ['Disks', '72 × 20 TB in seven RAIDZ2 groups of ten, plus two spares'],
         ['Capacity', '1.44 PB raw, about 1.12 PB after parity'],
         ['Serves', 'The PBS datastore for VM backups and the NFS media share, on VLAN 22'],
-        ['Off-site', 'The parents’ PBS pulls a copy; the friend’s pulls from the parents’'],
+        ['Off-site', 'The parents’ PBS pulls a copy; the friend’s pulls from the parents’. A monthly tape set goes to the parents’ safe'],
         ['Media node', 'Bare-metal Talos worker: Jellyfin, Tdarr and Immich machine learning'],
         ['Encoders', 'Four NVENC engines for AV1 and HEVC'],
       ],
@@ -640,6 +641,7 @@ function pkAppendix() {
           <div><dt>Databases</dt><dd>CloudNativePG writes PostgreSQL backups to RGW buckets</dd></div>
           <div><dt>Directory</dt><dd>samba-tool domain backup runs every night to PBS</dd></div>
           <div><dt>Lab clusters</dt><dd>etcd backups kept on the bulk storage</dd></div>
+          <div><dt>Tape and M-DISC</dt><dd>LTO-9 weekly, a monthly set in the parents’ safe; photos and documents on write-once discs yearly</dd></div>
           <div><dt>Encrypted</dt><dd>Before they leave the house; the other houses hold only ciphertext</dd></div>
           <div><dt>Not off-site</dt><dd>The 1 PB media library: the parents’ NAS cannot hold it, so only the PBS dataset is copied</dd></div>
           <div><dt>Tested</dt><dd>Every change on the test cluster runs a Velero restore test</dd></div>
@@ -793,7 +795,7 @@ function pkFailHTML() {
 // ---------- More main-pitch slides: house networks, operations, phases, open decisions ----------
 function pkHouseHTML() {
   const nets = [
-    [COL.compute, 'Family', 'Home', '70', 'WPA3 on 2.4, 5 and 6 GHz, fast roaming between the access points'],
+    [COL.compute, 'Family', 'Home', '70, 73–75', 'WPA3 on 2.4, 5 and 6 GHz, fast roaming; one VLAN per house'],
     [COL.edge, 'Guests', 'Home-Guest', '71', 'Client isolation and a bandwidth limit'],
     [COL.pv, 'Smart home', 'Home-IoT', '72', '2.4 GHz only, for devices that cannot do better'],
     [COL.cctv, 'Cameras', 'wired only', '60', 'Their own PoE switch; recordings stay on the NVR'],

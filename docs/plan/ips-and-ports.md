@@ -20,7 +20,10 @@ Every VLAN, the IP address of every machine and which switch port each cable lan
 | 41 | Corosync link 1 | 10.41.0.0/24 | none | B | Proxmox nodes |
 | 50 | Migration | 10.50.0.0/24 | none | A | Proxmox nodes |
 | 60 | CCTV | 10.60.0.0/24 | OPNsense, no internet | CCTV PoE, B | Cameras, NVR |
-| 70 | Family (SSID Home) | 10.70.0.0/23 | OPNsense | Wi-Fi PoE, B | Phones, laptops, TVs |
+| 70 | Family (SSID Home), the building | 10.70.0.0/23 | OPNsense | Wi-Fi PoE, B | Phones, laptops, TVs |
+| 73 | Family (SSID Home), north house | 10.73.0.0/24 | OPNsense, same rules as 70 | Cabinet N, north house switch | That house’s phones, laptops, TVs |
+| 74 | Family (SSID Home), east house | 10.74.0.0/24 | OPNsense, same rules as 70 | Cabinet E, east house switch | That house’s phones, laptops, TVs |
+| 75 | Family (SSID Home), south-east house | 10.75.0.0/24 | OPNsense, same rules as 70 | Cabinet SE, south-east house switch | That house’s phones, laptops, TVs |
 | 71 | Guest (SSID Home-Guest) | 10.71.0.0/24 | OPNsense, internet only | Wi-Fi PoE, B | Visitors |
 | 72 | IoT (SSID Home-IoT) | 10.72.0.0/24 | OPNsense, no internet | Wi-Fi PoE, B | Plugs, sensors, appliances |
 | 79 | AP management | 10.79.0.0/24 | OPNsense, admin only | Wi-Fi PoE, B | Access points, Wi-Fi switch, controller VM |
@@ -184,7 +187,7 @@ Each machine’s ports, top of the rack first. Trunks carry several VLANs; the a
 
 | Port | Goes to | VLAN | IP address | Use |
 | --- | --- | --- | --- | --- |
-| 1GbE port 1 | **CCTV PoE switch** · port 9 | access 60 | 10.60.0.94 | Recording and Frigate |
+| 1GbE port 1 | **CCTV PoE switch** · port 48 | access 60 | 10.60.0.94 | Recording and Frigate |
 
 | Port | Goes to | VLAN | IP address | Use |
 | --- | --- | --- | --- | --- |
@@ -288,7 +291,13 @@ Each machine’s ports, top of the rack first. Trunks carry several VLANs; the a
 | 10GbE port 2 | **Switch A** · 1/1/22 | LACP member |  | Second link of the bond |
 | HBA 9300-8e port 1 | JBOD · SAS module A | SAS, no network |  | The 60 drives |
 | HBA 9300-8e port 2 | JBOD · SAS module B | SAS, no network |  | Second path to the same drives |
+| HBA 2 port 1 | Tape autoloader · SAS | SAS, no network |  | LTO-9 drive and changer for PBS tape backups |
 | iDRAC | **1GbE management switch 2** · ether11 | access 30 | 10.30.0.90 | Out-of-band |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| SAS | Bulk storage head · HBA 2 port 1 | SAS, no network |  | Drive and changer on one SAS link |
+| Management | **1GbE management switch 2** · ether23 | access 30 | 10.30.0.92 | Web admin and SNMP for the loader |
 
 | Port | Goes to | VLAN | IP address | Use |
 | --- | --- | --- | --- | --- |
@@ -473,21 +482,116 @@ Each machine’s ports, top of the rack first. Trunks carry several VLANs; the a
 
 | Port | Goes to | VLAN | IP address | Use |
 | --- | --- | --- | --- | --- |
-| Access point 1 | **Wi-Fi PoE switch** · port 1 through patch panel E, port 9 | trunk 70, 71, 72; untagged 79 | 10.79.0.11 | All three SSIDs; managed on VLAN 79 |
-| Access point 2 | **Wi-Fi PoE switch** · port 2 through patch panel E, port 10 | trunk 70, 71, 72; untagged 79 | 10.79.0.12 | All three SSIDs; managed on VLAN 79 |
-| Access point 3 | **Wi-Fi PoE switch** · port 3 through patch panel E, port 11 | trunk 70, 71, 72; untagged 79 | 10.79.0.13 | All three SSIDs; managed on VLAN 79 |
-| Access point 4 | **Wi-Fi PoE switch** · port 4 through patch panel E, port 12 | trunk 70, 71, 72; untagged 79 | 10.79.0.14 | All three SSIDs; managed on VLAN 79 |
+| Access point 1 | **Wi-Fi PoE switch** · port 1 through patch panel E, port 27 | trunk 70, 71, 72; untagged 79 | 10.79.0.11 | All three SSIDs; managed on VLAN 79 |
+| Access point 2 | **Wi-Fi PoE switch** · port 2 through patch panel E, port 28 | trunk 70, 71, 72; untagged 79 | 10.79.0.12 | All three SSIDs; managed on VLAN 79 |
+| Access point 3 | **Wi-Fi PoE switch** · port 3 through patch panel E, port 29 | trunk 70, 71, 72; untagged 79 | 10.79.0.13 | All three SSIDs; managed on VLAN 79 |
+| Access point 4 | **Wi-Fi PoE switch** · port 4 through patch panel E, port 30 | trunk 70, 71, 72; untagged 79 | 10.79.0.14 | All three SSIDs; managed on VLAN 79 |
 
 | Port | Goes to | VLAN | IP address | Use |
 | --- | --- | --- | --- | --- |
-| Camera 1 | **CCTV PoE switch** · port 1 through patch panel E, port 1 | access 60 | 10.60.0.11 | No internet |
-| Camera 2 | **CCTV PoE switch** · port 2 through patch panel E, port 2 | access 60 | 10.60.0.12 | No internet |
-| Camera 3 | **CCTV PoE switch** · port 3 through patch panel E, port 3 | access 60 | 10.60.0.13 | No internet |
-| Camera 4 | **CCTV PoE switch** · port 4 through patch panel E, port 4 | access 60 | 10.60.0.14 | No internet |
-| Camera 5 | **CCTV PoE switch** · port 5 through patch panel E, port 5 | access 60 | 10.60.0.15 | No internet |
-| Camera 6 | **CCTV PoE switch** · port 6 through patch panel E, port 6 | access 60 | 10.60.0.16 | No internet |
-| Camera 7 | **CCTV PoE switch** · port 7 through patch panel E, port 7 | access 60 | 10.60.0.17 | No internet |
-| Camera 8 | **CCTV PoE switch** · port 8 through patch panel E, port 8 | access 60 | 10.60.0.18 | No internet |
+| SFP+ 1 | **Switch B** · 1/1/38 through single-mode fibre, 10G LR, through the tunnels and ducts | trunk 60, 71, 72, 79, 73 |  | Uplink |
+| Switch admin | in-band | VLAN 79 | 10.79.0.247 | Switch web |
+| Phone pairs | the MDF through the 20-pair outdoor cable |  |  | LSA blocks: the pairs to the nearest house |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| SFP+ 1 | **Switch B** · 1/1/39 through single-mode fibre, 10G LR, through the tunnels and ducts | trunk 60, 71, 72, 79, 74 |  | Uplink |
+| Switch admin | in-band | VLAN 79 | 10.79.0.248 | Switch web |
+| Phone pairs | the MDF through the 20-pair outdoor cable |  |  | LSA blocks: the pairs to the nearest house |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| SFP+ 1 | **Switch B** · 1/1/40 through single-mode fibre, 10G LR, through the tunnels and ducts | trunk 60, 71, 72, 79, 75 |  | Uplink |
+| Switch admin | in-band | VLAN 79 | 10.79.0.249 | Switch web |
+| Phone pairs | the MDF through the 20-pair outdoor cable |  |  | LSA blocks: the pairs to the nearest house |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| SFP+ 1 | **Switch B** · 1/1/41 through single-mode fibre, 10G LR, through the tunnels and ducts | trunk 60, 71, 72, 79 |  | Uplink |
+| Switch admin | in-band | VLAN 79 | 10.79.0.250 | Switch web |
+| Phone pairs | the MDF through the 20-pair outdoor cable |  |  | LSA blocks: the pairs to the nearest house |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| SFP+ 1 | **Cabinet N** · SFP+ 2 through single-mode fibre from the cabinet | trunk 73, 60, 71, 72, 79 |  | Uplink |
+| Switch admin | in-band | VLAN 79 | 10.79.0.251 | Switch web |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| SFP+ 1 | **Cabinet E** · SFP+ 2 through single-mode fibre from the cabinet | trunk 74, 60, 71, 72, 79 |  | Uplink |
+| Switch admin | in-band | VLAN 79 | 10.79.0.252 | Switch web |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| SFP+ 1 | **Cabinet SE** · SFP+ 2 through single-mode fibre from the cabinet | trunk 75, 60, 71, 72, 79 |  | Uplink |
+| Switch admin | in-band | VLAN 79 | 10.79.0.253 | Switch web |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Camera 1 | **CCTV PoE switch** · port 1 through patch panel E, port 1 | access 60 | 10.60.0.101 | No internet |
+| Camera 2 | **CCTV PoE switch** · port 2 through patch panel E, port 2 | access 60 | 10.60.0.102 | No internet |
+| Camera 3 | **CCTV PoE switch** · port 3 through patch panel E, port 3 | access 60 | 10.60.0.103 | No internet |
+| Camera 4 | **CCTV PoE switch** · port 4 through patch panel E, port 4 | access 60 | 10.60.0.104 | No internet |
+| Camera 5 | **CCTV PoE switch** · port 5 through patch panel E, port 5 | access 60 | 10.60.0.105 | No internet |
+| Camera 6 | **CCTV PoE switch** · port 6 through patch panel E, port 6 | access 60 | 10.60.0.106 | No internet |
+| Camera 7 | **CCTV PoE switch** · port 7 through patch panel E, port 7 | access 60 | 10.60.0.107 | No internet |
+| Camera 8 | **CCTV PoE switch** · port 8 through patch panel E, port 8 | access 60 | 10.60.0.108 | No internet |
+| Camera 9 | **CCTV PoE switch** · port 9 through patch panel E, port 9 | access 60 | 10.60.0.109 | No internet |
+| Camera 10 | **CCTV PoE switch** · port 10 through patch panel E, port 10 | access 60 | 10.60.0.110 | No internet |
+| Camera 11 | **CCTV PoE switch** · port 11 through patch panel E, port 11 | access 60 | 10.60.0.111 | No internet |
+| Camera 12 | **CCTV PoE switch** · port 12 through patch panel E, port 12 | access 60 | 10.60.0.112 | No internet |
+| Camera 13 | **CCTV PoE switch** · port 13 through patch panel E, port 13 | access 60 | 10.60.0.113 | No internet |
+| Camera 14 | **CCTV PoE switch** · port 14 through patch panel E, port 14 | access 60 | 10.60.0.114 | No internet |
+| Camera 15 | **CCTV PoE switch** · port 15 through patch panel E, port 15 | access 60 | 10.60.0.115 | No internet |
+| Camera 16 | **CCTV PoE switch** · port 16 through patch panel E, port 16 | access 60 | 10.60.0.116 | No internet |
+| Camera 17 | **CCTV PoE switch** · port 17 through patch panel E, port 17 | access 60 | 10.60.0.117 | No internet |
+| Camera 18 | **CCTV PoE switch** · port 18 through patch panel E, port 18 | access 60 | 10.60.0.118 | No internet |
+| Camera 19 | **CCTV PoE switch** · port 19 through patch panel E, port 19 | access 60 | 10.60.0.119 | No internet |
+| Camera 20 | **CCTV PoE switch** · port 20 through patch panel E, port 20 | access 60 | 10.60.0.120 | No internet |
+| Camera 21 | **CCTV PoE switch** · port 21 through patch panel E, port 21 | access 60 | 10.60.0.121 | No internet |
+| Camera 22 | **CCTV PoE switch** · port 22 through patch panel E, port 22 | access 60 | 10.60.0.122 | No internet |
+| Camera 23 | **CCTV PoE switch** · port 23 through patch panel E, port 23 | access 60 | 10.60.0.123 | No internet |
+| Camera 24 | **CCTV PoE switch** · port 24 through patch panel E, port 24 | access 60 | 10.60.0.124 | No internet |
+| Camera 25 | **CCTV PoE switch** · port 25 through patch panel E, port 25 | access 60 | 10.60.0.125 | No internet |
+| Camera 26 | **CCTV PoE switch** · port 26 through patch panel E, port 26 | access 60 | 10.60.0.126 | No internet |
+| Camera 27 | **North house switch** · port 1 | access 60 | 10.60.0.127 | No internet |
+| Camera 28 | **North house switch** · port 2 | access 60 | 10.60.0.128 | No internet |
+| Camera 29 | **North house switch** · port 3 | access 60 | 10.60.0.129 | No internet |
+| Camera 30 | **North house switch** · port 4 | access 60 | 10.60.0.130 | No internet |
+| Camera 31 | **North house switch** · port 5 | access 60 | 10.60.0.131 | No internet |
+| Camera 32 | **North house switch** · port 6 | access 60 | 10.60.0.132 | No internet |
+| Camera 33 | **North house switch** · port 7 | access 60 | 10.60.0.133 | No internet |
+| Camera 34 | **North house switch** · port 8 | access 60 | 10.60.0.134 | No internet |
+| Camera 35 | **East house switch** · port 1 | access 60 | 10.60.0.135 | No internet |
+| Camera 36 | **East house switch** · port 2 | access 60 | 10.60.0.136 | No internet |
+| Camera 37 | **East house switch** · port 3 | access 60 | 10.60.0.137 | No internet |
+| Camera 38 | **East house switch** · port 4 | access 60 | 10.60.0.138 | No internet |
+| Camera 39 | **East house switch** · port 5 | access 60 | 10.60.0.139 | No internet |
+| Camera 40 | **East house switch** · port 6 | access 60 | 10.60.0.140 | No internet |
+| Camera 41 | **East house switch** · port 7 | access 60 | 10.60.0.141 | No internet |
+| Camera 42 | **East house switch** · port 8 | access 60 | 10.60.0.142 | No internet |
+| Camera 43 | **South-east house switch** · port 1 | access 60 | 10.60.0.143 | No internet |
+| Camera 44 | **South-east house switch** · port 2 | access 60 | 10.60.0.144 | No internet |
+| Camera 45 | **South-east house switch** · port 3 | access 60 | 10.60.0.145 | No internet |
+| Camera 46 | **South-east house switch** · port 4 | access 60 | 10.60.0.146 | No internet |
+| Camera 47 | **South-east house switch** · port 5 | access 60 | 10.60.0.147 | No internet |
+| Camera 48 | **South-east house switch** · port 6 | access 60 | 10.60.0.148 | No internet |
+| Camera 49 | **South-east house switch** · port 7 | access 60 | 10.60.0.149 | No internet |
+| Camera 50 | **South-east house switch** · port 8 | access 60 | 10.60.0.150 | No internet |
+| Camera 51 | **Cabinet N** · port 1 | access 60 | 10.60.0.151 | No internet |
+| Camera 52 | **Cabinet N** · port 2 | access 60 | 10.60.0.152 | No internet |
+| Camera 53 | **Cabinet N** · port 3 | access 60 | 10.60.0.153 | No internet |
+| Camera 54 | **Cabinet SE** · port 1 | access 60 | 10.60.0.154 | No internet |
+| Camera 55 | **Cabinet SW** · port 1 | access 60 | 10.60.0.155 | No internet |
+| Camera 56 | **Cabinet SW** · port 2 | access 60 | 10.60.0.156 | No internet |
+| Camera 57 | **Cabinet N** · port 4 | access 60 | 10.60.0.157 | No internet |
+| Camera 58 | **Cabinet N** · port 5 | access 60 | 10.60.0.158 | No internet |
+| Camera 59 | **Cabinet E** · port 1 | access 60 | 10.60.0.159 | No internet |
+| Camera 60 | **Cabinet E** · port 2 | access 60 | 10.60.0.160 | No internet |
+| Camera 61 | **Cabinet SE** · port 2 | access 60 | 10.60.0.161 | No internet |
+| Camera 62 | **Cabinet SE** · port 3 | access 60 | 10.60.0.162 | No internet |
+| Camera 63 | **Cabinet SW** · port 3 | access 60 | 10.60.0.163 | No internet |
+| Camera 64 | **Cabinet SW** · port 4 | access 60 | 10.60.0.164 | No internet |
 
 | Port | Goes to | VLAN | IP address | Use |
 | --- | --- | --- | --- | --- |
@@ -559,6 +663,10 @@ The same cables seen from each switch, port by port. Use it to label the switch 
 | 1/1/35 | Test node 4 · R730 · X710 #2 port 1 | trunk 110, 131, 141 |  |
 | 1/1/36 | Test node 5 · R730 · X710 #2 port 1 | trunk 110, 131, 141 |  |
 | 1/1/37 | Your desk · Thelio Major workstation · 10GbE (AQC113C) | access 70 | Cat6A run to the desk, 10GBASE-T SFP+ module |
+| 1/1/38 | Cabinet N · by the gate · SFP+ 1 | trunk 60, 71, 72, 79, 73 | single-mode fibre, 10G LR, through the tunnels and ducts |
+| 1/1/39 | Cabinet E · SFP+ 1 | trunk 60, 71, 72, 79, 74 | single-mode fibre, 10G LR, through the tunnels and ducts |
+| 1/1/40 | Cabinet SE · SFP+ 1 | trunk 60, 71, 72, 79, 75 | single-mode fibre, 10G LR, through the tunnels and ducts |
+| 1/1/41 | Cabinet SW · solar fields · SFP+ 1 | trunk 60, 71, 72, 79 | single-mode fibre, 10G LR, through the tunnels and ducts |
 | 1/1/49 | GPU server 1 · HGX B300 · 40GbE port 2 | access 10 |  |
 | 1/1/50 | GPU server 2 · HGX B300 · 40GbE port 2 | access 10 |  |
 | 1/1/53 | SIEM heavy node · Security Onion · 100GbE sniff 1 | mirror destination, no VLAN |  |
@@ -654,28 +762,116 @@ The same cables seen from each switch, port by port. Use it to label the switch 
 | ether20 | GPU server 2 · HGX B300 · BMC | access 30 |  |
 | ether21 | PDU E · 3-phase 63 A · Network | access 30 |  |
 | ether22 | PDU F · 3-phase 63 A · Network | access 30 |  |
+| ether23 | Tape autoloader · LTO-9 · Management | access 30 |  |
 | sfp-sfpplus1 | 1GbE management switch · SFP+ 2 | access 30 |  |
 
 | Port | Machine and port | VLAN | Through |
 | --- | --- | --- | --- |
-| port 1 | Access points ×4 · Access point 1 | trunk 70, 71, 72; untagged 79 | patch panel E, port 9 |
-| port 2 | Access points ×4 · Access point 2 | trunk 70, 71, 72; untagged 79 | patch panel E, port 10 |
-| port 3 | Access points ×4 · Access point 3 | trunk 70, 71, 72; untagged 79 | patch panel E, port 11 |
-| port 4 | Access points ×4 · Access point 4 | trunk 70, 71, 72; untagged 79 | patch panel E, port 12 |
+| port 1 | Access points ×4 · Access point 1 | trunk 70, 71, 72; untagged 79 | patch panel E, port 27 |
+| port 2 | Access points ×4 · Access point 2 | trunk 70, 71, 72; untagged 79 | patch panel E, port 28 |
+| port 3 | Access points ×4 · Access point 3 | trunk 70, 71, 72; untagged 79 | patch panel E, port 29 |
+| port 4 | Access points ×4 · Access point 4 | trunk 70, 71, 72; untagged 79 | patch panel E, port 30 |
 | SFP+ 1 | Switch B · uplink · 1/1/20 | trunk 70, 71, 72, 79 |  |
 
 | Port | Machine and port | VLAN | Through |
 | --- | --- | --- | --- |
-| port 1 | Cameras ×8 · Camera 1 | access 60 | patch panel E, port 1 |
-| port 2 | Cameras ×8 · Camera 2 | access 60 | patch panel E, port 2 |
-| port 3 | Cameras ×8 · Camera 3 | access 60 | patch panel E, port 3 |
-| port 4 | Cameras ×8 · Camera 4 | access 60 | patch panel E, port 4 |
-| port 5 | Cameras ×8 · Camera 5 | access 60 | patch panel E, port 5 |
-| port 6 | Cameras ×8 · Camera 6 | access 60 | patch panel E, port 6 |
-| port 7 | Cameras ×8 · Camera 7 | access 60 | patch panel E, port 7 |
-| port 8 | Cameras ×8 · Camera 8 | access 60 | patch panel E, port 8 |
-| port 9 | NVR · CCTV recording · 1GbE port 1 | access 60 |  |
+| port 1 | Cameras ×64 · Camera 1 | access 60 | patch panel E, port 1 |
+| port 2 | Cameras ×64 · Camera 2 | access 60 | patch panel E, port 2 |
+| port 3 | Cameras ×64 · Camera 3 | access 60 | patch panel E, port 3 |
+| port 4 | Cameras ×64 · Camera 4 | access 60 | patch panel E, port 4 |
+| port 5 | Cameras ×64 · Camera 5 | access 60 | patch panel E, port 5 |
+| port 6 | Cameras ×64 · Camera 6 | access 60 | patch panel E, port 6 |
+| port 7 | Cameras ×64 · Camera 7 | access 60 | patch panel E, port 7 |
+| port 8 | Cameras ×64 · Camera 8 | access 60 | patch panel E, port 8 |
+| port 9 | Cameras ×64 · Camera 9 | access 60 | patch panel E, port 9 |
+| port 10 | Cameras ×64 · Camera 10 | access 60 | patch panel E, port 10 |
+| port 11 | Cameras ×64 · Camera 11 | access 60 | patch panel E, port 11 |
+| port 12 | Cameras ×64 · Camera 12 | access 60 | patch panel E, port 12 |
+| port 13 | Cameras ×64 · Camera 13 | access 60 | patch panel E, port 13 |
+| port 14 | Cameras ×64 · Camera 14 | access 60 | patch panel E, port 14 |
+| port 15 | Cameras ×64 · Camera 15 | access 60 | patch panel E, port 15 |
+| port 16 | Cameras ×64 · Camera 16 | access 60 | patch panel E, port 16 |
+| port 17 | Cameras ×64 · Camera 17 | access 60 | patch panel E, port 17 |
+| port 18 | Cameras ×64 · Camera 18 | access 60 | patch panel E, port 18 |
+| port 19 | Cameras ×64 · Camera 19 | access 60 | patch panel E, port 19 |
+| port 20 | Cameras ×64 · Camera 20 | access 60 | patch panel E, port 20 |
+| port 21 | Cameras ×64 · Camera 21 | access 60 | patch panel E, port 21 |
+| port 22 | Cameras ×64 · Camera 22 | access 60 | patch panel E, port 22 |
+| port 23 | Cameras ×64 · Camera 23 | access 60 | patch panel E, port 23 |
+| port 24 | Cameras ×64 · Camera 24 | access 60 | patch panel E, port 24 |
+| port 25 | Cameras ×64 · Camera 25 | access 60 | patch panel E, port 25 |
+| port 26 | Cameras ×64 · Camera 26 | access 60 | patch panel E, port 26 |
+| port 48 | NVR · CCTV recording · 1GbE port 1 | access 60 |  |
 | SFP+ 1 | Switch B · uplink · 1/1/21 | access 60 |  |
+
+| Port | Machine and port | VLAN | Through |
+| --- | --- | --- | --- |
+| port 1 | Cameras ×64 · Camera 51 | access 60 |  |
+| port 2 | Cameras ×64 · Camera 52 | access 60 |  |
+| port 3 | Cameras ×64 · Camera 53 | access 60 |  |
+| port 4 | Cameras ×64 · Camera 57 | access 60 |  |
+| port 5 | Cameras ×64 · Camera 58 | access 60 |  |
+| SFP+ 1 | Switch B · uplink · 1/1/38 | trunk 60, 71, 72, 79, 73 | single-mode fibre, 10G LR, through the tunnels and ducts |
+| SFP+ 2 | North house switch · SFP+ 1 | trunk 73, 60, 71, 72, 79 | single-mode fibre from the cabinet |
+
+| Port | Machine and port | VLAN | Through |
+| --- | --- | --- | --- |
+| port 1 | Cameras ×64 · Camera 59 | access 60 |  |
+| port 2 | Cameras ×64 · Camera 60 | access 60 |  |
+| SFP+ 1 | Switch B · uplink · 1/1/39 | trunk 60, 71, 72, 79, 74 | single-mode fibre, 10G LR, through the tunnels and ducts |
+| SFP+ 2 | East house switch · SFP+ 1 | trunk 74, 60, 71, 72, 79 | single-mode fibre from the cabinet |
+
+| Port | Machine and port | VLAN | Through |
+| --- | --- | --- | --- |
+| port 1 | Cameras ×64 · Camera 54 | access 60 |  |
+| port 2 | Cameras ×64 · Camera 61 | access 60 |  |
+| port 3 | Cameras ×64 · Camera 62 | access 60 |  |
+| SFP+ 1 | Switch B · uplink · 1/1/40 | trunk 60, 71, 72, 79, 75 | single-mode fibre, 10G LR, through the tunnels and ducts |
+| SFP+ 2 | South-east house switch · SFP+ 1 | trunk 75, 60, 71, 72, 79 | single-mode fibre from the cabinet |
+
+| Port | Machine and port | VLAN | Through |
+| --- | --- | --- | --- |
+| port 1 | Cameras ×64 · Camera 55 | access 60 |  |
+| port 2 | Cameras ×64 · Camera 56 | access 60 |  |
+| port 3 | Cameras ×64 · Camera 63 | access 60 |  |
+| port 4 | Cameras ×64 · Camera 64 | access 60 |  |
+| SFP+ 1 | Switch B · uplink · 1/1/41 | trunk 60, 71, 72, 79 | single-mode fibre, 10G LR, through the tunnels and ducts |
+
+| Port | Machine and port | VLAN | Through |
+| --- | --- | --- | --- |
+| port 1 | Cameras ×64 · Camera 27 | access 60 |  |
+| port 2 | Cameras ×64 · Camera 28 | access 60 |  |
+| port 3 | Cameras ×64 · Camera 29 | access 60 |  |
+| port 4 | Cameras ×64 · Camera 30 | access 60 |  |
+| port 5 | Cameras ×64 · Camera 31 | access 60 |  |
+| port 6 | Cameras ×64 · Camera 32 | access 60 |  |
+| port 7 | Cameras ×64 · Camera 33 | access 60 |  |
+| port 8 | Cameras ×64 · Camera 34 | access 60 |  |
+| SFP+ 1 | Cabinet N · by the gate · SFP+ 2 | trunk 73, 60, 71, 72, 79 | single-mode fibre from the cabinet |
+
+| Port | Machine and port | VLAN | Through |
+| --- | --- | --- | --- |
+| port 1 | Cameras ×64 · Camera 35 | access 60 |  |
+| port 2 | Cameras ×64 · Camera 36 | access 60 |  |
+| port 3 | Cameras ×64 · Camera 37 | access 60 |  |
+| port 4 | Cameras ×64 · Camera 38 | access 60 |  |
+| port 5 | Cameras ×64 · Camera 39 | access 60 |  |
+| port 6 | Cameras ×64 · Camera 40 | access 60 |  |
+| port 7 | Cameras ×64 · Camera 41 | access 60 |  |
+| port 8 | Cameras ×64 · Camera 42 | access 60 |  |
+| SFP+ 1 | Cabinet E · SFP+ 2 | trunk 74, 60, 71, 72, 79 | single-mode fibre from the cabinet |
+
+| Port | Machine and port | VLAN | Through |
+| --- | --- | --- | --- |
+| port 1 | Cameras ×64 · Camera 43 | access 60 |  |
+| port 2 | Cameras ×64 · Camera 44 | access 60 |  |
+| port 3 | Cameras ×64 · Camera 45 | access 60 |  |
+| port 4 | Cameras ×64 · Camera 46 | access 60 |  |
+| port 5 | Cameras ×64 · Camera 47 | access 60 |  |
+| port 6 | Cameras ×64 · Camera 48 | access 60 |  |
+| port 7 | Cameras ×64 · Camera 49 | access 60 |  |
+| port 8 | Cameras ×64 · Camera 50 | access 60 |  |
+| SFP+ 1 | Cabinet SE · SFP+ 2 | trunk 75, 60, 71, 72, 79 | single-mode fibre from the cabinet |
 
 | Port | Machine and port | VLAN | Through |
 | --- | --- | --- | --- |
@@ -756,7 +952,7 @@ The same cables seen from each switch, port by port. Use it to label the switch 
 | VLAN 11–19 | .10–.99 static, .100–.250 DHCP | VM networks |
 | VLAN 33 | 10.33.0.92 | Security Onion manager VM |
 | VLAN 79 | 10.79.0.95 | Wi-Fi controller VM |
-| VLAN 70, 71, 72 | .100–.250 by DHCP (VLAN 70 up to 10.70.1.250) | Phones, laptops, guests and IoT; fixed leases for TVs and printers |
+| VLAN 70–75 | .100–.250 by DHCP (VLAN 70 up to 10.70.1.250) | Phones, laptops, guests and IoT; fixed leases for TVs and printers |
 | VLAN 110 | 10.110.0.50 · .51–.69 · .200–.249 | Test Talos API · test Talos nodes · test LoadBalancer addresses |
 | VLAN 202 | 10.202.0.10 · 10.202.0.20 | k0s API of the RISC-V cluster · of the Arm lab cluster |
 | Point to point | 10.255.0.0/30 | pfsync between the OPNsense nodes |

@@ -46,7 +46,7 @@ Each app is one folder in the config repo and one Argo CD Application. Before yo
 ## Wave 4: smart home (step 11)
 
 - **Home Assistant OS** as a Proxmox VM with HA, on VLAN 72 for devices and reachable from family (70). Mosquitto, Zigbee2MQTT and ESPHome as add-ons, with a PoE Zigbee coordinator on the IoT VLAN.
-- **Frigate** on the NVR host, VLAN 60 only.
+- **Frigate** on the NVR host, VLAN 60 only. 64 cameras: detect on the 640 × 360 substreams at 5 frames a second (up to 320 a second) with two dual Edge TPU Corals, decode them on the Arc A380, and record the main streams as they come. RAID-Z2 over 8 × 20 TB keeps about five weeks.
 - **Wi-Fi controller** as a Proxmox VM on VLAN 79.
 - Prefer devices that work locally (Zigbee, Matter, ESPHome). Cloud-only devices go on the family network, not IoT.
 

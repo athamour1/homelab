@@ -43,4 +43,5 @@ The front photos used by the **Photos** view on the Rack page. Each one is cropp
 | `supermicro-2u-12bay.jpg` | NetBox device-type library (CC0) |
 | `supermicro-2u-8bay.jpg` | NetBox device-type library (CC0) |
 | `supermicro-hgx-b300.jpg` | supermicro.com |
+| `symply-xtl-24-2u.jpg` | gosymply.com product photo, cropped to the front panel by the plan’s owner and scaled to 2U |
 | `wd-data60.jpg` | server-fuel.com |

@@ -11,7 +11,14 @@ const IP_SW = {
   mgmt: { name: '1GbE management switch', model: 'MikroTik CRS326-24G-2S+', where: 'Rack 1 U36', kinds: [[/^ether/, '1GbE', 24], [/^sfp/, 'SFP+', 2]] },
   mgmt2: { name: '1GbE management switch 2', model: 'MikroTik CRS326-24G-2S+', where: 'Rack 2 U40', kinds: [[/^ether/, '1GbE', 24], [/^sfp/, 'SFP+', 2]] },
   wifi: { name: 'Wi-Fi PoE switch', model: 'PoE+, 16 ports', where: 'Rack 1 U10', kinds: [[/^port/, 'PoE+', 16], [/^SFP/, 'SFP+', 2]] },
-  cctv: { name: 'CCTV PoE switch', model: 'PoE+, 16 ports', where: 'Rack 1 U9', kinds: [[/^port/, 'PoE+', 16], [/^SFP/, 'SFP+', 2]] },
+  cctv: { name: 'CCTV PoE switch', model: 'PoE+, 48 ports', where: 'Rack 1 U9', kinds: [[/^port/, 'PoE+', 48], [/^SFP/, 'SFP+', 2]] },
+  c1: { name: 'Cabinet N · by the gate', model: 'Industrial PoE+, 8 ports', where: 'North, by the gate', kinds: [[/^port/, 'PoE+', 8], [/^SFP/, 'SFP+', 2]] },
+  c2: { name: 'Cabinet E', model: 'Industrial PoE+, 8 ports', where: 'East, by the east house', kinds: [[/^port/, 'PoE+', 8], [/^SFP/, 'SFP+', 2]] },
+  c3: { name: 'Cabinet SE', model: 'Industrial PoE+, 8 ports', where: 'South-east, by the south-east house', kinds: [[/^port/, 'PoE+', 8], [/^SFP/, 'SFP+', 2]] },
+  c4: { name: 'Cabinet SW · solar fields', model: 'Industrial PoE+, 8 ports', where: 'South-west, by the solar fields', kinds: [[/^port/, 'PoE+', 8], [/^SFP/, 'SFP+', 2]] },
+  h1: { name: 'North house switch', model: 'PoE+, 16 ports', where: 'North house basement', kinds: [[/^port/, 'PoE+', 16], [/^SFP/, 'SFP+', 2]] },
+  h2: { name: 'East house switch', model: 'PoE+, 16 ports', where: 'East house basement', kinds: [[/^port/, 'PoE+', 16], [/^SFP/, 'SFP+', 2]] },
+  h3: { name: 'South-east house switch', model: 'PoE+, 16 ports', where: 'South-east house basement', kinds: [[/^port/, 'PoE+', 16], [/^SFP/, 'SFP+', 2]] },
   cat: { name: 'Catalyst 3560-24PS', model: 'Cisco, lab switch', where: 'Rack 3 U23', kinds: [[/^Fa/, 'Fast Ethernet', 24], [/^Gi/, 'SFP', 2]] },
   lab: { name: 'Lab 10G switch', model: 'MikroTik CRS312-4C+8XG', where: 'Rack 3 U24', kinds: [[/^ether/, '10GBASE-T', 8], [/^combo/, 'SFP+ combo', 4]] },
   roof: { name: 'Roof cabinet switch', model: 'Outdoor cabinet', where: 'Roof', kinds: [[/^port/, 'copper', 16], [/^SFP/, 'SFP+ (LR fibre)', 2]] },
@@ -83,7 +90,7 @@ function ipamMachines() {
     ipD('Switch admin', 'in-band', 'VLAN 60', '10.60.0.2', 'Switch web'),
   ], { u: 'U9' });
   add(R1, 'nvr', 'NVR · CCTV recording', [
-    ipP('1GbE port 1', 'cctv', 'port 9', 'access 60', '10.60.0.94', 'Recording and Frigate'),
+    ipP('1GbE port 1', 'cctv', 'port 48', 'access 60', '10.60.0.94', 'Recording and Frigate'),
   ], { u: 'U7–8', host: 'nvr' });
   [['upsb', 'UPS B · L2', 'ether21', 222, 'U4–6'], ['upsa', 'UPS A · L1', 'ether20', 221, 'U1–3']].forEach(([id, name, port, ip, u]) => add(R1, id, name, [
     ipP('Network card', 'mgmt', port, 'access 30', `10.30.0.${ip}`, 'SNMP and NUT: the servers shut down on low battery'),
@@ -128,8 +135,13 @@ function ipamMachines() {
     ipP('10GbE port 2', 'swa', '1/1/22', 'LACP member', '', 'Second link of the bond'),
     ipD('HBA 9300-8e port 1', 'JBOD · SAS module A', 'SAS, no network', '', 'The 60 drives'),
     ipD('HBA 9300-8e port 2', 'JBOD · SAS module B', 'SAS, no network', '', 'Second path to the same drives'),
+    ipD('HBA 2 port 1', 'Tape autoloader · SAS', 'SAS, no network', '', 'LTO-9 drive and changer for PBS tape backups'),
     ipP('iDRAC', 'mgmt2', 'ether11', 'access 30', '10.30.0.90', 'Out-of-band'),
   ], { u: 'U5–6', host: 'bulk' });
+  add(R2, 'tape', 'Tape autoloader · LTO-9', [
+    ipD('SAS', 'Bulk storage head · HBA 2 port 1', 'SAS, no network', '', 'Drive and changer on one SAS link'),
+    ipP('Management', 'mgmt2', 'ether23', 'access 30', '10.30.0.92', 'Web admin and SNMP for the loader'),
+  ], { u: 'U37–38' });
   add(R2, 'jbod', 'JBOD · 60× 20 TB', [
     ipD('SAS module A and B', 'Bulk storage head · HBA ports 1 and 2', 'SAS, no network', '', 'Drives only; no address'),
   ], { u: 'U1–4' });
@@ -236,8 +248,29 @@ function ipamMachines() {
     ipD('BBS Pi', 'Desk switch', 'VLAN 200', '10.200.0.35', 'The BBS'),
     ipD('Courier modems ×2', 'PBX extensions', 'house pairs through the MDF', '', 'One answers the BBS on 300, one dials out'),
   ], { u: 'Desk, next to the VT220' });
-  add(OUT, 'aps', 'Access points ×4', range(1, 4).map(n => ipP(`Access point ${n}`, 'wifi', `port ${n}`, 'trunk 70, 71, 72; untagged 79', `10.79.0.1${n}`, 'All three SSIDs; managed on VLAN 79', `patch panel E, port ${8 + n}`)), { u: 'House' });
-  add(OUT, 'cams', 'Cameras ×8', range(1, 8).map(n => ipP(`Camera ${n}`, 'cctv', `port ${n}`, 'access 60', `10.60.0.1${n}`, 'No internet', `patch panel E, port ${n}`)), { u: 'House and garden' });
+  add(OUT, 'aps', 'Access points ×4', range(1, 4).map(n => ipP(`Access point ${n}`, 'wifi', `port ${n}`, 'trunk 70, 71, 72; untagged 79', `10.79.0.1${n}`, 'All three SSIDs; managed on VLAN 79', `patch panel E, port ${26 + n}`)), { u: 'House' });
+  // the outdoor distribution cabinets: fibre from switch B, phone pairs from the MDF, and a PoE switch for the cameras
+  // near each. Each feeds the nearest house, whose switch trunks its own family VLAN with the shared ones
+  const CAB = [['c1', 'Cabinet N · by the gate', 38, 73], ['c2', 'Cabinet E', 39, 74], ['c3', 'Cabinet SE', 40, 75], ['c4', 'Cabinet SW · solar fields', 41, 0]];
+  CAB.forEach(([sw, name, port, fam], i) => add(OUT, `cab-${sw}`, name, [
+    ipU('SFP+ 1', 'SFP+ 1', 'swb', `1/1/${port}`, `trunk 60, 71, 72, 79${fam ? ', ' + fam : ''}`, 'Uplink', 'single-mode fibre, 10G LR, through the tunnels and ducts'),
+    ipD('Switch admin', 'in-band', 'VLAN 79', `10.79.0.${247 + i}`, 'Switch web'),
+    ipD('Phone pairs', 'the MDF', '', '', 'LSA blocks: the pairs to the nearest house', 'the 20-pair outdoor cable'),
+  ], { u: 'On the plot' }));
+  [['h1', 'North house', 'c1', 73], ['h2', 'East house', 'c2', 74], ['h3', 'South-east house', 'c3', 75]].forEach(([sw, name, cab, fam], i) => add(OUT, `house-${sw}`, `${name} switch`, [
+    ipU('SFP+ 1', 'SFP+ 1', cab, 'SFP+ 2', `trunk ${fam}, 60, 71, 72, 79`, 'Uplink', 'single-mode fibre from the cabinet'),
+    ipD('Switch admin', 'in-band', 'VLAN 79', `10.79.0.${251 + i}`, 'Switch web'),
+  ], { u: `${name}, basement` }));
+  // numbered as on the 3D view's CCTV monitor: 1–26 the server room and the building, 27–50 the houses (8 each), 51 the
+  // gate, 52–54 the parking, 55–56 the solar fields, 57–64 the plot's edge, each on the nearest cabinet
+  const CAB_CAMS = { c1: [51, 52, 53, 57, 58], c2: [59, 60], c3: [54, 61, 62], c4: [55, 56, 63, 64] };
+  const camAt = n => {
+    if (n <= 26) return ['cctv', `port ${n}`, `patch panel E, port ${n}`];
+    if (n <= 50) return [`h${Math.ceil((n - 26) / 8)}`, `port ${(n - 27) % 8 + 1}`];
+    const sw = Object.keys(CAB_CAMS).find(k => CAB_CAMS[k].includes(n));
+    return [sw, `port ${CAB_CAMS[sw].indexOf(n) + 1}`];
+  };
+  add(OUT, 'cams', 'Cameras ×64', range(1, 64).map(n => { const [sw, at, via] = camAt(n); return ipP(`Camera ${n}`, sw, at, 'access 60', `10.60.0.${100 + n}`, 'No internet', via); }), { u: 'The building, the houses and the plot' });
   add(OUT, 'roof', 'Roof cabinet', [
     ipU('SFP+ 1', 'Switch uplink', 'swb', '1/1/28', 'access 80', 'Single-mode fibre, 10G LR'),
     ipD('Switch admin', 'in-band', 'VLAN 80', '10.80.0.2', 'Switch web'),
@@ -267,7 +300,10 @@ const IPAM_VLANS = () => [
   ['41', 'Corosync link 1', '10.41.0.0/24', 'none', 'B', 'Proxmox nodes'],
   ['50', 'Migration', '10.50.0.0/24', 'none', 'A', 'Proxmox nodes'],
   ['60', 'CCTV', '10.60.0.0/24', 'OPNsense, no internet', 'CCTV PoE, B', 'Cameras, NVR'],
-  ['70', 'Family (SSID Home)', '10.70.0.0/23', 'OPNsense', 'Wi-Fi PoE, B', 'Phones, laptops, TVs'],
+  ['70', 'Family (SSID Home), the building', '10.70.0.0/23', 'OPNsense', 'Wi-Fi PoE, B', 'Phones, laptops, TVs'],
+  ['73', 'Family (SSID Home), north house', '10.73.0.0/24', 'OPNsense, same rules as 70', 'Cabinet N, north house switch', 'That house’s phones, laptops, TVs'],
+  ['74', 'Family (SSID Home), east house', '10.74.0.0/24', 'OPNsense, same rules as 70', 'Cabinet E, east house switch', 'That house’s phones, laptops, TVs'],
+  ['75', 'Family (SSID Home), south-east house', '10.75.0.0/24', 'OPNsense, same rules as 70', 'Cabinet SE, south-east house switch', 'That house’s phones, laptops, TVs'],
   ['71', 'Guest (SSID Home-Guest)', '10.71.0.0/24', 'OPNsense, internet only', 'Wi-Fi PoE, B', 'Visitors'],
   ['72', 'IoT (SSID Home-IoT)', '10.72.0.0/24', 'OPNsense, no internet', 'Wi-Fi PoE, B', 'Plugs, sensors, appliances'],
   ['79', 'AP management', '10.79.0.0/24', 'OPNsense, admin only', 'Wi-Fi PoE, B', 'Access points, Wi-Fi switch, controller VM'],
@@ -296,7 +332,7 @@ const IPAM_SHARED = () => [
   ['VLAN 11–19', '.10–.99 static, .100–.250 DHCP', 'VM networks'],
   ['VLAN 33', '10.33.0.92', 'Security Onion manager VM'],
   ['VLAN 79', '10.79.0.95', 'Wi-Fi controller VM'],
-  ['VLAN 70, 71, 72', '.100–.250 by DHCP (VLAN 70 up to 10.70.1.250)', 'Phones, laptops, guests and IoT; fixed leases for TVs and printers'],
+  ['VLAN 70–75', '.100–.250 by DHCP (VLAN 70 up to 10.70.1.250)', 'Phones, laptops, guests and IoT; fixed leases for TVs and printers'],
   ['VLAN 110', '10.110.0.50 · .51–.69 · .200–.249', 'Test Talos API · test Talos nodes · test LoadBalancer addresses'],
   ['VLAN 202', '10.202.0.10 · 10.202.0.20', 'k0s API of the RISC-V cluster · of the Arm lab cluster'],
   ['Point to point', '10.255.0.0/30', 'pfsync between the OPNsense nodes'],
@@ -318,7 +354,7 @@ function initIpam() {
   const bySw = {};
   machines.forEach(m => m.ports.forEach(p => {
     if (p.sw) (bySw[p.sw] = bySw[p.sw] || []).push({ m, p });
-    const own = p.own && { roof: 'roof', shack: 'shack', 'mgmt-sw': 'mgmt', 'wifi-sw': 'wifi', 'cctv-sw': 'cctv', labsw: 'lab', c3560: 'cat' }[m.id];
+    const own = p.own && { roof: 'roof', shack: 'shack', 'mgmt-sw': 'mgmt', 'wifi-sw': 'wifi', 'cctv-sw': 'cctv', 'cab-c1': 'c1', 'cab-c2': 'c2', 'cab-c3': 'c3', 'cab-c4': 'c4', 'house-h1': 'h1', 'house-h2': 'h2', 'house-h3': 'h3', labsw: 'lab', c3560: 'cat' }[m.id];
     if (own) (bySw[own] = bySw[own] || []).push({ m: { name: IP_SW[p.sw].name, host: '' }, p: { p: p.at, at: p.own, vlan: p.vlan, via: p.via } });
   }));
   const portKey = at => at.replace(/\d+/g, d => d.padStart(3, '0'));

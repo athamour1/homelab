@@ -43,10 +43,10 @@ Click a device for its full sheet: hardware, role and parts.
 | U16–U17 | **Ceph host 3 · R730xd** | 16× 1.92 TB SAS SSD via HBA330<br>Ceph mon and mgr | [S1](bill-of-materials.md) |
 | U14–U15 | **Ceph host 2 · R730xd** | 16× 1.92 TB SAS SSD via HBA330<br>Ceph mon and mgr | [S1](bill-of-materials.md) |
 | U12–U13 | **Ceph host 1 · R730xd** | 16× 1.92 TB SAS SSD via HBA330<br>2× E5-2620 v4 (assumed), 64 GB RAM<br>Ceph mon and mgr | [S1](bill-of-materials.md) |
-| U11 | **Patch panel E · house: cameras and access points** | Cat6, 48 port<br>The 8 camera runs go to the CCTV PoE switch at U9, the 4 access point runs to the Wi-Fi PoE switch at U10<br>Room for more house runs | [N3](bill-of-materials.md) |
+| U11 | **Patch panel E · house: cameras and access points** | Cat6, 48 port<br>The 26 camera runs go to the CCTV PoE switch at U9, the 4 access point runs to the Wi-Fi PoE switch at U10<br>Room for more house runs | [N3](bill-of-materials.md) |
 | U10 | **Wi-Fi PoE switch** | PoE+ to the mesh access points, SFP+ uplink to switch B<br>VLAN 70 family, 71 guest, 72 IoT, 79 AP management | [W1](bill-of-materials.md) |
-| U9 | **CCTV PoE switch** | 16 ports PoE+, SFP+ uplink to switch B<br>VLAN 60 only | [V1](bill-of-materials.md) |
-| U7–U8 | **NVR · CCTV recording** | 4× 8 TB HDD, about 70 days for 8 cameras<br>VLAN 60 only, no internet | [V3](bill-of-materials.md) |
+| U9 | **CCTV PoE switch** | 48 ports PoE+: the building’s 26 cameras and the NVR<br>SFP+ uplink to switch B<br>VLAN 60 only | [V1](bill-of-materials.md) |
+| U7–U8 | **NVR · CCTV recording** | 8× 20 TB HDD in RAID-Z2, about five weeks for 64 cameras<br>Two Corals and an Arc A380 for Frigate<br>VLAN 60 only, no internet | [V3](bill-of-materials.md) |
 | U4–U6 | **UPS B · L2, 6 kVA** | Eaton 9PX 6 kVA class, online, 3U<br>Feeds PDU B from phase L2 | [P1](bill-of-materials.md) |
 | U1–U3 | **UPS A · L1, 6 kVA** | Eaton 9PX 6 kVA class, online, 3U<br>Feeds PDU A from phase L1<br>Carries the full 4.8 kW peak alone if UPS B fails<br>Internal battery bridges the inverter switchover | [P1](bill-of-materials.md) |
 | Side | **PDU A · UPS A · L1** | Metered, 32 A single-phase<br>PSU 1 of every server | [P2](bill-of-materials.md) |
@@ -60,12 +60,13 @@ Click a device for its full sheet: hardware, role and parts.
 
 | Topic | Detail |
 | --- | --- |
-| Space | 38 of 42 U used. U37 to U39 are free. |
+| Space | 40 of 42 U used. U39 is free. |
 | SIEM | The Security Onion heavy node at U35 takes two 40G mirror feeds from switch B and keeps running on battery. |
 | GPU servers | Two 8U NVIDIA HGX B300 servers, eight B300 GPUs each with 288 GB of HBM3e: 16 GPUs and 4.6 TB of GPU memory. Inside each server NVLink joins all eight GPUs at 1.8 TB/s per GPU, so one big model runs on a single server. Eight 800G links join the two servers rail to rail. |
 | Media node | A 2U Talos worker with two RTX PRO 4000 Blackwell SFF cards for Jellyfin, Tdarr and Immich. The B300 has no video encoder. |
 | Depth | The B300 chassis is 950 mm deep, so rack 2 is 1200 mm deep to leave room for the power cords behind it. |
 | Bulk storage | The 2U head and the 60-bay JBOD hold 72× 20 TB in one ZFS pool: about 1.12 PB after parity. |
+| Tape | U37–38: an LTO-9 autoloader with 16 slots, on SAS from the bulk head. PBS writes the backups to tape; a monthly set leaves the house. |
 | Test cluster | Five R730 nodes with 256 GB of RAM each: the same NICs and the same Talos layout as production, on older Intel CPUs. Proxmox Datacenter Manager on the R330 manages both clusters. To move VMs between them, give the VMs the x86-64-v3 CPU type rather than host, because production runs on AMD EPYC. |
 | Storage for tests | The test cluster uses its own pools on the production Ceph cluster, with quotas and its own cephx users, so a test can never fill or touch production pools. |
 | Network | All 10G and 40G links run to switches A and B in rack 1 with 5 m DAC cables through the side of the racks. Management switch 2 carries iDRAC and test corosync, with one link to management switch 1. |
@@ -78,7 +79,8 @@ Click a device for its full sheet: hardware, role and parts.
 | Position | Device | Details | BoM |
 | --- | --- | --- | --- |
 | U41 | **Patch panel C · copper to rack 1** | Cat6, 48 port | [N3](bill-of-materials.md) |
-| U40 | **1GbE management switch 2** | iDRAC and IPMI for rack 2 on VLAN 30<br>Test corosync link 0 on VLAN 140<br>Also the management ports of switches A and B, through patch panels A and C, and the rack 2 PDUs<br>Up to 22 of 24 ports used<br>SFP+ link to management switch 1 | [T5](bill-of-materials.md) |
+| U40 | **1GbE management switch 2** | iDRAC and IPMI for rack 2 on VLAN 30<br>Test corosync link 0 on VLAN 140<br>Also the management ports of switches A and B, through patch panels A and C, and the rack 2 PDUs<br>Up to 23 of 24 ports used<br>SFP+ link to management switch 1 | [T5](bill-of-materials.md) |
+| U37–U38 | **Tape autoloader · LTO-9, 16 slots** | 288 TB native in two 8-slot magazines<br>SAS to the second HBA in the bulk head; PBS drives it<br>Monthly tape set leaves the house for the parents’ safe<br>One PSU, on PDU C | [B5](bill-of-materials.md) |
 | U35–U36 | **SIEM heavy node · Security Onion** | Suricata, Zeek, packet capture, Strelka, Elasticsearch<br>Two 40G mirror feeds from switch B<br>8× 7.68 TB NVMe, about 30 TB usable<br>Stays up on battery | [Y1](bill-of-materials.md) |
 | U33–U34 | **Test node 5 · R730** | 2× Xeon E5-2680 v4, 8× 32 GB LRDIMM = 256 GB RAM<br>4× 10GbE: Ceph public, migration, trunk, spare<br>Test Proxmox cluster; PDM manages it next to production | [T1](bill-of-materials.md) |
 | U31–U32 | **Test node 4 · R730** | 2× Xeon E5-2680 v4, 8× 32 GB LRDIMM = 256 GB RAM<br>4× 10GbE: Ceph public, migration, trunk, spare<br>Test Proxmox cluster; PDM manages it next to production | [T1](bill-of-materials.md) |
