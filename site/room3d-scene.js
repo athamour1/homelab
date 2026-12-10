@@ -67,6 +67,37 @@ async function placeModel(sc, name, h, turn, x, z, ry, fitAxis = 'y', y0 = 0) {
   return holder;
 }
 const SPEAKER = 'KEF LS60 Wireless';
+// the property's other cameras, [name, position, what it looks at], after the server room's four: one in each of the
+// building's rooms, two on each of its corners and one in its basement, eight to each house (four outside, the basement,
+// two on the ground floor, one upstairs), the gate, the parking, the solar fields, and eight round the plot's edge
+function propertyCams(plan) {
+  const L = bldgLayout(plan.p.W, plan.D), { xW, xE, BZ, zS } = L, S = L.site, mx = (xW + xE) / 2, mz = (BZ + zS) / 2, out = [];
+  const add = (name, pos, look) => out.push([name, pos, look]);
+  L.rooms.filter(r => r.id !== 'dc' && r.id !== 'office').forEach(r => add(r.name, [r.x0 + 0.25, 2.6, r.z0 + 0.25], [r.x1, 0.8, r.z1]));
+  { const h = L.room('hall'); add('Hall, from the far corner', [h.x1 - 0.25, 2.6, h.z1 - 0.25], [h.x0, 0.8, h.z0]); }
+  const cs = [[xW, BZ, 'north-west'], [xE, BZ, 'north-east'], [xE, zS, 'south-east'], [xW, zS, 'south-west']];
+  cs.forEach(([x, z, n], i) => {
+    const ox = x === xW ? -0.4 : 0.4, oz = z === BZ ? -0.4 : 0.4;
+    [cs[(i + 1) % 4], cs[(i + 3) % 4]].forEach(([tx, tz]) => add(`Building, ${n} corner`, [x + ox, 3.5, z + oz], [tx + ox * 10, 0.3, tz + oz * 10]));
+  });
+  add('Building basement', [xW + 0.5, -0.9, BZ + 0.5], [xE, -3, zS]);
+  S.houses.forEach(h => {
+    const P = (px, py, y) => { const [x, z] = houseWorld(h, px, py); return [x, y, z]; };
+    [[0, 0], [HOUSE_W, 0], [HOUSE_W, HOUSE_D], [0, HOUSE_D]].forEach(([px, py], i) => {
+      const sx = px ? 1 : -1, sy = py ? 1 : -1;
+      add(`${h[4]}, outside ${i + 1}`, P(px + sx * 0.3, py + sy * 0.3, 3), P(px + sx * 8, py + sy * 8, 0.3));
+    });
+    add(`${h[4]}, basement`, P(0.5, 0.5, -0.8), P(HOUSE_W - 0.5, HOUSE_D - 0.5, -2.6));
+    add(`${h[4]}, ground floor`, P(0.5, 0.5, 2.7), P(HOUSE_W - 0.5, HOUSE_D - 0.5, 0.8));
+    add(`${h[4]}, ground floor, far end`, P(HOUSE_W - 0.5, HOUSE_D - 0.5, 2.7), P(0.5, 0.5, 0.8));
+    add(`${h[4]}, upstairs`, P(0.5, 0.5, 5.7), P(HOUSE_W - 0.5, HOUSE_D - 0.5, 4));
+  });
+  { const g = S.gate, a = L.plot[g.from], b = L.plot[g.to], x = a[0] + (b[0] - a[0]) * g.t, z = a[1] + (b[1] - a[1]) * g.t; add('Gate', [x, 4, z], [mx, 0, mz]); }
+  S.parking.forEach(([x0, z0, x1, z1, , name]) => add(name, [x0, 4, z0], [(x0 + x1) / 2, 0, (z0 + z1) / 2]));
+  S.fields.forEach(([x0, z0, x1, z1, name]) => add(`Solar field, ${name.toLowerCase()}`, [x0, 4, z0], [(x0 + x1) / 2, 0, (z0 + z1) / 2]));
+  for (let i = 0; i < 8; i++) { const [x, z] = L.plot[Math.floor(i * L.plot.length / 8)]; add(`Plot edge ${i + 1}`, [x, 5, z], [mx, 0, mz]); }
+  return out;
+}
 const doorState = { glass: { o: 0, want: 0 }, hot: { o: 0, want: 0 }, office: { o: 0, want: 0 } };
 const doorEase = o => (o < 0.5 ? 2 * o * o : 1 - Math.pow(-2 * o + 2, 2) / 2);
 const loadImg = src => imgCache[src] || (imgCache[src] = new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; }));
@@ -142,7 +173,7 @@ export async function mount(host, ui) {
   // fetch every model at once, so the bar moves from the start and the build finds them ready
   loadState.cb = p => { if (ui.onProgress) ui.onProgress(p); }; loadState.cb(0.08);
   Object.keys(MODEL_BYTES).forEach(n => loadModel(n).catch(() => {}));
-  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(W0(), H0());
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
@@ -165,6 +196,7 @@ export async function mount(host, ui) {
   const views = () => {
     const RW = plan.p.W / 100, PZ = -plan.p.cold / 100, BZ = -plan.D / 100, L = bldgLayout(plan.p.W, plan.D), r = id => L.room(id);
     const hall = r('hall'), th = r('theater'), mu = r('music'), mx = (L.xW + L.xE) / 2, mz = (L.BZ + L.zS) / 2;
+    const S = L.site, H0 = S.houses[0], hp = (h, px, py, y) => { const [x, z] = houseWorld(h, px, py); return [x, y, z]; }, nh = houseWorld(H0, HOUSE_W / 2, HOUSE_D);
     return {
       hall: [[hall.x0 + 0.6, 2.1, hall.z0 + 0.6], [L.lounge.tvX, 0.2, hall.z1 - 2.0]],
       theater: [[(th.x0 + th.x1) / 2 + 1.6, 1.85, th.z1 - 0.6], [(th.x0 + th.x1) / 2, 1.2, th.z0]],
@@ -178,6 +210,21 @@ export async function mount(host, ui) {
       cold: [[RW - 0.95, 1.55, -0.12], [plan.rackX / 100 + 0.8, 1.0, PZ]],
       hot: [[RW - 0.55, 1.6, BZ + 0.2], [plan.rackX / 100 + 1.0, 1.1, PZ - 1.0]],
       above: [[RW / 2, 9.5, BZ / 2 + 1.6], [RW / 2, 0, BZ / 2 - 0.2]],
+      // under the field: the building's basement (floor at -3.1), the tunnel north to the north house, the bunker below
+      basement: [[L.xE - 0.5, -1.3, L.BZ + 0.5], [L.xW + 2, -2.9, L.zS - 2]],
+      tunnel: [[nh[0], -1.4, L.BZ - BLDG_EXT - 0.6], [nh[0], -1.7, nh[1] + 2]],
+      bunker: [[-1.4, -4.6, 3.4], [-10, -5.8, 9.8]],
+      // the north house: from the front, then its rooms (floors at -3.1, 0 and 3.22; plans in house.js)
+      nhOut: [hp(H0, 2, 21, 3.2), hp(H0, 12, 6, 2)],
+      nhLiving: [hp(H0, 0.4, 9.6, 1.7), hp(H0, 6, 0.6, 0.9)],
+      nhKitchen: [hp(H0, 19.6, 9.6, 1.7), hp(H0, 13.8, 0.6, 0.9)],
+      nhBedroom: [hp(H0, 6.3, 4.7, 4.9), hp(H0, 0.6, 9.6, 3.9)],
+      nhBasement: [hp(H0, 13, 9.6, -1.4), hp(H0, 7, 5.9, -2.3)],
+      ehOut: [hp(S.houses[1], 10, 24, 4.5), hp(S.houses[1], 10, 5, 2)],
+      sehOut: [hp(S.houses[2], 10, 24, 4.5), hp(S.houses[2], 10, 5, 2)],
+      // the two solar fields side by side, and the generator and the 215 kWh battery on their pad east of the power room
+      solar: [[16, 16, (S.fields[0][1] + S.fields[1][3]) / 2], [-12, 0, (S.fields[0][1] + S.fields[1][3]) / 2]],
+      generator: [[L.xE + 9.4, 2.6, L.BZ + 8], [L.xE + 3.4, 1, L.BZ + 2.6]],
     };
   };
   let anim = 0;
@@ -206,6 +253,8 @@ export async function mount(host, ui) {
     built.slab.forEach(m => { m.visible = !cut && camera.position.y < built.CEIL; });
     built.air.forEach(m => { m.visible = air; });
     (built.roof || []).forEach(m => { m.visible = !cut; });
+    const c = camera.position;
+    if (built.refl) built.refl.live = c.x > -0.5 && c.x < plan.p.W / 100 + 0.5 && c.z < 0.5 && c.z > -plan.D / 100 - 0.5 && c.y < built.CEIL;
   }
 
   async function build() {
@@ -236,6 +285,8 @@ export async function mount(host, ui) {
     // floors: the cold side with a soft reflection, the hot side plain, the house outside in oak
     const refl = new Reflector(new THREE.PlaneGeometry(RW, COLD), { textureWidth: 1024, textureHeight: 1024, color: 0x5d5e5b });
     refl.rotation.x = -Math.PI / 2; refl.position.set(RW / 2, 0, PZ / 2); sc.add(refl); keep.refl = refl;
+    // the reflection redraws the whole site, doubling a frame's cost; outside the server room the floor keeps its last one
+    { const draw = refl.onBeforeRender; refl.onBeforeRender = (...a) => { if (refl.live || !refl.seen) { refl.seen = true; draw.apply(refl, a); } }; }
     {
       const c = document.createElement('canvas'); c.width = 2048; c.height = 600; const g = c.getContext('2d');
       g.fillStyle = '#7d7e7a'; g.fillRect(0, 0, 2048, 600); noise(g, 2048, 600, .06, 50000);
@@ -619,12 +670,15 @@ export async function mount(host, ui) {
       keep.ceilings.push(dome(0.3, FC - 0.002, -0.15)); keep.slab.push(dome(RW - 0.25, CEIL - 0.002, 0.32), dome(-2.8, CEIL - 0.002, 4.72));
       { const bc = box(0.07, 0.07, 0.16, domeM, RW - 0.25, 2.42, BZ + 0.1); bc.lookAt(RX0 + 1.0, 0.85, PZ - 0.35); }
       const FW = 512, FH = Math.round(512 * CCTV_FEEDS[0].h / CCTV_FEEDS[0].w);
-      keep.cctvFeeds = cams.map(([pos, look], i) => {
+      const names = ['Cold aisle', 'Hot aisle', 'Office', 'Glass door'];
+      keep.cctvCams = cams.map(([pos, look], i) => [names[i], pos, look]).concat(propertyCams(plan)).map(([name, pos, look]) => {
+        const cam = new THREE.PerspectiveCamera(74, FW / FH, 0.05, 120); cam.position.set(...pos); cam.lookAt(...look); cam.updateMatrixWorld(); cam.name = name; return cam;
+      });
+      keep.cctvFeeds = cams.map((_, i) => {
         const f = CCTV_FEEDS[i], rt = new THREE.WebGLRenderTarget(FW, FH, { type: THREE.HalfFloatType });
-        const cam = new THREE.PerspectiveCamera(74, FW / FH, 0.05, 30); cam.position.set(...pos); cam.lookAt(...look); cam.updateMatrixWorld();
         const m = new THREE.Mesh(new THREE.PlaneGeometry(f.w / 1280 * 1.2, f.h / 720 * 0.675), new THREE.MeshBasicMaterial({ map: rt.texture, color: 0xd4dad6 }));
         m.position.set(at.x + ((f.x + f.w / 2) / 1280 - 0.5) * 1.2, at.y + (0.5 - (f.y + f.h / 2) / 720) * 0.675, 0.1858); sc.add(m);
-        return { rt, cam, mesh: m };
+        return { rt, mesh: m };
       });
       keep.extraSolids.push({ box: true, x0: -2.72, x1: -0.18, z0: 0.12, z1: 0.2, y0: 0.82, y1: 2.28, exits: ['z1'] });
     }
@@ -898,6 +952,7 @@ export async function mount(host, ui) {
       if (pickSpeaker(...ndc(ev))) { renderer.domElement.style.cursor = 'pointer'; ui.tip({ x: ev.clientX, y: ev.clientY, text: SPEAKER, sub: jazzTip() }); return; }
       { const pid = pickPanel(...ndc(ev)); if (pid) { renderer.domElement.style.cursor = 'pointer'; ui.tip({ x: ev.clientX, y: ev.clientY, text: 'Light panel', sub: `Click for the ${panelTip(pid)}` }); return; } }
       if (pickFault(...ndc(ev))) { renderer.domElement.style.cursor = 'pointer'; ui.tip({ x: ev.clientX, y: ev.clientY, text: 'Fault panel', sub: faultTip() }); return; }
+      if (pickCctv(...ndc(ev))) { renderer.domElement.style.cursor = 'pointer'; ui.tip({ x: ev.clientX, y: ev.clientY, text: 'CCTV', sub: cctvTip() }); return; }
       { const inf = pickInfo(...ndc(ev)); if (inf) { renderer.domElement.style.cursor = ''; ui.tip({ x: ev.clientX, y: ev.clientY, text: inf.text, sub: inf.sub }); return; } }
       const dr = pickDoor(...ndc(ev));
       if (dr) { renderer.domElement.style.cursor = 'pointer'; ui.tip({ x: ev.clientX, y: ev.clientY, text: DOOR_NAME[dr], sub: doorState[dr].want ? 'Click to close it' : 'Click to open it' }); return; }
@@ -915,6 +970,7 @@ export async function mount(host, ui) {
     if (pickSpeaker(...ndc(ev))) { toggleJazz(); ui.tip({ x: ev.clientX, y: ev.clientY, text: SPEAKER, sub: jazzTip() }); return; }
     { const pid = pickPanel(...ndc(ev)); if (pid) { ui.tip(null); openOffice(pid); return; } }
     if (pickFault(...ndc(ev))) { clearFaults(); ui.tip({ x: ev.clientX, y: ev.clientY, text: 'Fault panel', sub: 'Cleared: every LED is blue' }); return; }
+    if (pickCctv(...ndc(ev))) { cctvNext(); ui.tip({ x: ev.clientX, y: ev.clientY, text: 'CCTV', sub: cctvTip() }); return; }
     const dr = pickDoor(...ndc(ev)); if (dr) { toggleDoor(dr); return; }
     const h = pick(ev); if (h && h.d) showCard(h.rack.id, h.d.id);
   });
@@ -927,8 +983,8 @@ export async function mount(host, ui) {
     const c = camera.position, RW = plan.p.W / 100, BZ = -plan.D / 100, PZ = -plan.p.cold / 100, CEIL = plan.p.ceil / 100;
     const cl = v => Math.max(0, Math.min(1, v));
     const inX = cl(Math.min(c.x + 0.15, RW + 0.15 - c.x) / 0.3), inZ = cl((0.15 - c.z) / 0.3) * cl((c.z - BZ + 0.15) / 0.3);
-    const inside = inX * inZ * (c.y < CEIL ? 1 : 0), hot = inside * cl((PZ - 0.05 - c.z) / 0.35);
-    const far = Math.min(1, cl((c.y - CEIL) / 4) + (c.z > 0 ? cl((c.z - 1) / 8) : 0) + cl((-3 - c.x) / 4) + cl((c.x - RW - 3) / 4));
+    const inside = inX * inZ * (c.y < CEIL && c.y > 0 ? 1 : 0), hot = inside * cl((PZ - 0.05 - c.z) / 0.35);
+    const far = Math.min(1, cl((c.y - CEIL) / 4) + cl(-c.y / 1.5) + (c.z > 0 ? cl((c.z - 1) / 8) : 0) + cl((-3 - c.x) / 4) + cl((c.x - RW - 3) / 4));
     camera.getWorldDirection(lookF); sound.listen(c, lookF, camera.up);
     sound.update({ out: 1 - inside, cold: inside - hot, hot, glassOpen: doorEase(doorState.glass.o), hotOpen: doorEase(doorState.hot.o), far, ai: typeof AI_ON !== 'undefined' && !!AI_ON });
   }
@@ -1094,6 +1150,7 @@ export async function mount(host, ui) {
     if (pickSpeaker(0, 0, 4)) { ui.tip({ x, y, text: SPEAKER, sub: touchFirst() ? jazzTip().replace('click', 'tap').replace('Click', 'Tap') : jazzTip().replace('click', 'E or click') }); return; }
     { const pid = pickPanel(0, 0, 3); if (pid) { ui.tip({ x, y, text: 'Light panel', sub: `${how}: ${panelTip(pid)}` }); return; } }
     if (pickFault(0, 0, 3)) { ui.tip({ x, y, text: 'Fault panel', sub: worst() === 'ok' ? 'All OK' : `${how}: clear every warning and fault` }); return; }
+    if (pickCctv(0, 0, 4)) { ui.tip({ x, y, text: 'CCTV', sub: cctvTip().replace('click', how.toLowerCase().replace('e or', 'E or')) }); return; }
     { const inf = pickInfo(0, 0, 3); if (inf) { ui.tip({ x, y, text: inf.text, sub: inf.sub }); return; } }
     const dr = pickDoor(0, 0, 3);
     if (dr) { ui.tip({ x, y, text: DOOR_NAME[dr], sub: `${how}: ${doorState[dr].want ? 'close' : 'open'}` }); return; }
@@ -1106,6 +1163,7 @@ export async function mount(host, ui) {
     if (pickSpeaker(0, 0, 4)) { toggleJazz(); centreTip(); return; }
     { const pid = pickPanel(0, 0, 3); if (pid) { openOffice(pid); return; } }
     if (pickFault(0, 0, 3)) { clearFaults(); return; }
+    if (pickCctv(0, 0, 4)) { cctvNext(); centreTip(); return; }
     const dr = pickDoor(0, 0, 3); if (dr) { toggleDoor(dr); return; }
     { const st = pickSeat(); if (st) { sit(st); return; } }
     const r = renderer.domElement.getBoundingClientRect(), h = pick({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 });
@@ -1507,16 +1565,25 @@ export async function mount(host, ui) {
     return { tariff, monthKwh: elec.reduce((a, i) => a + (+i.qty || 0), 0) || 6850, kit: (kit || 82940) + roof };
   }
   // the CCTV: each camera renders the scene into its feed, leaving out the feeds themselves and the floor's reflection
-  function cctvTick() {
+  // the monitor shows four of the cameras at a time, the next four every minute or on a click. Each feed is a scene pass,
+  // so one feed is redrawn every quarter second (each still once a second), and only when you are near enough to read it
+  let cctvPage = 0, cctvTurn = Date.now() + 60000, cctvN = 0;
+  const cctvPageCams = () => built.cctvCams.slice(cctvPage * 4, cctvPage * 4 + 4);
+  function cctvNext() { cctvPage = (cctvPage + 1) % Math.ceil(built.cctvCams.length / 4); cctvTurn = Date.now() + 60000; cctvTick(true); }
+  function cctvTick(all) {
     if (!built || !built.cctvFeeds || !host.offsetParent || document.hidden) return;
-    const feeds = built.cctvFeeds, rv = built.refl ? built.refl.visible : false, prev = renderer.getRenderTarget();
+    if (Date.now() >= cctvTurn) { cctvNext(); return; }
+    if (all !== true && built.cctvFeeds[0].mesh.getWorldPosition(new THREE.Vector3()).distanceTo(camera.position) > 8) return;
+    const feeds = built.cctvFeeds, cams = cctvPageCams(), rv = built.refl ? built.refl.visible : false, prev = renderer.getRenderTarget();
     feeds.forEach(f => { f.mesh.visible = false; }); if (built.refl) built.refl.visible = false;
-    feeds.forEach(f => { renderer.setRenderTarget(f.rt); renderer.render(scene, f.cam); });
-    renderer.setRenderTarget(prev); feeds.forEach(f => { f.mesh.visible = true; }); if (built.refl) built.refl.visible = rv;
-    drawCctv(built.cctv.c); built.cctv.t.needsUpdate = true;
+    (all === true ? [0, 1, 2, 3] : [cctvN++ % 4]).forEach(i => { if (cams[i]) { renderer.setRenderTarget(feeds[i].rt); renderer.render(scene, cams[i]); } });
+    renderer.setRenderTarget(prev); feeds.forEach((f, i) => { f.mesh.visible = !!cams[i]; }); if (built.refl) built.refl.visible = rv;
+    if (all === true || cctvN % 4 === 0) { drawCctv(built.cctv.c, cams.map(c => c.name), cctvPage * 4 + 1, built.cctvCams.length); built.cctv.t.needsUpdate = true; }
     render();
   }
-  setInterval(cctvTick, 1000);
+  setInterval(cctvTick, 250);
+  const pickCctv = (x, y, d) => !!built && !!built.cctvFeeds && pickIn(built.cctvFeeds.map(f => f.mesh), x, y, d);
+  const cctvTip = () => `Cameras ${cctvPage * 4 + 1}–${Math.min(built.cctvCams.length, cctvPage * 4 + 4)} of ${built.cctvCams.length} · click for the next four`;
 
 
   const ro = new ResizeObserver(() => { const w = W0(), h = H0(); if (!w || !h) return; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); render(); });

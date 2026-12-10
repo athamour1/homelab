@@ -44,7 +44,7 @@ interface vlan 902
 interface port-channel 1
  description opnsense-1
  switchport mode trunk
- switchport trunk allowed vlan 10-11,31,33,41,60,70-72,79,80,110,131,141,200-202,901-902
+ switchport trunk allowed vlan 10-11,31,33,41,60,70-75,79,80,110,131,141,200-202,901-902
 interface ethernet 1/1/1
  channel-group 1 mode active
 interface ethernet 1/1/2
@@ -55,6 +55,7 @@ interface ethernet 1/1/2
 - **OTE boxes:** each on an access port in its own WAN VLAN (901, 902).
 - **Proxmox port 3 and Ceph port 3:** trunks with VLANs 10 and up, 31 and 41 for Proxmox; VLAN 10 only for Ceph (updates).
 - **Wi-Fi PoE switch:** trunk with VLANs 70, 71, 72 and 79 only. **CCTV switch:** VLAN 60 only.
+- **Distribution cabinets** (switch B 1/1/38–41, single-mode fibre through the tunnels and ducts): trunk with VLANs 60, 71, 72, 79 and the family VLAN of the house each one feeds. Their PoE ports are access 60 for the cameras near them. **House switches:** trunk with the house's own family VLAN (73 north, 74 east, 75 south-east), 60, 71, 72 and 79; cameras on access 60.
 - **Rack 3:** the Catalyst uplink carries VLANs 200 and 201, the lab 10G switch uplink (2× 10GBASE-T, LACP) carries VLAN 202, and the Arm server's links carry VLAN 110. VLANs 203 and 204, the lab subscriber LANs, stay on the Catalyst.
 
 ## 3. OPNsense HA pair
@@ -83,7 +84,7 @@ interface ethernet 1/1/2
 
 - **Unbound** answers `int.example.gr` with host overrides for every machine. Public DNS never holds these names.
 - Add a **domain override** for `ad.example.gr` pointing at the domain controllers once they exist ([chapter 4](04-directory.md)).
-- DHCP for the house VLANs (60, 70–72, 79, 80). Servers use static addresses.
+- DHCP for the house VLANs (60, 70–75, 79, 80). Servers use static addresses.
 
 ### Firewall rules
 
@@ -94,7 +95,7 @@ Follow the plan's [gateway column](../plan/ips-and-ports.md#vlans) VLAN by VLAN:
 | 30, 31, 131 | Reachable only from your admin devices |
 | 60 CCTV, 72 IoT, 200 retro lab | No internet; IoT reaches only DNS, NTP and Home Assistant |
 | 71 Guest | Internet only, clients isolated on the access points |
-| 70 Family | Internet, home services, IoT control, camera viewing |
+| 70 Family (the building), 73–75 Family (one per house) | Internet, home services, IoT control, camera viewing. The family VLANs do not reach each other |
 | 110 Test | No route to VLANs 10–19; only Gitea and Harbor for CI |
 | 202 Lab compute | Package mirrors, Gitea and Harbor only |
 | 20, 21, 22, 40, 41, 50 | Not routed at all: no interface on OPNsense |

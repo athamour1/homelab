@@ -151,7 +151,7 @@ More: [Specs page](specs.md)
 
 *In the plan · step 11* · Local first, no clouds
 
-Home Assistant, Zigbee2MQTT, ESPHome and Frigate, with the Wi-Fi 7 mesh and eight wired cameras on their own VLANs.
+Home Assistant, Zigbee2MQTT, ESPHome and Frigate, with the Wi-Fi 7 mesh and 64 wired cameras across the property on their own VLAN.
 
 - **Uses:** Production Kubernetes, Wi-Fi and CCTV PoE switches
 - **Effort:** 2 of 5
@@ -166,7 +166,7 @@ More: [Logical network page](logical-network.md)
 
 72 × 20 TB in ZFS for the media library and the PBS datastore, and the media node with two RTX PRO 4000 cards for Jellyfin, Tdarr and Immich.
 
-- **Uses:** Rack 2: bulk head, 60-bay JBOD, media node
+- **Uses:** Rack 2: bulk head, 60-bay JBOD, tape autoloader, media node
 - **Effort:** 3 of 5
 - **Stupidity:** 2 of 5
 - **Extra cost:** In the BoM

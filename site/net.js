@@ -8,7 +8,7 @@ const LOGICAL = {
     { id: 'hap', x: 800, y: 40, w: 180, h: 70, title: 'HAProxy ×2', sub: 'Bare metal, keepalived VIP', color: 'compute' },
     { id: 'pve', x: 430, y: 260, w: 330, h: 90, title: 'Proxmox VE cluster', sub: '5 × R7515, 512 GB RAM each. Corosync on its own two links', color: 'compute' },
     { id: 'pdm', x: 850, y: 260, w: 130, h: 90, title: 'PDM', sub: 'Proxmox Datacenter Manager on the R330', color: 'mgmt' },
-    { id: 'fam', x: 20, y: 170, w: 200, h: 70, title: 'Family · VLAN 70', sub: 'SSID Home. Internet, home services, IoT control, camera viewing', color: 'wifi' },
+    { id: 'fam', x: 20, y: 170, w: 200, h: 70, title: 'Family · VLAN 70, 73–75', sub: 'SSID Home: the building, then one VLAN per house. Internet, home services, IoT control, camera viewing', color: 'wifi' },
     { id: 'gst', x: 20, y: 280, w: 200, h: 70, title: 'Guest · VLAN 71', sub: 'SSID Home-Guest. Internet only, clients isolated', color: 'wifi' },
     { id: 'iot', x: 20, y: 390, w: 200, h: 70, title: 'IoT · VLAN 72', sub: 'SSID Home-IoT. No internet; local DNS and time only', color: 'wifi' },
     { id: 'cam', x: 20, y: 500, w: 200, h: 70, title: 'CCTV · VLAN 60', sub: 'Wired cameras and NVR. No internet', color: 'cctv' },
@@ -42,7 +42,7 @@ const PHYSICAL = {
     { id: 'wan', x: 230, y: 30, w: 170, h: 70, title: 'OTE boxes ×2', sub: 'Via patch panel B, one port each into switch B', color: 'edge' },
     { id: 'opn', x: 20, y: 30, w: 170, h: 70, title: 'OPNsense ×2', sub: 'DEC4280. 2 × 10G LACP each: WAN and every VLAN', color: 'core' },
     { id: 'hap', x: 470, y: 30, w: 160, h: 70, title: 'HAProxy ×2', sub: '10G each, VLAN 10', color: 'compute' },
-    { id: 'swb', x: 140, y: 200, w: 720, h: 60, title: 'Switch B · uplink plane', sub: 'S4048-ON · VLAN 10, 11 and up, 31, 33, 41, 60, 70–72, 79, 110, 131, 141, 200–202, 901, 902', color: 'uplink' },
+    { id: 'swb', x: 140, y: 200, w: 720, h: 60, title: 'Switch B · uplink plane', sub: 'S4048-ON · VLAN 10, 11 and up, 31, 33, 41, 60, 70–75, 79, 110, 131, 141, 200–202, 901, 902', color: 'uplink' },
     { id: 'pve', x: 40, y: 360, w: 340, h: 80, title: 'Proxmox ×5', sub: 'Port 1 Ceph public · port 2 migration · port 3 trunk to B · onboard 1G to management', color: 'compute' },
     { id: 'ceph', x: 620, y: 360, w: 340, h: 80, title: 'Ceph ×5', sub: 'Port 1 Ceph public · port 2 Ceph cluster · port 3 to B for updates', color: 'storage' },
     { id: 'swa', x: 140, y: 540, w: 720, h: 60, title: 'Switch A · storage plane', sub: 'S4048-ON · VLAN 20 Ceph public, 21 Ceph cluster, 22 bulk storage, 50 migration', color: 'storage' },
@@ -51,8 +51,8 @@ const PHYSICAL = {
     { id: 'aps', x: 1030, y: 50, w: 280, h: 70, title: 'Mesh access points ×4', sub: 'Wi-Fi 7, PoE. SSIDs Home, Home-Guest, Home-IoT', color: 'wifi' },
     { id: 'wsw', x: 1030, y: 200, w: 280, h: 60, title: 'Wi-Fi PoE switch', sub: 'VLAN 70, 71, 72, 79 (AP management)', color: 'wifi' },
     { id: 'csw', x: 1030, y: 380, w: 280, h: 60, title: 'CCTV PoE switch', sub: 'VLAN 60 only', color: 'cctv' },
-    { id: 'cams', x: 1030, y: 560, w: 130, h: 80, title: 'Cameras ×8', sub: 'PoE, no internet', color: 'cctv' },
-    { id: 'nvr', x: 1180, y: 560, w: 130, h: 80, title: 'NVR', sub: '4× 8 TB, about 70 days', color: 'cctv' },
+    { id: 'cams', x: 1030, y: 560, w: 130, h: 80, title: 'Cameras ×64', sub: 'PoE, no internet', color: 'cctv' },
+    { id: 'nvr', x: 1180, y: 560, w: 130, h: 80, title: 'NVR', sub: '8× 20 TB, about 5 weeks', color: 'cctv' },
     { id: 'r2', off: { sub: 'Test cluster ×5, media node, 1 PB storage, SIEM' }, x: 410, y: 350, w: 180, h: 100, title: 'Rack 2', sub: 'Test cluster ×5, 2 × HGX B300, media node, 1 PB storage, SIEM', color: 'gen' },
     { id: 'r3', x: 720, y: 30, w: 140, h: 70, title: 'Rack 3 · lab', sub: 'Catalyst, Arm server', color: 'retro' },
   ],
@@ -183,7 +183,8 @@ function initPhys() {
       ['changed', 'Wi-Fi and CCTV added as their own physical planes.', 'Each has its own PoE switch, so a camera or access point problem never touches the server switches. Each switch has one uplink to switch B carrying only its own VLANs, and OPNsense routes and filters them.'],
       ['check', 'Mesh backhaul.', 'Run cable to every access point you can. Each wireless mesh hop roughly halves the speed for the devices behind it.'],
       ['check', 'PoE budget.', 'Wi-Fi 7 access points can need 25 to 30 W each and cameras 5 to 12 W. Check the total against each switch\u2019s PoE budget.'],
-      ['check', 'CCTV storage stays off Ceph.', '8 cameras at about 4 Mbit/s write about 10 TB in 30 days. The NVR keeps that on its own disks, so Ceph\u2019s flash is not spent on recordings.'],
+      ['changed', 'Outdoor distribution cabinets.', 'Four cabinets round the property carry the fibre from switch B, the phone pairs from the MDF and a PoE switch for the cameras near them. Each feeds the nearest house, whose switch trunks its own family VLAN (73, 74 or 75) with the shared guest, IoT, CCTV and AP management VLANs.'],
+      ['check', 'CCTV storage stays off Ceph.', '64 cameras at about 4 Mbit/s write about 83 TB in 30 days. The NVR keeps about five weeks on its own disks, so Ceph\u2019s flash is not spent on recordings.'],
       ['ok', 'Cameras have no internet.', 'That stops vendor clouds and remote access through the camera maker. Update camera firmware by hand from the family network.'],
     ])}
     <h2>VLANs and addresses</h2>
@@ -209,7 +210,11 @@ function initPhys() {
         <tr><td>Wi-Fi</td><td>Wi-Fi PoE switch SFP+ uplink</td><td>Switch B</td><td>SFP+ DAC</td><td class="num">1</td></tr>
         <tr><td>Wi-Fi</td><td>Mesh access points</td><td>Patch panel E, then the Wi-Fi PoE switch</td><td>Cat6 house runs</td><td class="num">4</td></tr>
         <tr><td>CCTV</td><td>CCTV PoE switch SFP+ uplink</td><td>Switch B</td><td>SFP+ DAC</td><td class="num">1</td></tr>
-        <tr><td>CCTV</td><td>Cameras</td><td>Patch panel E, then the CCTV PoE switch</td><td>Cat6, outdoor-rated outside</td><td class="num">8</td></tr>
+        <tr><td>CCTV</td><td>The building\u2019s cameras</td><td>Patch panel E, then the CCTV PoE switch</td><td>Cat6</td><td class="num">26</td></tr>
+        <tr><td>CCTV</td><td>House and outdoor cameras</td><td>Their house switch or the nearest cabinet</td><td>Cat6, outdoor-rated</td><td class="num">38</td></tr>
+        <tr><td>Property</td><td>Distribution cabinets</td><td>Switch B 1/1/38\u201341</td><td>Single-mode fibre through the tunnels and ducts</td><td class="num">4</td></tr>
+        <tr><td>Property</td><td>House switches</td><td>The nearest cabinet</td><td>Single-mode fibre</td><td class="num">3</td></tr>
+        <tr><td>Property</td><td>Phone pairs to the cabinets and houses</td><td>The MDF</td><td>20-pair outdoor telephone cable</td><td class="num">4</td></tr>
         <tr><td>CCTV</td><td>NVR</td><td>CCTV PoE switch</td><td>Cat6</td><td class="num">1</td></tr>
         ${ai('<tr><td>Rack 2</td><td>GPU servers 40 GbE, two each</td><td>Switch A and switch B</td><td>QSFP+ DAC</td><td class="num">4</td></tr><tr><td>Rack 2</td><td>GPU server 1 to GPU server 2, 800G, one per GPU rail</td><td>Each other, no switch</td><td>800G OSFP DAC</td><td class="num">8</td></tr>')}
         <tr><td>Rack 2</td><td>Media node 10 GbE ×2</td><td>Switch A and switch B</td><td>SFP+ DAC, 5 m</td><td class="num">2</td></tr>

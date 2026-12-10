@@ -74,13 +74,17 @@ const HW = {
     ['VLANs', '70 family, 71 guest, 72 IoT, 79 AP management'],
   ],
   V1: [
-    ['Type', 'PoE+ switch, 16 ports, SFP+ uplink to switch B'],
+    ['Type', 'PoE+ switch, 48 ports, SFP+ uplink to switch B'],
+    ['PoE budget', 'About 740 W. Its 26 cameras draw 5–12 W each, up to about 310 W with their infrared on'],
     ['VLANs', '60 only: the cameras and the NVR, no internet'],
   ],
   V3: [
-    ['Hardware', '2U server with 4 × 8 TB HDD: 32 TB raw, about 24 TB usable'],
-    ['Software', 'Frigate or similar'],
-    ['Retention', '8 cameras at about 4 Mbit/s fill about 10 TB in 30 days, so roughly 70 days'],
+    ['Hardware', '2U 12-bay server, 8 cores, 64 GB, 8 × 20 TB HDD in RAID-Z2: about 105 TB usable, 4 bays free'],
+    ['Software', 'Frigate'],
+    ['Retention', '64 cameras at about 4 Mbit/s write about 2.8 TB a day, so about five weeks'],
+    ['Detection', 'Two dual Edge TPU Corals: about 400 frames a second against 320 at most (64 cameras at 5 frames a second)'],
+    ['Decoding', 'Intel Arc A380 for the 64 detect streams; recordings are copied, not re-encoded'],
+    ['Network', '1GbE to the CCTV switch: 256 Mbit/s in, room for viewing and exports'],
     ['Storage', 'Kept off Ceph on purpose'],
   ],
   G1: [
@@ -109,6 +113,12 @@ const HW = {
     ['Drives', '60 × 20 TB here: 1.2 PB raw in this box alone'],
     ['Features', 'Dual SAS expanders, staggered spin-up'],
     ['Connection', 'SAS to the bulk storage head; it has no computer of its own'],
+  ],
+  B5: [
+    ['Model', 'LTO-9 autoloader, 2U, Quantum SuperLoader 3 class'],
+    ['Capacity', '16 slots in two magazines: 288 TB native, about 720 TB if the data compresses'],
+    ['Connection', 'SAS to a second external HBA in the bulk storage head'],
+    ['Software', 'Proxmox Backup Server tape backup, with its own changer support'],
   ],
   Y1: [
     ['Hardware', '2U, one AMD EPYC with 64 cores, 512 GB DDR5'],
