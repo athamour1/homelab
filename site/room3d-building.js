@@ -1,6 +1,6 @@
 // The rest of the building around the office and the server room (building.js has the layout): the hall with the pool
 // table, the games table and the corner sofa; a 2 m hallway to the home theater, the music room, the WC and the kitchen;
-// the power room; the open courtyard; the outdoor AC units on the north wall; the outside walls, the roof with its solar, and the ground.
+// the power room; the server room's rack bay over the old courtyard; the outdoor AC units on the north wall; the outside walls, the roof with its solar, and the ground.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -14,7 +14,7 @@ export function cloneModel(src) {
 }
 
 export async function buildBuilding(ctx) {
-  const { sc, keep, mat, box, plane, tex, noise, loadModel, plan, CEIL, doorNames } = ctx;
+  const { sc, keep, mat, box, plane, tex, noise, loadModel, plan, CEIL, doorNames, rackFront } = ctx;
   const L = bldgLayout(plan.p.W, plan.D), { RW, BZ, zS, xW, xE } = L, R = id => L.room(id);
   keep.bldg = L; keep.roof = []; keep.bldgLights = [];
   const before = new Set(sc.children);
@@ -22,10 +22,12 @@ export async function buildBuilding(ctx) {
   const seg = (ax, az, bx, bz, t = 0.06, y1 = 3) => solids.push({ ax, az, bx, bz, t, y0: 0, y1, walkOnly: true });
   const rect = (x0, x1, z0, z1, y1, exits) => solids.push({ box: true, x0, x1, z0, z1, y0: 0, y1, exits });
   const info = (obj, text, sub) => { if (!obj) return; const list = []; obj.traverse(o => { if (o.isMesh || o.isInstancedMesh) list.push(o); }); keep.info.push({ list, text, sub }); };
+  const cnv_ = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; };
   const cnv = (w, h, draw, srgb = true) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return tex(c, srgb); };
   const rep = (t, rx, ry) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.needsUpdate = true; return t; };
-  // the flight from the makerspace down to the bunker: beside the first flight down, east of it, [x0, z0, x1, z1]
-  const BUNKER_STAIR = c => [c.x1 + 0.44, c.z0, c.x1 + 1.64, c.z1];
+  // the flight from the makerspace down to the bunker: under the first flight down, the same way, [x0, z0, x1, z1]
+  const BUNKER_STAIR = c => [c.x0, c.z0, c.x1, c.z1];
+  const RAMP = L.ramp; // the vehicle ramp down into the basement, from the west
   const grp = (x, y, z, ry = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; sc.add(g); return g; };
   const gbox = (g, w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); g.add(o); return o; };
   const TOPX = CEIL + 0.6; // outside walls: up past the roof slab to the top of the parapet
@@ -45,7 +47,7 @@ export async function buildBuilding(ctx) {
   const cx = (xW + xE) / 2, cz = (BZ + zS) / 2;
   // holes in the ground: where the hall's lounge is sunk below it, the stair down to the building's basement, and under
   // each house, over its basement
-  const holes = [[L.pit.x0, L.pit.z0, L.pit.x1, L.pit.z1], [L.cellar.x0, L.cellar.z0, L.cellar.x1, L.cellar.z1], ...L.site.houses.map(h => houseRect(h, [0, 0, HOUSE_W, HOUSE_D]))];
+  const holes = [[L.pit.x0, L.pit.z0, L.pit.x1, L.pit.z1], [L.cellar.x0, L.cellar.z0, L.cellar.x1, L.cellar.z1], RAMP, ...L.site.houses.map(h => houseRect(h, [0, 0, HOUSE_W, HOUSE_D]))];
   const holed = sh => { holes.forEach(([x0, z0, x1, z1]) => sh.holes.push(new THREE.Path([[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([x, z]) => new THREE.Vector2(x, z))))); return sh; };
   // the land round the plot: dry ground, well below the plot's own, so the two never flicker from far above
   { const X0 = cx - 600, X1 = cx + 600, Z0 = cz - 600, Z1 = cz + 600; // out to where the view ends, so it meets the sky
@@ -81,7 +83,6 @@ export async function buildBuilding(ctx) {
   { const st = R('storage'), c = L.cellar, m = mat(0xffffff, 0.7, 0, { map: rep(concT.clone(), 2, 3) }); // round the stair down
     [[st.x0, st.x1, st.z0, c.z0], [st.x0, st.x1, c.z1, st.z1], [st.x0, c.x0, c.z0, c.z1], [c.x1, st.x1, c.z0, c.z1]].forEach(([x0, x1, z0, z1]) => floor({ x0, x1, z0, z1 }, m)); }
   floor(R('power'), mat(0xffffff, 0.7, 0, { map: rep(concT.clone(), 2, 3) }));
-  floor(R('yard'), mat(0xffffff, 1, 0, { map: rep(gravelT, 2, 3) }));
   ['hall', 'hallway', 'av', 'music', 'wc', 'pass', 'kitchen', 'storage', 'power'].forEach(id => ceiling(R(id), ceilM));
 
   // ---------- walls, painted room by room ----------
@@ -96,7 +97,7 @@ export async function buildBuilding(ctx) {
   const paintAt = (x, z, side, along) => { let id = roomAt(x, z);
     // inside a crossing wall (a jamb's last few centimetres): take the room just past it along this wall
     for (const o of [0.2, -0.2]) if (!id) id = along === 'z' ? roomAt(x, z + o) : roomAt(x + o, z);
-    if (id === 'out' || id === 'yard') return extM; if (!id || !(id in PAINT)) return paintM;
+    if (id === 'out') return extM; if (!id || !(id in PAINT)) return paintM;
     return PAINT[id + ':' + side] !== undefined ? paintM2(id + ':' + side) : paintM2(id); };
   // one piece of wall as two half-thickness skins, each painted for the room on its side; above the ceiling, render
   function paintPiece(along, at, t, p, q, y0, y1) {
@@ -135,13 +136,12 @@ export async function buildBuilding(ctx) {
     const pane = new THREE.MeshPhysicalMaterial({ color: 0xdfece8, roughness: 0.05, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide });
     [-0.03, 0.03].forEach(o => plane(pt.b - pt.a, pt.y1 - pt.y0, pane, (pt.a + pt.b) / 2, (pt.y0 + pt.y1) / 2, pt.at + o));
   }
-  wall('z', -3.06, BZ, 0, T, 'paint', [door('yard')]);
+  wall('z', -3.06, BZ, 0, T, 'paint');                                    // the server room's west wall: no door, the way in is the office's glass door
   wall('z', RW + 0.06, 0.12, 5.0, T, 'paint', [door('radio')]);           // the office and the radio shack
   wall('x', 0.06, RW, xE, T, 'paint', [door('radiopower')]);               // the radio shack and the power room
-  wall('z', -0.07, BZ, 0, T, extM, [], CEIL, false);         // the server room's walls, seen from the courtyard
   wall('z', RW + 0.07, BZ, 0, T, 'paint', [], CEIL, false); // and from the power room
   wall('x', BZ - 0.135, xW - X, -3.0, X, 'paint', [], TOPX);
-  wall('x', BZ - 0.135, -0.13, xE + X, X, 'paint', [], TOPX);
+  wall('x', BZ - 0.135, -3.0, xE + X, X, 'paint', [], TOPX);
   wall('z', xW - X / 2, BZ - 0.26, zS + X, X, 'paint', [], TOPX);
   wall('x', zS + X / 2, xW - X, -3.0, X, 'paint', [door('exit')], TOPX);
   wall('z', xE + X / 2, BZ - 0.26, 0, X, 'paint', [door('power')], TOPX);
@@ -158,18 +158,46 @@ export async function buildBuilding(ctx) {
       [a + 0.03, mx, b - 0.03].forEach(x => box(0.06, h, 0.08, alu, x, my, zc));
       box(w + 0.1, 0.03, 0.16, sillM, mx, sill - 0.01, zS + 0.05); });
   }
-  // the courtyard: open to the sky, screened to the north by timber louvres
+  // the rack bay: the old courtyard, now the server room's west end (x -3 to 0). Floor, ceilings, partition and the glass front
+  // continue the room's; its west wall is the hallway's, its north wall is drawn above. The first rack in it holds the M1000e
   {
-    const lou = cnv(512, 256, (g, w, h) => { g.fillStyle = '#3a2c20'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 16) { g.fillStyle = '#8a6a48'; g.fillRect(0, y, w, 11); } });
-    box(2.88, 1.9, 0.06, mat(0xffffff, 0.8, 0, { map: lou }), -1.56, 0.95, BZ - 0.12);
-    seg(-3.0, BZ - 0.12, -0.12, BZ - 0.12, 0.05);
+    const { FC, PZ } = keep, COLD = -PZ, D = -BZ, bw = 3.0, bx = -bw / 2, RHb = 0.08 + 42 * 0.04445 + 0.053, pT = 0.1, pz = PZ - pT / 2;
+    plane(bw, COLD, mat(0x7d7e7a, 0.6), bx, 0.002, PZ / 2, -Math.PI / 2);                  // the cold side's floor
+    plane(bw, D - COLD, mat(0x6d6e6a, 0.85), bx, 0.001, (PZ + BZ) / 2, -Math.PI / 2);       // the hot side's
+    keep.slab.push(plane(bw, D, mat(0xd8d8d4, 0.95, 0, { side: THREE.DoubleSide }), bx, CEIL, BZ / 2, Math.PI / 2));
+    keep.ceilings.push(plane(bw, COLD, mat(0x7c8087, 0.9, 0, { side: THREE.DoubleSide }), bx, FC, PZ / 2, Math.PI / 2));
+    const hotFC = D - COLD - 1.2;
+    keep.ceilings.push(plane(bw, hotFC, mat(0xf1f1ee, 0.9, 0, { side: THREE.DoubleSide }), bx, FC, BZ + hotFC / 2, Math.PI / 2));
+    // rack 4 stands side by side with the three, just west of rack 1 (rx = where its left edge is). The partition is solid
+    // from the west wall to it, then open to the slab's underside over it; the scene's own partition stops where it begins
+    const rw = 0.8, rx0 = plan.rackX / 100 - rw, part = mat(0x4a4f57, 0.88, 0.02), solidTo = Math.min(rx0 - 2 * rw, 0); // racks 4, 5 and 6, from rack 1 westward
+    box(solidTo + 3.0, CEIL, pT, part, (solidTo - 3.0) / 2, CEIL / 2, pz); box(3 * rw, CEIL - RHb, pT, part, rx0 - rw / 2, (CEIL + RHb) / 2, pz);
+    // the front toward the office stays the solid sage wall with the TVs (room3d-scene.js draws it)
+    // lights: a panel over the cold aisle and one over the hot side, on with the room's
+    [[bx, FC - 0.01, PZ / 2, 14], [bx, FC - 0.01, BZ + 0.6, 10]].forEach(([x, y, z, I]) => { const l = new THREE.RectAreaLight(0xf2f5ff, I, 1.2, 0.3); l.position.set(x, y, z); l.lookAt(x, 0, z); l.userData.on = I; sc.add(l); keep.room.push(l);
+      keep.ceilings.push(plane(1.2, 0.3, mat(0xffffff, 0.3, 0, { emissive: 0xf2f5ff, emissiveIntensity: 1.2 }), x, FC - 0.004, z, Math.PI / 2)); });
+    for (let k = 0; k < 3; k++) { const rx = rx0 - k * rw; // rack 4 + k: 42U 800 × 1200 mm cabinets, the front drawn, the back a perforated door
+      const rd = plan.bay[k].d / 1000, cx = rx + rw / 2, PX = 360, W = Math.round(rw * PX), Hh = Math.round(RHb * PX), px = v => Math.round(v * PX), mount = 0.4826, x0 = (rw - mount) / 2, topY = 0.08;
+      const front = tex(await rackFront(plan.bay[k])); // the same front the main racks get: each device's photo
+      const fm = new THREE.MeshStandardMaterial({ map: front, roughness: 0.5, metalness: 0.25, emissive: 0xffffff, emissiveMap: front, emissiveIntensity: 0.05 }); keep.frontMats.push(fm);
+      const back = tex(cnv_(Math.round(rw * 400), Math.round(RHb * 400), (g, w, h) => { g.fillStyle = '#2b2e33'; g.fillRect(0, 0, w, h); g.fillStyle = '#1b1d21'; g.fillRect(0, 0, w, 30); g.fillRect(0, h - 24, w, 24); g.fillRect(0, 0, 14, h); g.fillRect(w - 14, 0, 14, h);
+        g.fillStyle = '#0d0e10'; for (let y = 44; y < h - 36; y += 8) for (let x = 26 + ((y / 8) % 2) * 4; x < w - 26; x += 8) g.fillRect(x, y, 4, 4); }));
+      const powder = mat(0x141518, 0.62, 0.35), satin = mat(0x1b1d21, 0.5, 0.45);
+      const body = box(rw, RHb, rd, [powder, powder, powder, powder, fm, mat(0xffffff, 0.6, 0.3, { map: back })], cx, RHb / 2, PZ - 0.012 - rd / 2);
+      box(0.018, RHb, 0.03, satin, rx + 0.009, RHb / 2, PZ - 0.005); box(0.018, RHb, 0.03, satin, rx + rw - 0.009, RHb / 2, PZ - 0.005);
+      box(rw, 0.08, 0.03, satin, cx, RHb - 0.04, PZ - 0.005); box(rw, 0.053, 0.03, satin, cx, 0.0265, PZ - 0.005);
+      { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#e9e9e4'; g.fillRect(0, 0, 256, 64); g.fillStyle = '#111'; g.font = 'bold 40px sans-serif'; g.textAlign = 'center'; g.fillText(`RACK ${4 + k}`, 128, 47);
+        plane(0.16, 0.04, mat(0xffffff, 0.6, 0, { map: tex(c) }), cx, RHb - 0.04, PZ + 0.0105); }
+      info(body, plan.bay[k].label, 'Each device\u2019s front from the Racks page. The LED strip down its left rail shows each device\u2019s status, like racks 1 to 3');
+      rect(rx, rx + rw, PZ - 0.012 - rd, PZ, RHb);
+    }
   }
 
   // ---------- the roof: a flat slab, a parapet, and the solar ----------
   {
     const slabM = mat(0x5a5d61, 0.9), y0 = CEIL + 0.02, th = 0.28;
     const slab = (x0, x1, z0, z1) => keep.roof.push(box(x1 - x0, th, z1 - z0, slabM, (x0 + x1) / 2, y0 + th / 2, (z0 + z1) / 2));
-    slab(xW - X, -3.0, BZ - 0.26, zS + X); slab(-3.0, -0.13, 0, zS + X); slab(-0.13, xE + X, BZ - 0.26, zS + X);
+    slab(xW - X, -3.0, BZ - 0.26, zS + X); slab(-3.0, xE + X, BZ - 0.26, zS + X);
     const roofTop = y0 + th, r = L.roof;
     const cellT = cnv(256, 512, (g, w, h) => { g.fillStyle = '#0d1626'; g.fillRect(0, 0, w, h); g.strokeStyle = '#2a3b58'; g.lineWidth = 2; for (let x = 0; x <= w; x += w / 6) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y <= h; y += h / 20) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } g.strokeStyle = '#b8bcc2'; g.lineWidth = 8; g.strokeRect(0, 0, w, h); });
     const panels = new THREE.InstancedMesh(new THREE.BoxGeometry(r.PW, 0.035, r.PL), mat(0xffffff, 0.25, 0.4, { map: cellT }), r.slots.length);
@@ -326,7 +354,6 @@ export async function buildBuilding(ctx) {
   // the radio shack's doors, hinged on the left as you go through: in from the office, on into the power room
   { const d = L.doors.find(q => q.id === 'radio'); hinged('radio', RW + 0.12, d.a, d.b - d.a, H, -1); }
   { const d = L.doors.find(q => q.id === 'radiopower'); hinged('radiopower', d.a, 0, d.b - d.a, 0, -1, 'steel'); }
-  { const d = L.doors.find(q => q.id === 'yard'); hinged('yard', -3.0, d.a, d.b - d.a, H, -1, 'steel'); }
   { const d = L.doors.find(q => q.id === 'exit'); hinged('exit', d.a, zS + X, d.b - d.a, 0, 1, 'glass'); }
   { const d = L.doors.find(q => q.id === 'entry'); hinged('entry', xE, d.a, d.b - d.a, H, 1, 'glass'); }
   { const d = L.doors.find(q => q.id === 'power'); hinged('power', xE + X, d.a, d.b - d.a, H, -1, 'steel'); }
@@ -865,7 +892,7 @@ export async function buildBuilding(ctx) {
       const b = sizeOf(g), ax = face[1], sg = face[0] === '+' ? 1 : -1;
       g.position[ax] += sg * ((b.max[ax] - b.min[ax]) / 2 + 0.01);
       if (big) g.traverse(o => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(blk) : blk(o.material); });
-      info(g, big ? 'Air conditioner, large' : 'Air conditioner', `Wall split in ${where}; its outdoor unit is in the courtyard`);
+      info(g, big ? 'Air conditioner, large' : 'Air conditioner', `Wall split in ${where}; its outdoor unit is on the server room’s north wall`);
     }
     const th = R('theater'), av = R('av'), mr = R('music'), of = R('office'), rd = R('radio'), hl = R('hall');
     await split(th.x0, th.z0 + 6.75, '+x', true, 'the home theater');
@@ -876,31 +903,29 @@ export async function buildBuilding(ctx) {
     await split(rd.x1 - 0.65, rd.z0, '+z', false, 'the radio shack');
   }
 
-  // the comfort splits' six outdoor units in the courtyard, on the server room's wall in two tiers, facing west
-  { const all = new THREE.Group(), steel = mat(0x6d7279, 0.45, 0.6); sc.add(all);
-    for (let k = 0; k < 6; k++) { const z = BZ + 0.75 + (k % 3) * 1.1, y = k < 3 ? 0 : 1.0;
-      const u = await placeSized('ac-outdoor', [1.0, 'x'], 0, -0.4, z, -H, y);
-      if (u) all.add(u); else { const g = grp(-0.4, y, z, -H); gbox(g, 0.94, 0.8, 0.32, mat(0xe8e9e6, 0.5, 0.15), 0, 0.4, 0); all.add(g); }
-      if (y) [-0.38, 0.38].forEach(o => box(0.45, 0.05, 0.05, steel, -0.36, y - 0.025, z + o)); }
-    info(all, 'Outdoor AC units (6)', 'One for each comfort wall split; the top row on wall brackets');
-    rect(-0.7, -0.13, BZ + 0.2, BZ + 3.5, 1.9); }
   // the hall's face of the office wall (the scene draws that wall in the office's sage): the hall's sand, round the office door
   { const m = paintM2('hall'), z = 5.1225, sk = (x0, x1, y0, y1) => box(x1 - x0, y1 - y0, 0.005, m, (x0 + x1) / 2, (y0 + y1) / 2, z);
     sk(-3.0, -1.55, 0, CEIL); sk(-0.65, xE, 0, CEIL); sk(-1.55, -0.65, 2.1, CEIL); }
 
-  // ---------- the server room's outdoor AC units: outside its north wall, behind the hot side, three to a row ----------
+  // ---------- the outdoor AC units, all on the north wall of the server room, behind the hot side ----------
+  // the server room's own, three to a row over the room's middle, and the comfort splits' six, in the rack bay's part of the wall
   {
-    const n = plan.units.length, cols = Math.min(3, n), rows = Math.ceil(n / 3), wz = BZ - 0.26, uz = wz - 0.23;
-    const pad = mat(0x8a8780, 0.85), steel = mat(0x6d7279, 0.45, 0.6), all = new THREE.Group(); sc.add(all);
-    box(cols * 1.1 + 0.3, 0.15, 0.6, pad, RW / 2, 0.075, wz - 0.3);
-    for (let i = 0; i < n; i++) {
-      const c = i % 3, r = Math.floor(i / 3), ux = RW / 2 + (c - (cols - 1) / 2) * 1.1, y0 = r ? 0.15 + r * 1.0 : 0.15;
-      const u = await placeSized('ac-outdoor', [1.0, 'x'], 0, ux, uz, Math.PI, y0);
-      if (u) all.add(u); else { const g = grp(ux, y0, uz, Math.PI); gbox(g, 0.94, 0.8, 0.32, mat(0xe8e9e6, 0.5, 0.15), 0, 0.4, 0); all.add(g); }
-      if (r) [-0.38, 0.38].forEach(o => { box(0.05, 0.05, 0.45, steel, ux + o, y0 - 0.025, wz - 0.225); const s2 = box(0.04, 0.5, 0.04, steel, ux + o, y0 - 0.27, wz - 0.03); s2.rotation.x = 0; });
+    const wz = BZ - 0.26, uz = wz - 0.23, pad = mat(0x8a8780, 0.85), steel = mat(0x6d7279, 0.45, 0.6);
+    async function group(cx, n, step, name, sub) {
+      const cols = Math.min(3, n), rows = Math.ceil(n / 3), all = new THREE.Group(); sc.add(all);
+      box(cols * step + 0.3, 0.15, 0.6, pad, cx, 0.075, wz - 0.3);
+      for (let i = 0; i < n; i++) {
+        const c = i % 3, r = Math.floor(i / 3), ux = cx + (c - (cols - 1) / 2) * step, y0 = r ? 0.15 + r * 1.0 : 0.15;
+        const u = await placeSized('ac-outdoor', [step - 0.1, 'x'], 0, ux, uz, Math.PI, y0);
+        if (u) all.add(u); else { const g = grp(ux, y0, uz, Math.PI); gbox(g, 0.94, 0.8, 0.32, mat(0xe8e9e6, 0.5, 0.15), 0, 0.4, 0); all.add(g); }
+        if (r) [-0.38, 0.38].forEach(o => { box(0.05, 0.05, 0.45, steel, ux + o, y0 - 0.025, wz - 0.225); box(0.04, 0.5, 0.04, steel, ux + o, y0 - 0.27, wz - 0.03); });
+      }
+      info(all, name, sub);
+      rect(cx - cols * step / 2 - 0.1, cx + cols * step / 2 + 0.1, wz - 0.62, wz, rows * 1.0 + 0.2);
     }
-    info(all, `Outdoor AC units (${n})`, `One for each ducted unit over the hot side; on the north wall out of the sun, ${rows > 1 ? 'the top row on wall brackets' : 'on a pad'}`);
-    rect(RW / 2 - cols * 0.55 - 0.1, RW / 2 + cols * 0.55 + 0.1, wz - 0.62, wz, rows * 1.0 + 0.2);
+    const n = plan.units.length;
+    await group(RW / 2, n, 1.1, `Outdoor AC units (${n})`, `One for each ducted unit over the hot side; on the north wall out of the sun, ${Math.ceil(n / 3) > 1 ? 'the top row on wall brackets' : 'on a pad'}`);
+    await group(COMFORT_X, 6, 1.0, 'Outdoor AC units, comfort (6)', 'One for each comfort wall split; beside the server room’s, the top row on wall brackets');
   }
 
   // ---------- outside: the 215 kWh battery and the generator on a pad east of the power room ----------
@@ -1365,29 +1390,32 @@ export async function buildBuilding(ctx) {
       return null;
     }; }
   // ---------- under the field: the building's basement, empty, and a tunnel from it to each house's basement ----------
-  // Its floor at -3.1 m, as the houses' are, 2.5 m clear under a ceiling below the lounge pit. The stair goes down from
-  // the storage room. Each tunnel, 2.4 m wide, leaves a house's basement through the middle of its front wall and runs
-  // to the nearest side of the building's: straight, or west and then along the building's east side
+  // Its floor at -3.6 m, 3 m clear under a ceiling below the lounge pit. The stair goes down from the storage room. Each
+  // tunnel, 2.4 m wide, leaves a house's basement through the middle of its front wall and runs to the nearest side of
+  // the building's: straight, or west and then along the building's east side. The tunnels stay at the houses' -3.1 m,
+  // with three steps down into the building's basement
   {
-    const BF = -3.1, BC = -0.6, TW = 2.4, c = L.cellar, E = BLDG_EXT;
-    const base = [xW - E, BZ - E, xE + E, zS + E], legs = [];
+    const BF = -3.6, TF = -3.1, BC = -0.6, TW = 2.4, c = L.cellar, E = BLDG_EXT;
+    const base = [xW - E, BZ - E, xE + E, zS + E], legs = [], ends = []; // ends: [the end's point, the next point in, house, which end]
     for (const h of L.site.houses) {
       const [px, pz] = houseWorld(h, HOUSE_W / 2, HOUSE_D), west = h[2] < h[3];
       // shortcut: assumes a south-facing house is north of the building, within its width; a west-facing one east of it
       const edge = pz < base[1] ? base[1] : base[3], pts = west ? [[px, pz], [base[2] - 3.5, pz], [base[2] - 3.5, edge]] : [[px, pz], [px, base[1]]];
+      ends.push([pts[0], pts[1], h[4], 'house end'], [pts[pts.length - 1], pts[pts.length - 2], h[4], 'building end']);
       for (let i = 0; i + 1 < pts.length; i++) { // each run TW wide, reaching on by half that past a corner
         const [ax, az] = pts[i], [bx, bz] = pts[i + 1], ea = i ? TW / 2 : 0, eb = i + 2 < pts.length ? TW / 2 : 0;
         if (az === bz) legs.push([Math.min(ax, bx) - (ax < bx ? ea : eb), az - TW / 2, Math.max(ax, bx) + (ax < bx ? eb : ea), az + TW / 2]);
         else legs.push([ax - TW / 2, Math.min(az, bz) - (az < bz ? ea : eb), ax + TW / 2, Math.max(az, bz) + (az < bz ? eb : ea)]);
       }
     }
-    // the spaces on a 10 cm grid: 1 the basement and the tunnels, 2 a house (its own walls), 3 the stair's opening above
+    // the spaces on a 10 cm grid: 1 the basement, 5 the tunnels, 2 a house (its own walls), 3 the stair's opening above
     const G = 0.1, all = [base, ...legs], X0 = Math.min(...all.map(r => r[0])) - 1, Z0 = Math.min(...all.map(r => r[1])) - 1;
     const NX = Math.ceil((Math.max(...all.map(r => r[2])) + 1 - X0) / G), NZ = Math.ceil((Math.max(...all.map(r => r[3])) + 1 - Z0) / G), cell = new Uint8Array(NX * NZ);
     const fill = ([x0, z0, x1, z1], v) => { for (let j = Math.round((z0 - Z0) / G); j < Math.round((z1 - Z0) / G); j++) for (let i = Math.round((x0 - X0) / G); i < Math.round((x1 - X0) / G); i++) if (i >= 0 && i < NX && j >= 0 && j < NZ) cell[j * NX + i] = v; };
-    // and 4 the opening in its floor for the flight down to the bunker (BUNKER_STAIR, beside the first flight)
-    all.forEach(r => fill(r, 1)); L.site.houses.forEach(h => fill(houseRect(h, [0, 0, HOUSE_W, HOUSE_D]), 2)); fill([c.x0, c.z0, c.x1, c.z1], 3); fill(BUNKER_STAIR(c), 4);
-    const at = (i, j) => (i < 0 || j < 0 || i >= NX || j >= NZ ? 0 : cell[j * NX + i]), open = v => v === 1 || v === 3 || v === 4;
+    // and 4 the opening in its floor for the flight down to the bunker (BUNKER_STAIR, under the first flight: no ceiling)
+    legs.forEach(r => fill(r, 5)); fill(base, 1); L.site.houses.forEach(h => fill(houseRect(h, [0, 0, HOUSE_W, HOUSE_D]), 2)); fill([c.x0, c.z0, c.x1, c.z1], 3); fill(BUNKER_STAIR(c), 4);
+    fill([base[0] - 0.6, RAMP[1], base[0], RAMP[3]], 6); // no wall where the ramp comes in
+    const at = (i, j) => (i < 0 || j < 0 || i >= NX || j >= NZ ? 0 : cell[j * NX + i]), open = v => v === 1 || v === 3 || v === 4 || v === 5;
     // rectangles of cells: runs along each row, grown down while the next row has the same run
     const rects = keepIt => { const out = [], run = new Map();
       for (let j = 0; j <= NZ; j++) { const now = new Set();
@@ -1398,19 +1426,25 @@ export async function buildBuilding(ctx) {
     const bins = new Map(), put = (m, x0, x1, y0, y1, z0, z1) => { if (!bins.has(m)) bins.set(m, []); bins.get(m).push(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)); };
     const wallM = mat(0xc9c4b8, 0.95), floorM = mat(0xffffff, 0.8, 0, { map: rep(concT.clone(), 1, 1) }), ceilM2 = mat(0xeeece6, 0.9), ledM = mat(0xffffff, 0.4, 0, { emissive: 0xfff1d6, emissiveIntensity: 1.2 });
     for (const [x0, z0, x1, z1] of rects(v => v === 1 || v === 3)) { put(floorM, x0, x1, BF - 0.15, BF, z0, z1); L.floors.push({ x0, x1, z0, z1, y: BF, stack: true }); }
-    for (const [x0, z0, x1, z1] of rects(v => v === 1 || v === 4)) put(ceilM2, x0, x1, BC, BC + 0.15, z0, z1);
+    for (const [x0, z0, x1, z1] of rects(v => v === 5)) { put(floorM, x0, x1, BF - 0.15, TF, z0, z1); L.floors.push({ x0, x1, z0, z1, y: TF, stack: true }); }
+    for (const [x0, z0, x1, z1] of rects(v => v === 1 || v === 5)) put(ceilM2, x0, x1, BC, BC + 0.15, z0, z1);
+    // where a tunnel meets the basement, two treads inside it step down the last 0.5 m
+    for (const [x0, z0, x1, z1] of legs) { const d = Math.abs(z1 - base[1]) < 1e-6 ? 1 : Math.abs(z0 - base[3]) < 1e-6 ? -1 : 0, e = d > 0 ? base[1] : base[3];
+      for (let k = 1; d && k < 3; k++) { const y = TF - k * (TF - BF) / 3, za = e + d * (k - 1) * 0.3, zb = e + d * k * 0.3;
+        put(floorM, x0, x1, BF, y, Math.min(za, zb), Math.max(za, zb)); L.floors.push({ x0, x1, z0: Math.min(za, zb), z1: Math.max(za, zb), y, stack: true }); } }
     // the walls: wherever the space ends against the ground, 20 cm of concrete outside it, merged into runs
     const W2 = 0.2, runs = new Map(), unit = (key, k, data) => { if (!runs.has(key)) runs.set(key, []); runs.get(key).push([k, data]); };
     for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { if (!open(at(i, j))) continue;
-      if (!at(i, j - 1)) unit(`n:${j}`, i, j); if (!at(i, j + 1)) unit(`s:${j + 1}`, i, j); if (!at(i - 1, j)) unit(`w:${i}`, j, i); if (!at(i + 1, j)) unit(`e:${i + 1}`, j, i); }
-    for (const [key, list] of runs) { list.sort((a, b) => a[0] - b[0]); const [o, n] = key.split(':'), line = (o === 'n' || o === 's' ? Z0 : X0) + +n * G;
+      const lv = at(i, j) === 5 ? 1 : 0; // a tunnel's walls stand on its own, higher floor
+      if (!at(i, j - 1)) unit(`n:${j}:${lv}`, i, j); if (!at(i, j + 1)) unit(`s:${j + 1}:${lv}`, i, j); if (!at(i - 1, j)) unit(`w:${i}:${lv}`, j, i); if (!at(i + 1, j)) unit(`e:${i + 1}:${lv}`, j, i); }
+    for (const [key, list] of runs) { list.sort((a, b) => a[0] - b[0]); const [o, n, lv] = key.split(':'), line = (o === 'n' || o === 's' ? Z0 : X0) + +n * G, F = +lv ? TF : BF;
       for (let a = 0; a < list.length;) { let b = a; while (b + 1 < list.length && list[b + 1][0] === list[b][0] + 1) b++;
         // past an outside corner (no space beyond the run's end) the wall goes on round it; at an inside one it stops
         const ns = o === 'n' || o === 's', rc = list[a][1], beyond = k => open(ns ? at(k, rc) : at(rc, k));
         const lo = (ns ? X0 : Z0) + list[a][0] * G - (beyond(list[a][0] - 1) ? 0 : W2), hi = (ns ? X0 : Z0) + (list[b][0] + 1) * G + (beyond(list[b][0] + 1) ? 0 : W2);
         const t0 = o === 'n' || o === 'w' ? line - W2 : line, t1 = t0 + W2;
-        if (o === 'n' || o === 's') { put(wallM, lo, hi, BF, BC + 0.15, t0, t1); solids.push({ box: true, x0: lo, x1: hi, z0: t0, z1: t1, y0: BF, y1: BC - 0.05, walkOnly: true }); }
-        else { put(wallM, t0, t1, BF, BC + 0.15, lo, hi); solids.push({ box: true, x0: t0, x1: t1, z0: lo, z1: hi, y0: BF, y1: BC - 0.05, walkOnly: true }); }
+        if (o === 'n' || o === 's') { put(wallM, lo, hi, F, BC + 0.15, t0, t1); solids.push({ box: true, x0: lo, x1: hi, z0: t0, z1: t1, y0: F, y1: BC - 0.05, walkOnly: true }); }
+        else { put(wallM, t0, t1, F, BC + 0.15, lo, hi); solids.push({ box: true, x0: t0, x1: t1, z0: lo, z1: hi, y0: F, y1: BC - 0.05, walkOnly: true }); }
         a = b + 1; } }
     // a light strip down the middle of each tunnel's ceiling
     for (const [x0, z0, x1, z1] of legs) { const along = x1 - x0 > z1 - z0, cxm = (x0 + x1) / 2, czm = (z0 + z1) / 2; if (along) put(ledM, x0 + 0.3, x1 - 0.3, BC - 0.03, BC, czm - 0.06, czm + 0.06); else put(ledM, cxm - 0.06, cxm + 0.06, BC - 0.03, BC, z0 + 0.3, z1 - 0.3); }
@@ -1427,16 +1461,63 @@ export async function buildBuilding(ctx) {
       // walking: no ground floor over it, the stair as a slope; its rail and the opening's south end stop you
       L.floors.push({ x0: c.x0, x1: c.x1, z0: c.z0, z1: c.z1, void: true }, { x0: c.x0, x1: c.x1, z0: c.z0, z1: c.z1, y: 0, stack: true, gx: 0, gz: BF / (c.z1 - c.z0), ox: 0, oz: c.z0 });
       solids.push({ box: true, x0: c.x1 - 0.03, x1: c.x1 + 0.03, z0: c.z0 + 1.0, z1: c.z1, y0: BF, y1: 1.1, walkOnly: true }, { box: true, x0: c.x0, x1: c.x1, z0: c.z1 - 0.03, z1: c.z1 + 0.03, y0: 0.05, y1: 1.1, walkOnly: true }); }
+    // ----- the lobby: where the three tunnels and the stair arrive, walled off from the makerspace. A gallery along the
+    // north wall, a spine down the east tunnels' line, a gallery along the south wall to the foot of the stair -----
+    const partM = mat(0xe4e0d6, 0.9), leafM = mat(0x8a5a35, 0.6), knobM = mat(0xd8d8d8, 0.3, 0.8);
+    const block = (x0, x1, y0, y1, z0, z1) => { put(partM, x0, x1, y0, y1, z0, z1); if (y0 < BC - 1) solids.push({ box: true, x0, x1, z0, z1, y0, y1, walkOnly: true }); };
+    // a door leaf hinged at (x, z), reaching along angle a0 when shut
+    const leaf = (id, name, x, z, y, a0, len, s) => { const g = grp(x, y, z);
+      gbox(g, len - 0.02, 2.08, 0.06, leafM, len / 2, 1.04, 0); [-1, 1].forEach(f => gbox(g, 0.12, 0.03, 0.04, knobM, len - 0.14, 1.02, f * 0.05));
+      keep.doors[id] = { obj: g, apply: o => { g.rotation.y = -(a0 + s * o * Math.PI / 2); }, hinge: [x, z], len, top: 2.1, a0, s, y0: y };
+      doorNames[id] = name; };
+    // a 12 cm wall along x (axis 'x', at z = line) or along z, from a to b, with a 1.2 m door at `at`
+    const wall = (axis, line, a, b, y, at, id, name, s = 1) => {
+      const bx = (u, v, y0, y1) => (axis === 'x' ? block(u, v, y0, y1, line - 0.06, line + 0.06) : block(line - 0.06, line + 0.06, y0, y1, u, v));
+      if (at === undefined) return bx(a, b, y, BC);
+      bx(a, at - 0.6, y, BC); bx(at + 0.6, b, y, BC); bx(at - 0.6, at + 0.6, y + 2.1, BC);
+      leaf(id, name, axis === 'x' ? at - 0.6 : line, axis === 'x' ? line : at - 0.6, y, axis === 'x' ? 0 : Math.PI / 2, 1.2, s); };
+    const LW = 3.2, LE = 6.55, LN = -1.3, LS = 14.2, WX = base[0]; // the spine's sides, the north and south galleries' inner walls
+    wall('z', -4.4, base[1], LN, BF);
+    wall('x', LN, -4.4, LW, BF);
+    wall('z', LW, LN, LS, BF);
+    wall('x', LS, c.x1, LW, BF, c.x1 + 1.05, 'shopWest', 'Workshop door', -1); // just past the foot of the stair
+    // the stair walled in on both sides, and the lobby carried round its west side to the way down to the bunker
+    wall('z', c.x0 - 0.06, c.z0, c.z1, BF); wall('z', c.x1 + 0.06, c.z0 - 1.3, LS, BF); wall('x', c.z0 - 1.3, WX, c.x1 + 0.12, BF);
+    [[c.x0 - 0.12, c.x0], [c.x1, c.x1 + 0.12]].forEach(([x0, x1]) => solids.push({ box: true, x0, x1, z0: c.z0 + 0.5, z1: c.z1, y0: BF, y1: 0, walkOnly: true })); // up to the storage floor, so no stepping off the flight
+    wall('z', LE, base[1], base[3], BF, 7.6, 'shopEast', 'Electronics and welding door', -1);
+    // a door at each end of each tunnel: at the house's basement wall, and where it reaches the building's
+    ends.forEach(([[px, pz], [qx, qz], name, where], i) => { const alongX = pz === qz, d = Math.sign(alongX ? qx - px : qz - pz), u = alongX ? pz : px, line = (alongX ? px : pz) + d * 0.25;
+      wall(alongX ? 'z' : 'x', line, u - TW / 2, u + TW / 2, TF, u, 'tunnel' + i, `Tunnel door, ${name}, ${where}`); });
+    // ----- the way in for big things: a ramp from the west down to a roll-up door in the basement's west wall -----
+    { const RX0 = RAMP[0], RX1 = WX - 0.2, za = RAMP[1] + 0.2, zb = RAMP[3] - 0.2, len = Math.hypot(RX1 - RX0, BF), ang = Math.atan2(-BF, RX1 - RX0), roadM = mat(0x5d5d5a, 0.95), ribM = mat(0xd9b21f, 0.7);
+      const tilt = (m, w, h, d, x, y, z) => { if (!bins.has(m)) bins.set(m, []); bins.get(m).push(new THREE.BoxGeometry(w, h, d).rotateZ(-ang).translate(x, y, z)); };
+      tilt(roadM, len, 0.15, zb - za, (RX0 + RX1) / 2, BF / 2 - 0.08, (za + zb) / 2);
+      for (let x = RX0 + 1; x < RX1; x += 1.2) tilt(ribM, 0.06, 0.02, zb - za - 0.3, x, BF * (x - RX0) / (RX1 - RX0) + 0.005, (za + zb) / 2); // grip ribs
+      put(roadM, RX1, WX, BF - 0.15, BF, za, zb);
+      [[RAMP[1], za], [zb, RAMP[3]]].forEach(([z0, z1]) => { put(wallM, RX0, WX, BF - 0.15, 0.15, z0, z1); solids.push({ box: true, x0: RX0, x1: WX, z0, z1, y0: BF, y1: 1.1, walkOnly: true }); });
+      put(wallM, RX1, WX, BC, 0.15, za, zb); solids.push({ box: true, x0: RX1, x1: WX, z0: za, z1: zb, y0: -0.3, y1: 1.1, walkOnly: true }); // the lintel, and no stepping off the top
+      L.floors.push({ x0: RX0, x1: RX1, z0: za, z1: zb, void: true }, { x0: RX0, x1: RX1, z0: za, z1: zb, y: 0, stack: true, gx: BF / (RX1 - RX0), gz: 0, ox: RX0, oz: 0 }, { x0: RX1, x1: WX, z0: za, z1: zb, y: BF, stack: true });
+      // the roll-up door: slats that wind up under the lintel
+      const H = BC - BF, hx = WX - 0.1, door = grp(hx, BC, (za + zb) / 2), slatM = mat(0xaeb4ba, 0.4, 0.7), dark = mat(0x33363b, 0.5, 0.5);
+      for (let k = 0; k < 12; k++) gbox(door, 0.08, H / 12 - 0.015, zb - za, k % 4 === 3 ? dark : slatM, 0, -(k + 0.5) * H / 12, 0);
+      keep.doors.hangar = { obj: door, apply: o => { door.scale.y = 1 - 0.93 * o; }, block: o => (o < 0.8 ? [{ ax: hx, az: za, bx: hx, bz: zb, t: 0.06, y0: BF, y1: BC }] : []) };
+      doorNames.hangar = 'Hangar door';
+      // the gate at the top of the ramp, sliding aside along its track
+      const gx = RX0 - 0.05, w = zb - za, gate = grp(gx, 0, (za + zb) / 2);
+      [0.1, 1.15].forEach(y => gbox(gate, 0.06, 0.08, w, dark, 0, y, 0));
+      for (let z = -w / 2 + 0.05; z < w / 2; z += 0.18) gbox(gate, 0.04, 1.1, 0.04, dark, 0, 0.62, z);
+      keep.doors.rampGate = { obj: gate, apply: o => { gate.position.z = (za + zb) / 2 + o * w; }, block: o => (o < 0.8 ? [{ ax: gx, az: za, bx: gx, bz: zb, t: 0.04, y0: 0, y1: 1.2 }] : []) };
+      doorNames.rampGate = 'Ramp gate'; }
     const g = new THREE.Group();
     for (const [m, list] of bins) { g.add(new THREE.Mesh(mergeGeometries(list), m)); list.forEach(q => q.dispose()); }
-    sc.add(g); info(g, 'Basement and tunnels', `Under the building, the makerspace, ${Math.round((base[2] - base[0]) * (base[3] - base[1]))} m²; down the stair in the storage room, and on down to the bunker. Three tunnels, 2.4 m wide, to the houses’ basements`);
+    sc.add(g); info(g, 'Basement and tunnels', `Under the building, the makerspace, ${Math.round((base[2] - base[0]) * (base[3] - base[1]))} m²; down the stair in the storage room into the lobby, where three tunnels, 2.4 m wide, come in from the houses’ basements. A ramp on the west side leads down to the hangar door`);
   }
-  // ---------- the building's basements: the makerspace at -3.1 m, and under it the bunker ----------
+  // ---------- the building's basements: the makerspace at -3.6 m, and under it the bunker ----------
   // The makerspace fills the basement round the way through from the tunnels (the north one at x ≈ -3, the east two
   // along x ≈ 5.4): a wood shop on the west, digital fabrication in the middle, electronics and welding on the east.
   // The bunker is a floor further down, under the west half: an airlock with the stair, then a blast door
   {
-    const BF = -3.1, BC = -0.6, c = L.cellar, S2 = BUNKER_STAIR(c), BF2 = BF - 3.25, BT = BF - 0.65; // the bunker's floor and ceiling
+    const BF = -3.6, BC = -0.6, c = L.cellar, S2 = BUNKER_STAIR(c), BF2 = BF - 3.25, BT = BF - 0.65; // the bunker's floor and ceiling
     const stop = (x0, x1, z0, z1, y0, y1) => solids.push({ box: true, x0, x1, z0, z1, y0, y1, walkOnly: true });
     const M = { steel: mat(0x3a3d42, 0.45, 0.6), alu: mat(0xb9bdc2, 0.35, 0.8), mdf: mat(0xa88a63, 0.8), ply: mat(0xd2b48a, 0.75), beech: mat(0xc99a62, 0.6),
       black: mat(0x1b1c1f, 0.5, 0.2), white: mat(0xe9e9e4, 0.5), grey: mat(0x7c8087, 0.6, 0.2), red: mat(0xb3261e, 0.45, 0.2), blue: mat(0x2c5d9c, 0.5, 0.2), green: mat(0x3d6b3a, 0.6),
@@ -1462,13 +1543,13 @@ export async function buildBuilding(ctx) {
       t.b(1.6, 0.95, 1.0, M.white, 0, 0.475, 0); t.b(1.5, 0.08, 0.9, M.black, 0, 0.99, 0); t.b(1.0, 0.012, 0.6, M.orange, 0, 1.035, 0.05); t.c(0.03, 0.03, M.red, 0.65, 0.97, 0.42);
       t.c(0.07, 1.6, M.alu, 0.65, 1.8, -0.4); // the fume duct, clear of the light panels
       t.done('Laser cutter', '100 W CO₂ over a 1.3 × 0.9 m bed: cuts and engraves wood, acrylic and leather; its fumes ducted outside'); stop(0.15, 1.85, 4.05, 5.15, BF, BF + 1.1); }
-    [-2.0, 0.6].forEach((x, ri) => { const t = thing(x, 16.15); // the 3D print farm: two racks of twelve
+    [-2.0, 0.6].forEach((x, ri) => { const t = thing(x, 13.55); // the 3D print farm: two racks of twelve
       [-1, 1].forEach(sx => [-1, 1].forEach(sz => t.b(0.04, 1.85, 0.04, M.steel, sx * 1.18, 0.925, sz * 0.28)));
       [0.05, 0.7, 1.35].forEach((y, li) => { t.b(2.4, 0.03, 0.6, M.steel, 0, y, 0);
         for (let i = 0; i < 4; i++) { const px = -0.87 + i * 0.58; t.b(0.44, 0.46, 0.44, M.black, px, y + 0.25, 0); t.b(0.38, 0.38, 0.01, M.orange, px, y + 0.26, -0.225);
           t.c(0.07, 0.07, SPOOLS[(ri * 12 + li * 4 + i) % SPOOLS.length], px, y + 0.555, 0.08, 'x'); } });
       t.done(ri ? '' : '3D print farm', '24 FDM printers on two racks, 25 cm beds, networked: send a job from anywhere on the site'); });
-    stop(-3.25, 1.85, 15.8, 16.55, BF, BF + 1.9);
+    stop(-3.25, 1.85, 13.2, 13.95, BF, BF + 1.9);
     { const t = thing(-2.2, 12.4); // the resin corner
       t.legs(2.0, 0.8, 0.9, M.steel); t.b(2.0, 0.05, 0.8, M.beech, 0, 0.9, 0);
       [-0.75, -0.3].forEach(x => { t.b(0.28, 0.2, 0.28, M.black, x, 1.03, 0); t.b(0.26, 0.3, 0.26, M.orange, x, 1.28, 0); }); t.c(0.15, 0.35, M.grey, 0.4, 1.1, 0); t.c(0.15, 0.2, M.black, 0.75, 1.02, 0);
@@ -1477,12 +1558,12 @@ export async function buildBuilding(ctx) {
       t.b(0.6, 0.85, 0.6, M.grey, 0, 0.425, 0); t.b(1.6, 0.05, 1.0, M.alu, 0, 0.875, 0); t.b(0.06, 0.08, 1.0, M.black, 0.35, 0.94, 0);
       t.c(0.13, 0.004, M.alu, 0, 0.93, 0.05, 'x'); t.b(0.1, 0.12, 0.35, M.red, 0, 1.05, 0.05); t.legs(1.6, 0.9, 0.85, M.steel, 0, -0.95); t.b(1.6, 0.05, 0.9, M.ply, 0, 0.875, -0.95);
       t.done('Table saw', 'A cabinet saw with a riving knife and a dust port, its outfeed table behind'); stop(-9.45, -7.75, -0.25, 1.75, BF, BF + 1.0); }
-    { const t = thing(-11.6, 6.9); t.b(0.45, 0.9, 0.5, M.grey, 0, 0.45, 0); t.b(0.35, 1.0, 0.3, M.white, 0, 1.4, 0); t.b(0.45, 0.03, 0.45, M.alu, 0, 0.95, 0.05);
-      t.done('Bandsaw', 'For curves and for resawing boards'); stop(-11.9, -11.3, 6.6, 7.2, BF, BF + 1.9); }
-    { const t = thing(-11.6, 8.6); t.b(0.4, 0.05, 0.5, M.grey, 0, 0.025, 0); t.c(0.04, 1.6, M.alu, 0, 0.85, -0.15); t.b(0.28, 0.35, 0.5, M.green, 0, 1.55, 0); t.b(0.3, 0.03, 0.3, M.grey, 0, 0.8, 0.05);
-      t.done('Drill press', 'Floor standing, sixteen speeds'); stop(-11.85, -11.35, 8.3, 8.9, BF, BF + 1.8); }
-    { const t = thing(-8.6, 5.4); t.b(1.6, 0.85, 0.5, M.grey, 0, 0.425, 0); t.b(1.5, 0.08, 0.2, M.steel, 0, 0.9, 0); t.b(0.35, 0.3, 0.3, M.blue, -0.6, 1.08, 0); t.b(0.15, 0.2, 0.2, M.blue, 0.6, 1.03, 0); t.c(0.09, 0.1, M.alu, -0.38, 1.08, 0, 'x');
-      t.done('Metal lathe', 'A bench lathe on its stand, 1 m between centres'); stop(-9.45, -7.75, 5.1, 5.7, BF, BF + 1.2); }
+    { const t = thing(-11.6, 9.0); t.b(0.45, 0.9, 0.5, M.grey, 0, 0.45, 0); t.b(0.35, 1.0, 0.3, M.white, 0, 1.4, 0); t.b(0.45, 0.03, 0.45, M.alu, 0, 0.95, 0.05);
+      t.done('Bandsaw', 'For curves and for resawing boards'); stop(-11.9, -11.3, 8.7, 9.3, BF, BF + 1.9); }
+    { const t = thing(-9.6, 9.0); t.b(0.4, 0.05, 0.5, M.grey, 0, 0.025, 0); t.c(0.04, 1.6, M.alu, 0, 0.85, -0.15); t.b(0.28, 0.35, 0.5, M.green, 0, 1.55, 0); t.b(0.3, 0.03, 0.3, M.grey, 0, 0.8, 0.05);
+      t.done('Drill press', 'Floor standing, sixteen speeds'); stop(-9.85, -9.35, 8.7, 9.3, BF, BF + 1.8); }
+    { const t = thing(-8.6, 2.9); t.b(1.6, 0.85, 0.5, M.grey, 0, 0.425, 0); t.b(1.5, 0.08, 0.2, M.steel, 0, 0.9, 0); t.b(0.35, 0.3, 0.3, M.blue, -0.6, 1.08, 0); t.b(0.15, 0.2, 0.2, M.blue, 0.6, 1.03, 0); t.c(0.09, 0.1, M.alu, -0.38, 1.08, 0, 'x');
+      t.done('Metal lathe', 'A bench lathe on its stand, 1 m between centres'); stop(-9.45, -7.75, 2.6, 3.2, BF, BF + 1.2); }
     { const t = thing(-6.0, -3.6); t.c(0.35, 1.0, M.grey, 0, 0.5, 0); t.c(0.33, 0.8, M.white, 0, 1.4, 0); t.c(0.08, 0.7, M.alu, 0, 2.15, 0);
       t.done('Dust extractor', 'Ducted to the saws, the lathe and the CNC router'); stop(-6.4, -5.6, -4.0, -3.2, BF, BF + 2.0); }
     { const t = thing(-12.2, 0.5); // the timber rack on the west wall
@@ -1491,10 +1572,10 @@ export async function buildBuilding(ctx) {
       t.done('Timber rack', 'Boards and sheet stock by length'); stop(-12.3, -11.65, -2.7, 3.7, BF, BF + 2.2); }
     { const t = thing(-6.4, 8.8); t.legs(2.4, 0.9, 0.9, M.steel); t.b(2.4, 0.07, 0.9, M.beech, 0, 0.9, 0); t.b(2.3, 0.03, 0.8, M.ply, 0, 0.2, 0); [-1, 1].forEach(sd => t.b(0.2, 0.12, 0.25, M.steel, sd * 1.0, 0.98, 0.5));
       t.done('Workbench', 'A beech top with a vise at each end'); stop(-7.65, -5.15, 8.3, 9.3, BF, BF + 1.0); }
-    [[-8.5, 6], [1.2, 4.6]].forEach(([x, w], i) => { const t = thing(x, -4.2); t.b(w, 1.2, 0.02, M.peg, 0, 1.6, 0); // the tool walls on the north wall, hand tools hung on them
+    [[-8.5, 6, -4.2], [0.6, 4.6, -1.21]].forEach(([x, w, z], i) => { const t = thing(x, z); t.b(w, 1.2, 0.02, M.peg, 0, 1.6, 0); // the tool walls on the north wall, hand tools hung on them
       for (let k = 0; k < w * 4; k++) { const px = -w / 2 + 0.15 + (k % (w * 2)) * 0.5 + (k >= w * 2 ? 0.25 : 0), py = k >= w * 2 ? 1.25 : 1.85; t.b(0.05 + (k % 3) * 0.05, 0.25 + (k % 4) * 0.06, 0.03, [M.red, M.black, M.blue, M.alu][k % 4], px, py, 0.03); }
       t.done(i ? '' : 'Tool walls', 'Hand tools on pegboard: saws, chisels, clamps, drivers, pliers, spanners and measuring tools'); });
-    [[-4.6, 6.4], [3.2, 9.4]].forEach(([x, z], i) => { const t = thing(x, z); t.b(0.7, 1.0, 0.45, M.red, 0, 0.55, 0); for (let k = 1; k < 8; k++) t.b(0.66, 0.012, 0.01, M.black, 0, 0.1 + k * 0.12, 0.23); [-1, 1].forEach(a => [-1, 1].forEach(b => t.c(0.04, 0.03, M.black, a * 0.3, 0.04, b * 0.18, 'x')));
+    [[-4.6, 6.4], [2.3, 9.4]].forEach(([x, z], i) => { const t = thing(x, z); t.b(0.7, 1.0, 0.45, M.red, 0, 0.55, 0); for (let k = 1; k < 8; k++) t.b(0.66, 0.012, 0.01, M.black, 0, 0.1 + k * 0.12, 0.23); [-1, 1].forEach(a => [-1, 1].forEach(b => t.c(0.04, 0.03, M.black, a * 0.3, 0.04, b * 0.18, 'x')));
       t.done(i ? '' : 'Tool chests', 'Rolling, eight drawers each: sockets, spanners, pliers, bits and power tools'); stop(x - 0.4, x + 0.4, z - 0.28, z + 0.28, BF, BF + 1.1); });
     { const t = thing(8.4, 2.5); // the electronics bench along the east wall
       t.b(0.75, 0.04, 5.0, M.white, 0, 0.9, 0); [-2.4, 0, 2.4].forEach(z => t.legs(0.75, 0.1, 0.9, M.steel, 0, z)); t.b(0.28, 0.03, 5.0, M.white, 0.22, 1.55, 0); t.b(0.02, 1.0, 5.0, M.peg, 0.37, 1.65, 0);
@@ -1505,19 +1586,23 @@ export async function buildBuilding(ctx) {
       t.done('Welding bay', 'MIG and TIG on a steel table, a red screen round it and an extractor arm over it'); stop(7.15, 8.85, 9.7, 11.7, BF, BF + 1.9); }
     { const t = thing(8.3, 14.9); t.c(0.25, 0.9, M.red, 0, 0.25, 0, 'z'); t.b(0.3, 0.25, 0.35, M.black, 0, 0.67, 0); t.c(0.05, 2.0, M.alu, 0.3, 1.5, 0);
       t.done('Compressor', '100 L, piped to quick couplers round the room'); stop(7.95, 8.65, 14.4, 15.4, BF, BF + 1.0); }
-    { const t = thing(-6.4, 13.2); t.legs(1.6, 0.8, 0.75, M.steel); t.b(1.6, 0.05, 0.8, M.white, 0, 0.75, 0); t.b(0.4, 0.3, 0.18, M.white, -0.4, 0.92, 0); t.b(0.7, 0.15, 0.25, M.grey, 0.4, 0.85, 0);
-      t.done('Sewing and vinyl', 'A sewing machine and a vinyl cutter: covers, bags, stickers and stencils'); stop(-7.25, -5.55, 12.75, 13.65, BF, BF + 1.0); }
-    { const t = thing(-6.0, 16.2); // material shelves on the south wall
+    { const t = thing(-6.4, 11.6); t.legs(1.6, 0.8, 0.75, M.steel); t.b(1.6, 0.05, 0.8, M.white, 0, 0.75, 0); t.b(0.4, 0.3, 0.18, M.white, -0.4, 0.92, 0); t.b(0.7, 0.15, 0.25, M.grey, 0.4, 0.85, 0);
+      t.done('Sewing and vinyl', 'A sewing machine and a vinyl cutter: covers, bags, stickers and stencils'); stop(-7.25, -5.55, 11.15, 12.05, BF, BF + 1.0); }
+    { const t = thing(-6.0, 13.9); // material shelves on the lobby wall
       [-1.6, 0, 1.6].forEach(x => t.b(0.04, 2.0, 0.45, M.steel, x, 1.0, 0)); [0.1, 0.6, 1.1, 1.6].forEach((y, j) => { t.b(3.24, 0.03, 0.45, M.steel, 0, y, 0); for (let k = 0; k < 6; k++) t.b(0.45, 0.3, 0.38, [M.blue, M.red, M.green, M.white][(k + j) % 4], -1.35 + k * 0.54, y + 0.17, 0); });
-      t.done('Material shelves', 'Filament, resin, fasteners and sheet stock in labelled bins'); stop(-7.65, -4.35, 15.95, 16.45, BF, BF + 2.0); }
+      t.done('Material shelves', 'Filament, resin, fasteners and sheet stock in labelled bins'); stop(-7.65, -4.35, 13.65, 14.15, BF, BF + 2.0); }
     { const t = thing(0, 0, BC - 0.03); // the light panels on the ceiling, clear of the stairs
-      for (let x = -10.5; x < 8.5; x += 3.6) for (let z = -2.5; z < 16; z += 3.4) if (!(x < -8 && z > 9.5)) t.b(1.2, 0.03, 0.6, M.led, x, 0, z);
+      for (let x = -10.5; x < 8.5; x += 3.6) for (let z = -2.5; z < 16; z += 3.4) if (!(x < -8 && z > 9.5) && Math.abs(x - 3.9) > 0.6) t.b(1.2, 0.03, 0.6, M.led, x, 0, z);
+      for (let z = -0.8; z < 16; z += 3.4) t.b(0.6, 0.03, 1.2, M.led, 4.9, 0, z); // the lobby: down the spine, along the south gallery, behind the stair
+      for (let x = -9; x < 3; x += 3.6) t.b(1.2, 0.03, 0.6, M.led, x, 0, 16.05);
+      t.b(0.5, 0.03, 1.2, M.led, -12.1, 0, 12.6);
       t.done('', ''); }
-    // round the opening down to the bunker: glass on its west, east and north sides; the way in is at its south end
+    // round the opening down to the bunker, under the first flight: glass on its west and east sides; the way in is at
+    // its north end, under the top of the flight down from the storage room; that flight itself closes its south end
     { const [x0, z0, x1, z1] = S2, t = thing(0, 0);
-      t.b(0.02, 1.0, z1 - z0, M.glass, x0 + 0.01, 0.5, (z0 + z1) / 2); t.b(0.02, 1.0, z1 - z0, M.glass, x1 - 0.01, 0.5, (z0 + z1) / 2); t.b(x1 - x0, 1.0, 0.02, M.glass, (x0 + x1) / 2, 0.5, z0 + 0.01);
-      t.b(0.05, 0.05, z1 - z0, M.steel, x0 + 0.01, 1.02, (z0 + z1) / 2); t.b(0.05, 0.05, z1 - z0, M.steel, x1 - 0.01, 1.02, (z0 + z1) / 2); t.b(x1 - x0, 0.05, 0.05, M.steel, (x0 + x1) / 2, 1.02, z0 + 0.01);
-      t.done('', ''); stop(x0 - 0.03, x0 + 0.05, z0, z1, BF + 0.05, BF + 1.1); stop(x1 - 0.05, x1 + 0.03, z0, z1, BF + 0.05, BF + 1.1); stop(x0, x1, z0 - 0.03, z0 + 0.05, BF + 0.05, BF + 1.1); }
+      t.b(0.02, 1.0, z1 - z0, M.glass, x0 + 0.01, 0.5, (z0 + z1) / 2); t.b(0.02, 1.0, z1 - z0, M.glass, x1 - 0.01, 0.5, (z0 + z1) / 2);
+      t.b(0.05, 0.05, z1 - z0, M.steel, x0 + 0.01, 1.02, (z0 + z1) / 2); t.b(0.05, 0.05, z1 - z0, M.steel, x1 - 0.01, 1.02, (z0 + z1) / 2);
+      t.done('', ''); stop(x0 - 0.03, x0 + 0.05, z0, z1, BF + 0.05, BF + 1.1); stop(x1 - 0.05, x1 + 0.03, z0, z1, BF + 0.05, BF + 1.1); }
     // ----- the bunker: concrete all round, an airlock with the stair at its south end, the blast door into the room -----
     const KB = [-11.9, 3.0, -1.0, 16.2], WZ = 10.2, DOOR = [-9.95, -8.85]; // its inside; the blast wall's north face; the door
     { const t = thing(0, 0, 0), [kx0, kz0, kx1, kz1] = KB, [x0, z0, x1, z1] = S2, w = 0.4, H2 = BT - BF2;
@@ -1529,20 +1614,20 @@ export async function buildBuilding(ctx) {
       t.b(kx1 - kx0, H2, w, M.conc, (kx0 + kx1) / 2, BF2 + H2 / 2, kz0 - w / 2); t.b(kx1 - kx0, H2, w, M.conc, (kx0 + kx1) / 2, BF2 + H2 / 2, kz1 + w / 2);
       // the blast wall, 40 cm, with the door's opening
       t.b(DOOR[0] - kx0, H2, w, M.conc, (kx0 + DOOR[0]) / 2, BF2 + H2 / 2, WZ + w / 2); t.b(kx1 - DOOR[1], H2, w, M.conc, (DOOR[1] + kx1) / 2, BF2 + H2 / 2, WZ + w / 2); t.b(DOOR[1] - DOOR[0], H2 - 2.1, w, M.conc, (DOOR[0] + DOOR[1]) / 2, BF2 + 2.1 + (H2 - 2.1) / 2, WZ + w / 2);
-      // the flight down: 19 treads descending north, steel stringers, a glass rail on its east side
+      // the flight down: 19 treads descending south, under the first flight, steel stringers, a glass rail on each side
       const n = 19, run = (z1 - z0) / n, rise = (BF - BF2) / n;
-      for (let i = 0; i < n; i++) t.b(x1 - x0 - 0.04, 0.05, run + 0.03, M.beech, (x0 + x1) / 2, BF - (i + 1) * rise - 0.025, z1 - (i + 0.5) * run);
+      for (let i = 0; i < n; i++) t.b(x1 - x0 - 0.04, 0.05, run + 0.03, M.beech, (x0 + x1) / 2, BF - (i + 1) * rise - 0.025, z0 + (i + 0.5) * run);
       const len = Math.hypot(z1 - z0, BF - BF2), ang = Math.atan2(BF - BF2, z1 - z0);
-      // its stringers, and a glass rail with a handrail on each side, along the slope (the low end north)
-      const slope = (m, w, hh, x, y) => t.q(m, new THREE.BoxGeometry(w, hh, len).rotateX(-ang).translate(x, (BF + BF2) / 2 + y, (z0 + z1) / 2));
+      // its stringers, and a glass rail with a handrail on each side, along the slope (the low end south)
+      const slope = (m, w, hh, x, y) => t.q(m, new THREE.BoxGeometry(w, hh, len).rotateX(ang).translate(x, (BF + BF2) / 2 + y, (z0 + z1) / 2));
       [x0 + 0.03, x1 - 0.03].forEach(x => slope(M.steel, 0.06, 0.3, x, -0.2)); [x0 + 0.02, x1 - 0.02].forEach(x => { slope(M.glass, 0.02, 0.9, x, 0.55); slope(M.steel, 0.05, 0.05, x, 1.02); });
       for (let x = -10.5; x < -1.5; x += 3.0) for (let z = 4.5; z < 16; z += 3.2) if (!(x > x0 - 0.8 && x < x1 + 0.8 && z > z0)) t.b(1.2, 0.03, 0.6, M.led, x, BT - 0.02, z);
       t.done('Bunker', `Under the makerspace, ${Math.round((kx1 - kx0) * (kz1 - kz0))} m² inside 40 cm of reinforced concrete, 2.6 m high: an airlock at the foot of the stair, then the blast door`);
       // walking: the floor, the stair, the walls and the rail
-      L.floors.push({ x0: kx0, x1: kx1, z0: kz0, z1: kz1, y: BF2, stack: true }, { x0, x1, z0, z1, y: BF2, stack: true, gx: 0, gz: (BF - BF2) / (z1 - z0), ox: 0, oz: z0 });
+      L.floors.push({ x0: kx0, x1: kx1, z0: kz0, z1: kz1, y: BF2, stack: true }, { x0, x1, z0, z1, y: BF, stack: true, gx: 0, gz: (BF2 - BF) / (z1 - z0), ox: 0, oz: z0 });
       stop(kx0 - 0.1, kx0, kz0, kz1, BF2, BT); stop(kx1, kx1 + 0.1, kz0, kz1, BF2, BT); stop(kx0, kx1, kz0 - 0.1, kz0, BF2, BT); stop(kx0, kx1, kz1, kz1 + 0.1, BF2, BT);
       stop(kx0, DOOR[0], WZ, WZ + w, BF2, BT); stop(DOOR[1], kx1, WZ, WZ + w, BF2, BT);
-      stop(x0 - 0.03, x0 + 0.03, z0 + 0.6, z1, BF2, BF - 0.1); stop(x1 - 0.03, x1 + 0.03, z0 + 0.6, z1, BF2, BF - 0.1); stop(x0, x1, z1 - 0.03, z1 + 0.03, BF2, BF - 0.4); }
+      stop(x0 - 0.03, x0 + 0.03, z0, z1 - 0.6, BF2, BF - 0.1); stop(x1 - 0.03, x1 + 0.03, z0, z1 - 0.6, BF2, BF - 0.1); stop(x0, x1, z0 - 0.03, z0 + 0.03, BF2, BF - 0.4); }
     // the blast door: 15 cm of steel on heavy hinges, a wheel to dog it shut; opens into the room
     { const len = DOOR[1] - DOOR[0], hz = WZ + 0.08, g = grp(DOOR[0], BF2, hz);
       gbox(g, len - 0.02, 2.08, 0.15, M.grey, len / 2, 1.04, 0); gbox(g, len - 0.2, 1.8, 0.02, M.steel, len / 2, 1.04, -0.085);

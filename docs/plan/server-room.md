@@ -4,13 +4,13 @@
 
 ## Server room
 
-The glass-walled room behind the desk, to scale and seen from above. The racks form a wall between the cold side, where you stand and look in through the glass, and the hot side behind them. 6 ducted units hang above the false ceiling on the hot side: each takes hot air straight from that side and blows cold air through the partition into the cold side, in front of the racks. Drag the units, the racks and both doors, and change the room below. Your layout is kept in this browser. The units are the Daikin sets in the bill of materials (P15 to P17).
+The glass-walled room behind the desk, to scale and seen from above. The racks form a wall between the cold side, where you stand and look in through the glass, and the hot side behind them. 9 ducted units hang above the false ceiling on the hot side: each takes hot air straight from that side and blows cold air through the partition into the cold side, in front of the racks. Drag the units, the racks and both doors, and change the room below. Your layout is kept in this browser. The units are the Daikin sets in the bill of materials (P15 to P17).
 
 | Figure | Value | Detail |
 | --- | --- | --- |
-| Heat at peak | 44.1 kW | About 150,000 BTU/h, from the Power page, with the GPU servers |
-| Cooling installed | 6 × 13.4 kW | 80.4 kW on the labels (274,000 BTU/h). With one unit off on a 40 °C day: about 44.2 kW for the servers |
-| Air through the servers | 9,395 m³/h | At a 14 K rise. The units supply 12,240 m³/h, 10,200 with one off |
+| Heat at peak | 64.8 kW | About 221,000 BTU/h, from the Power page, with the GPU servers |
+| Cooling installed | 9 × 13.4 kW | 120.60000000000001 kW on the labels (411,000 BTU/h). With one unit off on a 40 °C day: about 70.8 kW for the servers |
+| Air through the servers | 13,817 m³/h | At a 14 K rise. The units supply 18,360 m³/h, 16,320 with one off |
 | Room | 5.6 × 4.0 m | Cold side 1.60 m, racks 1.20 m, hot side 1.20 m. About 10.1 m² of drywall in the partition |
 
 **Calculator** (defaults; change them in the interactive page):
@@ -20,7 +20,7 @@ The glass-walled room behind the desk, to scale and seen from above. The racks f
 - Cold side depth (m): 1.6
 - Ceiling height (m): 3
 - False ceiling height (m): 2.55
-- Ducted units: 6
+- Ducted units: 9
 - Cooling per unit (kW): 13.4
 - Airflow per unit (m³/h): 2040
 - Unit width (cm): 140
@@ -44,25 +44,25 @@ The same air goes round and round: down from the ceiling diffuser into the rack 
 
 | Part | How many | Notes |
 | --- | --- | --- |
-| Ducted indoor units | 6 × 13.4 kW | Daikin FBA140A in the bill of materials (P15): medium static pressure, about 140 × 80 × 25 cm each. Every big brand makes them (καναλάτα). Turned, each needs a bottom return and a 90° elbow on the outlet |
-| Outdoor units | 6 | Daikin RZASG140MY1, one per indoor unit, 99 × 94 × 32 cm |
-| Supply diffusers in the cold-side ceiling | 6 | One per unit in front of the racks, each fed by about four 200 mm flexible ducts or one 600 × 200 mm duct through the partition |
-| Return grilles in the hot-side ceiling | 6 | Under each unit’s return end, with a filter |
+| Ducted indoor units | 9 × 13.4 kW | Daikin FBA140A in the bill of materials (P15): medium static pressure, about 140 × 80 × 25 cm each. Every big brand makes them (καναλάτα). Turned, each needs a bottom return and a 90° elbow on the outlet |
+| Outdoor units | 9 | Daikin RZASG140MY1, one per indoor unit, 99 × 94 × 32 cm |
+| Supply diffusers in the cold-side ceiling | 9 | One per unit in front of the racks, each fed by about four 200 mm flexible ducts or one 600 × 200 mm duct through the partition |
+| Return grilles in the hot-side ceiling | 9 | Under each unit’s return end, with a filter |
 | Drywall partition | about 10.1 m² | Fire-rated board from the floor and the rack tops up to the slab, with a 90 cm door to the hot side |
 | False ceiling | about 15.7 m² | At 2.55 m over both sides, with a service hatch under each unit |
-| Sensors | 10 | A leak sensor under each unit and above the racks; temperature at the rack fronts and in the hot side |
+| Sensors | 13 | A leak sensor under each unit and above the racks; temperature at the rack fronts and in the hot side |
 
 ## Concept check
 
-- *Correct* · **Enough cooling with a unit off.** 5 of 6 units give about 44.2 kW of server cooling on a 40 °C day, against a 44.1 kW peak.
-- *Check* · **Air is tight with a unit off.** The servers move about 9,395 m³/h; 5 units supply 10,200 m³/h, 9% more. Aim for 10% more so leaks push cold air into the hot side, not back. With all 6 running there is 12,240 m³/h.
-- *Correct* · **The units fit across the room.** 6 units side by side need 5.50 m of the 5.60 m width.
+- *Correct* · **Enough cooling with a unit off.** 8 of 9 units give about 70.8 kW of server cooling on a 40 °C day, against a 64.8 kW peak.
+- *Correct* · **Enough air.** The servers move about 13,817 m³/h; 8 units supply 16,320 m³/h, so the cold side stays slightly over-pressured and leaks blow cold air into the hot side, not back.
+- *Correct* · **The units fit across the room.** 9 units side by side need 8.20 m of the 8.60 m width, the rack bay included.
 - *Correct* · **The ceiling void is deep enough.** 45 cm between the false ceiling and the slab holds a 25 cm unit with room for hangers and the supply duct.
 - *Correct* · **Room above the racks.** The false ceiling at 2.55 m leaves 55 cm above the 2 m racks for the cable tray.
 - *Correct* · **Cold side wide enough.** 1.60 m in front of the racks is enough to slide the 8U GPU servers out on their rails and stand in front of them.
 - *Correct* · **Hot side wide enough.** 1.20 m behind the racks to work on cables and power.
 - *Correct* · **Every unit can be serviced.** Each unit is mostly over the hot side, so a hatch in the hot-side ceiling reaches its filter and fan.
-- *Check* · **Rack 2 pulls most of the cold air.** With both GPU servers flat out, rack 2 alone moves about 7,200 m³/h, 77% of the total. It draws from the whole cold side, so that side must stay closed. Put the diffusers nearest rack 2 closest to it.
+- *Check* · **Rack 2 pulls most of the cold air.** With both GPU servers flat out, rack 2 alone moves about 7,200 m³/h, 52% of the total. It draws from the whole cold side, so that side must stay closed. Put the diffusers nearest rack 2 closest to it.
 - *Changed* · **Seal the partition.** Drywall from the floor and the rack tops up to the slab, foam or brush strips around the racks, and blanking panels in every empty U. Rack 3 needs its gaps closed too.
 - *Changed* · **Drains and leaks.** Every unit needs a condensate drain with a fall or a small pump. Put a leak sensor under each unit and above the racks, wired to shut the unit off.
-- *Changed* · **6 outdoor units.** One per indoor unit, about 1 m of wall or balcony each. Simple and independent, but 6 boxes outside.
+- *Changed* · **9 outdoor units.** One per indoor unit, about 1 m of wall or balcony each. Simple and independent, but 9 boxes outside.

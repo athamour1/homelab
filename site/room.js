@@ -4,7 +4,7 @@
 // cold side. A ducted unit blows through its short side: return at the back, supply at the front.
 // Each unit owns one lane across the room, so its supply duct, return grille and refrigerant line never cross another.
 
-const ROOM_RACKS = [[100, 'Rack 1'], [120, 'Rack 2'], [100, 'Rack 3']]; // depth, label; 80 cm wide, fronts flush
+const ROOM_RACKS = [[120, 'Rack 6'], [120, 'Rack 5'], [120, 'Rack 4'], [100, 'Rack 1'], [120, 'Rack 2'], [100, 'Rack 3']]; // depth, label; 80 cm wide, fronts flush; rack 4 (the blade chassis) stands in the rack bay, left of rack 1
 const ROOM_FIELDS = [
   ['W', 'Room width (m)', 0.01, 3, 12, 0.1],
   ['hot', 'Hot side depth (m)', 0.01, 0.6, 3, 0.1],
@@ -22,8 +22,8 @@ const ROOM_FIELDS = [
 let roomS = null;
 let roomDrag = null;
 
-const roomKey = () => 'homelab-room-v1' + (AI_ON ? '' : '-noai');
-const roomPeak = () => ai(40.8, 11.8) * 1.08; // peak IT load from the Power page, plus UPS and inverter losses
+const roomKey = () => 'homelab-room-v4' + (AI_ON ? '' : '-noai');
+const roomPeak = () => ai(60, 31) * 1.08; // peak IT load from the Power page, racks 4 to 6 included (about 19 kW), plus UPS and inverter losses
 const roomUnit = p => (p.rot === 'turned' ? [p.ud, p.uw] : [p.uw, p.ud]); // footprint in plan: [x, y]
 const roomP = p => p.hot + 120; // the partition: rack fronts and the drywall
 const roomD = p => roomP(p) + p.cold; // the glass wall
@@ -31,7 +31,7 @@ const roomD = p => roomP(p) + p.cold; // the glass wall
 function roomDefaults() {
   const p = {
     W: ai(560, 500), hot: 120, cold: 160, ceil: 300, fc: 255,
-    n: ai(6, 3), kw: ai(13.4, 12.1), flow: ai(2040, 2040),
+    n: ai(9, 6), kw: ai(13.4, 12.1), flow: ai(2040, 2040),
     uw: 140, ud: 80, uh: 25, dT: 14, rot: ai('turned', 'across'), outdoor: 'each',
   };
   return { p, rackX: 80, hotDoorX: 360, glassDoorX: 40, units: roomLanes(p) };
@@ -39,7 +39,7 @@ function roomDefaults() {
 
 function roomLanes(p) {
   const [w] = roomUnit(p);
-  return Array.from({ length: p.n }, (_, i) => ({ x: Math.round(p.W * (i + 0.5) / p.n - w / 2), y: 10 }));
+  return Array.from({ length: p.n }, (_, i) => ({ x: Math.round(-300 + (p.W + 300) * (i + 0.5) / p.n - w / 2), y: 10 }));
 }
 
 function roomLoad() {
@@ -69,15 +69,15 @@ function roomFix(s) {
   s.hotDoorX = roomDoorSpot(s, s.hotDoorX);
   if (s.units.length !== p.n) s.units = roomLanes(p);
   s.units.forEach(u => {
-    u.x = rmClamp(Math.round(u.x), 0, Math.max(0, p.W - w));
+    u.x = rmClamp(Math.round(u.x), -300, Math.max(-300, p.W - w));
     u.y = rmClamp(Math.round(u.y), 0, Math.max(0, P - d));
   });
-  if (s.units.some((u, k) => roomUnitHits(s, k, u.x))) s.units = roomLanes(p).map(u => ({ x: rmClamp(u.x, 0, Math.max(0, p.W - w)), y: Math.min(10, Math.max(0, P - d)) }));
+  if (s.units.some((u, k) => roomUnitHits(s, k, u.x))) s.units = roomLanes(p).map(u => ({ x: rmClamp(u.x, -300, Math.max(-300, p.W - w)), y: Math.min(10, Math.max(0, P - d)) }));
   return s;
 }
 
 function roomDoorSpot(s, want) {
-  const W = s.p.W, r0 = s.rackX - 10, r1 = s.rackX + 250;
+  const W = s.p.W, r0 = s.rackX - 250, r1 = s.rackX + 250;
   let x = rmClamp(Math.round(want), 0, Math.max(0, W - 90));
   if (rmOver(x, x + 90, r0, r1)) {
     const right = r1 <= W - 90 ? r1 : null, left = r0 - 90 >= 0 ? r0 - 90 : null;
@@ -117,35 +117,35 @@ function roomHatch(s, u) { // share of the unit's length over the hot side, wher
 // ---------- top view ----------
 function roomPlan(s) {
   const p = s.p, P = roomP(p), D = roomD(p), [uw, ud] = roomUnit(p);
-  const M = { l: 105, r: 75, t: 150, b: 560 };
+  const M = { l: 405, r: 75, t: 150, b: 560 };
   const vb = [-M.l, -M.t, p.W + M.l + M.r, D + M.t + M.b];
   const lanes = s.units.map(u => u.x + uw / 2);
   let o = `<svg viewBox="${vb.join(' ')}" class="roomsvg" role="img" aria-label="Server room seen from above, to scale: hot side, racks and cold side, the ducted units over the hot side, their supply ducts into the cold side, the return grilles and the outdoor units">`;
   o += `<defs><pattern id="rm-grid" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" class="rm-gridline"/></pattern></defs>`;
   // outside and floor zones
   o += `<rect x="${-M.l}" y="${-M.t}" width="${vb[2]}" height="${M.t}" class="rm-outside"/>`;
-  o += `<rect x="0" y="0" width="${p.W}" height="${p.hot}" class="rm-hot"/>`;
-  o += `<rect x="0" y="${p.hot}" width="${p.W}" height="120" class="rm-hot2"/>`;
-  o += `<rect x="0" y="${P}" width="${p.W}" height="${p.cold}" class="rm-cold"/>`;
-  o += `<rect x="0" y="0" width="${p.W}" height="${D}" fill="url(#rm-grid)"/>`;
+  o += `<rect x="-300" y="0" width="${p.W + 300}" height="${p.hot}" class="rm-hot"/>`;
+  o += `<rect x="-300" y="${p.hot}" width="${p.W + 300}" height="120" class="rm-hot2"/>`;
+  o += `<rect x="-300" y="${P}" width="${p.W + 300}" height="${p.cold}" class="rm-cold"/>`;
+  o += `<rect x="-300" y="0" width="${p.W + 300}" height="${D}" fill="url(#rm-grid)"/>`;
   // walls
-  o += `<path d="M0 ${D}V0H${p.W}V${D}" class="rm-wall"/>`;
+  o += `<path d="M-300 ${D}V0H${p.W}V${D}" class="rm-wall"/><line x1="-300" y1="${D}" x2="0" y2="${D}" class="rm-dry"/>`;
   const gd = s.glassDoorX;
   o += `<line x1="0" y1="${D}" x2="${gd}" y2="${D}" class="rm-glass"/><line x1="${gd + 90}" y1="${D}" x2="${p.W}" y2="${D}" class="rm-glass"/>`;
   o += `<g class="rm-drag" data-drag="glass"><title>Sliding glass door. Drag it along the glass wall</title><rect x="${gd}" y="${D - 6}" width="90" height="12" class="rm-hit"/>` +
        `<line x1="${gd}" y1="${D + 3}" x2="${gd + 90}" y2="${D + 3}" class="rm-slide"/><line x1="${gd + 45}" y1="${D - 3}" x2="${gd + 90}" y2="${D - 3}" class="rm-glass"/></g>`;
   // partition with the hot-side door
-  const cuts = [[s.rackX, s.rackX + 240], [s.hotDoorX, s.hotDoorX + 90]].sort((a, b) => a[0] - b[0]);
-  let x0 = 0;
+  const cuts = [[s.rackX - 240, s.rackX + 240], [s.hotDoorX, s.hotDoorX + 90]].sort((a, b) => a[0] - b[0]);
+  let x0 = -300;
   cuts.forEach(([a, b]) => { if (a > x0) o += `<line x1="${x0}" y1="${P}" x2="${a}" y2="${P}" class="rm-dry"/>`; x0 = Math.max(x0, b); });
   if (x0 < p.W) o += `<line x1="${x0}" y1="${P}" x2="${p.W}" y2="${P}" class="rm-dry"/>`;
   const hx = s.hotDoorX;
   o += `<g class="rm-drag" data-drag="door"><title>Door to the hot side. Drag it along the partition</title><path d="M${hx} ${P}V${P - 90}M${hx + 90} ${P}A90 90 0 0 0 ${hx} ${P - 90}" class="rm-door"/>` +
        `<rect x="${hx}" y="${P - 90}" width="90" height="90" class="rm-hit"/></g>`;
   // racks
-  o += `<g class="rm-drag" data-drag="racks"><title>The three racks. Drag the row left or right</title>`;
+  o += `<g class="rm-drag" data-drag="racks"><title>The six racks, racks 5 and 6 in the rack bay. Drag the row left or right</title>`;
   ROOM_RACKS.forEach(([dep, label], i) => {
-    const x = s.rackX + i * 80;
+    const x = s.rackX - 240 + i * 80;
     o += `<rect x="${x}" y="${P - dep}" width="80" height="${dep}" class="rm-rack"/>` +
          `<line x1="${x + 4}" y1="${P - 4}" x2="${x + 76}" y2="${P - 4}" class="rm-rackfront"/>` +
          `<text x="${x + 40}" y="${P - dep / 2 + 3}" class="rm-t rm-tw" text-anchor="middle">${label}</text>`;
@@ -184,9 +184,10 @@ function roomPlan(s) {
     o += `<rect x="${cx - 25}" y="${gy}" width="50" height="30" class="rm-ret"/>` +
          [8, 15, 22].map(dy => `<line x1="${cx - 21}" y1="${gy + dy}" x2="${cx + 21}" y2="${gy + dy}" class="rm-retx"/>`).join('') + '</g>';
   });
+  o += `<text x="-230" y="${p.hot + 63}" class="rm-t rm-tb" text-anchor="middle">Rack bay</text><text x="-230" y="${p.hot + 76}" class="rm-t" text-anchor="middle">3 m, racks 5 and 6 stand here</text>`;
   // zone names in the left margin, sizes in the right margin
-  const zl = (y, t, t2) => `<text x="-10" y="${y - 3}" class="rm-t rm-tb" text-anchor="end">${t}</text><text x="-10" y="${y + 9}" class="rm-t" text-anchor="end">${t2}</text>`;
-  o += zl(p.hot / 2, 'Hot side', `${22 + p.dT}–${25 + p.dT} °C`) + zl(p.hot + 60, 'Racks', 'fronts flush') + zl(P + p.cold / 2, 'Cold side', '22–25 °C');
+  const zl = (y, t, t2) => `<text x="-310" y="${y - 3}" class="rm-t rm-tb" text-anchor="end">${t}</text><text x="-310" y="${y + 9}" class="rm-t" text-anchor="end">${t2}</text>`;
+  o += zl(p.hot / 2, 'Hot side', `${22 + p.dT}–${25 + p.dT} °C`) + zl(p.hot + 60, 'Racks 6, 5, 4, 1–3', 'fronts flush') + zl(P + p.cold / 2, 'Cold side', '22–25 °C');
   o += zl(-95, 'Outside', p.outdoor === 'vrf' ? 'roof or balcony' : `${p.n} outdoor units`);
   const dim = (y0, y1) => `<line x1="${p.W + 20}" y1="${y0}" x2="${p.W + 20}" y2="${y1}" class="rm-dim"/><line x1="${p.W + 14}" y1="${y0}" x2="${p.W + 26}" y2="${y0}" class="rm-dim"/><line x1="${p.W + 14}" y1="${y1}" x2="${p.W + 26}" y2="${y1}" class="rm-dim"/>` +
     `<text x="${p.W + 30}" y="${(y0 + y1) / 2 + 3}" class="rm-t">${((y1 - y0) / 100).toFixed(2)} m</text>`;
@@ -274,9 +275,9 @@ function roomChecks(s) {
       ? ['check', 'Air is tight with a unit off.', `The servers move about ${m3(n.need)} m³/h; ${p.n - 1} units supply ${m3(n.air)} m³/h, ${Math.round((n.air / n.need - 1) * 100)}% more. Aim for 10% more so leaks push cold air into the hot side, not back. With all ${p.n} running there is ${m3(n.airAll)} m³/h.`]
       : ['check', 'Too little air.', `The servers move about ${m3(n.need)} m³/h; ${p.n - 1} units supply only ${m3(n.air)} m³/h. Hot air will be pulled back over and around the racks. Aim for 10% more than the servers.`]);
   const room = p.n * (uw + 10) + 10;
-  out.push(room <= p.W
-    ? ['ok', 'The units fit across the room.', `${p.n} units side by side need ${(room / 100).toFixed(2)} m of the ${(p.W / 100).toFixed(2)} m width.`]
-    : ['check', 'The units do not fit across the room.', `${p.n} units side by side need ${(room / 100).toFixed(2)} m, more than the ${(p.W / 100).toFixed(2)} m width. Turn them, use fewer bigger units, or put some above the next room with a ducted return.`]);
+  out.push(room <= p.W + 300
+    ? ['ok', 'The units fit across the room.', `${p.n} units side by side need ${(room / 100).toFixed(2)} m of the ${((p.W + 300) / 100).toFixed(2)} m width, the rack bay included.`]
+    : ['check', 'The units do not fit across the room.', `${p.n} units side by side need ${(room / 100).toFixed(2)} m, more than the ${((p.W + 300) / 100).toFixed(2)} m width, the rack bay included. Turn them, use fewer bigger units, or put some above the next room with a ducted return.`]);
   const voidH = p.ceil - p.fc;
   out.push(voidH >= p.uh + 20
     ? ['ok', 'The ceiling void is deep enough.', `${voidH} cm between the false ceiling and the slab holds a ${p.uh} cm unit with room for hangers and the supply duct.`]
@@ -295,7 +296,7 @@ function roomChecks(s) {
   out.push(blind.length
     ? ['check', 'Some units sit over the racks.', `Unit ${blind.map(b => b[0]).join(', ')} ${blind.length > 1 ? 'are' : 'is'} mostly above the racks, where no ceiling hatch can reach ${blind.length > 1 ? 'them' : 'it'}. Drag ${blind.length > 1 ? 'them' : 'it'} back over the hot side so the filters and the fan can be serviced.`]
     : ['ok', 'Every unit can be serviced.', 'Each unit is mostly over the hot side, so a hatch in the hot-side ceiling reaches its filter and fan.']);
-  const over = s.hotDoorX < s.rackX + 250 && s.hotDoorX + 90 > s.rackX - 10;
+  const over = s.hotDoorX < s.rackX + 250 && s.hotDoorX + 90 > s.rackX - 250;
   if (over) out.push(['check', 'No room for the hot-side door.', 'The racks leave no 90 cm gap in the partition. Make the room wider or move the racks.']);
   if (AI_ON) {
     const r2 = 34 * 1000 / (1.2 * 1005 * p.dT) * 3600;
@@ -323,7 +324,7 @@ function initRoom() {
   host.innerHTML = `
     <h2>Server room</h2>
     <p class="note">The glass-walled room behind the desk, to scale and seen from above. The racks form a wall between the cold side, where you stand and look in through the glass, and the hot side behind them. ${p.n} ducted units hang above the false ceiling on the hot side: each takes hot air straight from that side and blows cold air through the partition into the cold side, in front of the racks. Drag the units, the racks and both doors, and change the room below. Your layout is kept in this browser. The units are the Daikin sets in the bill of materials (P15 to P17).</p>
-    <figure class="roomrender"><img src="${ai('img/render/server-room.jpg', 'img/render/server-room-noai.jpg')}" alt="The server room rendered from this plan, seen through the glass wall: three racks set into the partition, the door to the hot side, ceiling diffusers" loading="lazy">
+    <figure class="roomrender"><img src="${ai('img/render/server-room.jpg', 'img/render/server-room-noai.jpg')}" alt="The server room rendered from this plan, seen through the glass wall: the racks set into the partition, the door to the hot side, ceiling diffusers" loading="lazy">
       <figcaption>Rendered from this plan, not a photograph: the room at this page’s default sizes, the racks and every device from the Racks page, each front from its product photo.${ai('', ' Without the AI setup the room is 5 m wide, and rack 2 has blanking panels where the GPU servers would go.')}</figcaption></figure>
     <div class="cards">
       <div class="card"><div class="k">Heat at peak</div><div class="v">${n.peak.toFixed(1)} kW</div><div class="s">About ${n.btu(n.peak).toLocaleString('en-GB')} BTU/h, from the Power page${ai(', with the GPU servers', '')}</div></div>
@@ -409,7 +410,7 @@ function roomDown(ev) {
       s.glassDoorX = rmClamp(st.glassDoorX + dx, 0, p.W - 90);
     } else if (what[0] === 'u') {
       const k = +what.slice(1), [w, d] = roomUnit(p), u = s.units[k], u0 = st.units[k];
-      const nx = rmClamp(u0.x + dx, 0, Math.max(0, p.W - w));
+      const nx = rmClamp(u0.x + dx, -300, Math.max(-300, p.W - w));
       u.y = rmClamp(u0.y + dy, 0, Math.max(0, roomP(p) - d));
       if (!roomUnitHits(s, k, nx)) u.x = nx;
     }

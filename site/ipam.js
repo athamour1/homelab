@@ -21,6 +21,8 @@ const IP_SW = {
   h3: { name: 'South-east house switch', model: 'PoE+, 16 ports', where: 'South-east house basement', kinds: [[/^port/, 'PoE+', 16], [/^SFP/, 'SFP+', 2]] },
   cat: { name: 'Catalyst 3560-24PS', model: 'Cisco, lab switch', where: 'Rack 3 U23', kinds: [[/^Fa/, 'Fast Ethernet', 24], [/^Gi/, 'SFP', 2]] },
   lab: { name: 'Lab 10G switch', model: 'MikroTik CRS312-4C+8XG', where: 'Rack 3 U24', kinds: [[/^ether/, '10GBASE-T', 8], [/^combo/, 'SFP+ combo', 4]] },
+  s5720: { name: 'Huawei S5720-52X', model: 'Rack 5 aggregation switch', where: 'Rack 5 U11', kinds: [[/^GE/, '1GbE', 48], [/^XGE/, 'SFP+', 4]] },
+  c6509: { name: 'Catalyst 6509 · 48-port card', model: '10/100/1000 line card', where: 'Rack 6 U5–18', kinds: [[/^Gi/, 'GbE', 48]] },
   roof: { name: 'Roof cabinet switch', model: 'Outdoor cabinet', where: 'Roof', kinds: [[/^port/, 'copper', 16], [/^SFP/, 'SFP+ (LR fibre)', 2]] },
   shack: { name: 'Shack switch', model: 'Small switch', where: 'Ham shack', kinds: [[/^port/, 'copper', 8], [/^SFP/, 'SFP+', 2]] },
 };
@@ -36,7 +38,7 @@ const range = (a, b) => Array.from({ length: b - a + 1 }, (_, k) => a + k);
 function ipamMachines() {
   const M = [];
   const add = (where, id, name, ports, extra) => M.push(Object.assign({ where, id, name, ports }, extra || {}));
-  const R1 = 'Rack 1', R2 = 'Rack 2', R3 = 'Rack 3', OUT = 'Outside the racks';
+  const R1 = 'Rack 1', R2 = 'Rack 2', R3 = 'Rack 3', R4 = 'Rack 4', R5 = 'Rack 5', R6 = 'Rack 6', OUT = 'Outside the racks';
 
   // ---------- Rack 1, top to bottom ----------
   [2, 1].forEach(n => add(R1, `hap${n}`, `HAProxy ${n} · bare metal`, [
@@ -228,6 +230,69 @@ function ipamMachines() {
   add(R3, 'pdu-g', 'PDU G · from UPS C', [ipP('Network', 'cat', 'Fa0/21', 'access 200', '10.200.0.9', 'Metering')], { u: 'Side' });
   add(R3, 'pdu-h', 'PDU H · from UPS D', [ipP('Network', 'cat', 'Fa0/24', 'access 200', '10.200.0.6', 'Metering')], { u: 'Side' });
 
+  // ---------- Racks 4 to 6: one Huawei switch in rack 5 on VLAN 200, each device's management port on a 1GbE port ----------
+  add(R5, 's5720', 'Huawei S5720-52X · rack 4 to 6 switch', [
+    ipU('XGE0/0/1', 'XGE0/0/1', 'swb', '1/1/42', 'trunk 200', 'Uplink', 'patch panels G and H'),
+    ipD('Switch admin', 'in-band', 'VLAN 200', '10.200.0.246', 'SSH and the console port'),
+  ], { u: 'U11' });
+  let gp = 0;
+  const lab = (where, id, name, u, ip, use, more) => add(where, id, name, [ipP('Management', 's5720', `GE0/0/${++gp}`, 'access 200', `10.200.0.${ip}`, use)].concat(more || []), { u });
+  lab(R4, 'm1000e', 'Dell M1000e · CMC', 'U20–29', 60, 'Chassis controller; the blades’ iDRACs sit behind it', [ipD('Fabric A', 'Passthrough, blades’ LOM', 'VLAN 200', '', 'The 16 M640 NICs, once the chassis is bought')]);
+  lab(R4, 'brocade', 'Brocade 6505 · Fibre Channel', 'U39', 61, 'Switch admin', [ipD('FC ports', 'NetApp FAS2750, R7615', 'fibre', '', 'SAN fabric')]);
+  lab(R4, 'fas', 'NetApp FAS2750', 'U37–38', 62, 'ONTAP management', [ipD('FC ports', 'Brocade 6505', 'fibre', '', 'LUNs for the blades')]);
+  lab(R4, 'dpu', 'Dell R7615 · DPU and FPGA lab', 'U35–36', 63, 'iDRAC');
+  lab(R4, 'pdu-i', 'PDU I · 3-phase', 'Side', 64, 'Metering');
+  lab(R4, 'pdu-j', 'PDU J · 3-phase', 'Side', 65, 'Metering');
+  lab(R5, 'cons2', 'Opengear CM8116 · console server', 'U15', 66, 'Serial consoles of racks 4 to 6');
+  lab(R5, 'ntp', 'Meinberg LANTIME M1000 · GPS time', 'U14', 67, 'NTP and PTP for the lab');
+  lab(R5, 'olt', 'Datacom DM4612 · GPON OLT', 'U12', 68, 'OLT management', [ipD('PON ports', 'Splitters, ONTs', 'fibre', '', 'Customer-side GPON')]);
+  lab(R5, 'adtran-b', 'ADTRAN NetVanta 4660 · B', 'U10', 69, 'Router management', [ipD('E1', 'ADTRAN NetVanta 4660 · A', 'crossover E1 cable', '', 'Leased-line pair')]);
+  lab(R5, 'adtran-a', 'ADTRAN NetVanta 4660 · A', 'U9', 70, 'Router management');
+  lab(R5, 'ipo', 'Avaya IP Office 500 V2 · ISDN exchange', 'U7–8', 71, 'Admin and SIP trunk to the Asterisk exchange', [ipD('BRI ports', 'ISDN phones, fax', 'ISDN', '', 'Old-school phones')]);
+  lab(R5, 'upsf', 'UPS F', 'U3–4', 72, 'Status and clean shutdown');
+  lab(R5, 'upse', 'UPS E', 'U1–2', 73, 'Status and clean shutdown');
+  lab(R5, 'pdu-k', 'PDU K', 'Side', 74, 'Metering');
+  lab(R5, 'pdu-l', 'PDU L', 'Side', 75, 'Metering');
+  lab(R6, 'fg100e', 'FortiGate 100E', 'U26', 76, 'Firewall admin');
+  lab(R6, 'as7326', 'Edgecore AS7326-56X · SONiC leaf', 'U25', 77, 'SONiC management');
+  lab(R6, 'mx80', 'Juniper MX80', 'U23–24', 78, 'Junos management');
+  lab(R6, 'i5', 'IBM Power S1014', 'U19–22', 79, 'IBM i, HMC console and the service processor');
+  lab(R6, 'c6509', 'Cisco Catalyst 6509', 'U5–18', 80, 'Supervisor management', [ipU('Gi1/1', 'Gi1/1', 'swb', '1/1/43', 'trunk 200', 'Uplink for the old switches of rack 6', 'patch panel I')]);
+  lab(R6, 'upsh', 'UPS H', 'U3–4', 81, 'Status and clean shutdown');
+  lab(R6, 'upsg', 'UPS G', 'U1–2', 82, 'Status and clean shutdown');
+  // more gear: the older machines and the dial-up shelf on the Huawei, the old switches on a 6509 line card
+  lab(R4, 'ds10l', 'DEC AlphaServer DS10L', 'U1', 85, 'OpenVMS and Tru64');
+  lab(R4, 'p650', 'IBM pSeries 650', 'U2–9', 86, 'AIX and the service processor');
+  lab(R4, 'rp3440', 'HP 9000 rp3440', 'U10–13', 87, 'HP-UX and the MP console');
+  lab(R4, 'gaming', 'Gaming server', 'U14–17', 88, 'Sunshine streams to the houses', [ipP('Family VLAN link', 'swb', '1/1/44', 'access 70', '10.70.0.20', 'Moonlight clients on the family LAN')]);
+  lab(R4, 'dl380', 'HP ProLiant DL380p Gen8', 'U30–31', 89, 'iLO');
+  lab(R4, 'g292', 'Gigabyte G292-Z46 · older GPU server', 'U32–33', 90, 'BMC', [ipP('10GbE', 'swb', '1/1/45', 'access 33', '10.33.0.92', 'Model serving and training on the old GPUs')]);
+  lab(R5, 'pm3', 'Livingston PortMaster 3', 'U16–17', 91, 'Admin', [ipD('E1', 'USR Total Control · PRI', 'crossover E1 cable', '', 'Spare PRI')]);
+  lab(R5, 'tc1', 'USR Total Control · x2 era', 'U20–24', 92, 'Management card (NMC)', [ipD('PRI', 'Asterisk exchange · E1', 'E1 cable', '', 'Dial-in numbers 1 to 4'), ipD('Ethernet', 'Cisco 3640', 'direct cable', '', 'Calls to the lab ISP')]);
+  lab(R5, 'tc2', 'USR Total Control · V.90 era', 'U25–29', 93, 'Management card (NMC)', [ipD('PRI', 'Asterisk exchange · E1', 'E1 cable', '', 'Dial-in numbers 5 to 8'), ipD('Ethernet', 'Cisco 3640', 'direct cable', '', 'Calls to the lab ISP')]);
+  lab(R5, 'c3640', 'Cisco 3640', 'U30–31', 94, 'Modem-pool router', [ipD('Fa0/1', 'PIX 525 inside', 'direct cable', '', 'The lab ISP’s core')]);
+  lab(R5, 'pix525', 'Cisco PIX 525', 'U32–33', 95, 'Firewall admin');
+  lab(R5, 'pix515a', 'Cisco PIX 515E · primary', 'U34', 96, 'Failover primary', [ipD('Failover cable', 'PIX 515E · failover', 'serial', '', 'Stateful failover')]);
+  lab(R5, 'pix515b', 'Cisco PIX 515E · failover', 'U35', 97, 'Failover standby');
+  lab(R5, 'raq', 'Cobalt RaQ', 'U36', 98, 'The lab ISP’s home pages');
+  lab(R5, 'raq4', 'Cobalt RaQ 4', 'U37', 99, 'Lab ISP mail and web');
+  lab(R5, 'vg224', 'Cisco VG224', 'U38', 100, 'SIP gateway for the modems’ lines', [ipD('FXS 1 to 24', 'The telephone panel', 'RJ21', '', 'Analog lines to the modems')]);
+  lab(R5, 'bbspc', 'BBS box · Pentium II', 'U40–41', 101, 'Synchronet or Mystic');
+  let g6 = 1;
+  const old6 = (id, name, u, ip, use) => add(R6, id, name, [ipP('Management', 'c6509', `Gi1/${++g6}`, 'access 200', `10.200.0.${ip}`, use)], { u });
+  old6('cat1900', 'Cisco Catalyst 1900', 'U30', 102, 'Switch admin');
+  old6('cat2900xl', 'Cisco Catalyst 2900XL', 'U31', 103, 'Switch admin');
+  old6('baystack450', 'Nortel BayStack 450', 'U32', 104, 'Switch admin');
+  old6('cat3550', 'Cisco Catalyst 3550-48', 'U33', 105, 'Switch admin');
+  old6('cat3750', 'Cisco Catalyst 3750G-24', 'U34', 106, 'Switch admin');
+  old6('isr2811', 'Cisco 2811', 'U35', 107, 'Router admin');
+  old6('nexus5010', 'Cisco Nexus 5010', 'U36', 108, 'NX-OS admin');
+  old6('arista', 'Arista 7050QX-32S', 'U37', 109, 'EOS admin');
+  old6('procurve', 'HP ProCurve 2524', 'U38', 110, 'Switch admin');
+  old6('extreme', 'Extreme Summit48', 'U39', 111, 'Switch admin');
+  lab(R6, 'pdu-m', 'PDU M', 'Side', 83, 'Metering');
+  lab(R6, 'pdu-n', 'PDU N', 'Side', 84, 'Metering');
+
   // ---------- Outside the racks ----------
   [1, 2].forEach(n => add(OUT, `ote${n}`, `OTE box ${n}`, [
     ipP('LAN', 'swb', `1/1/${4 + n}`, `access ${900 + n}`, 'OTE side; OPNsense takes the WAN address', `Internet line ${n}`, `patch panel B, port ${n}`),
@@ -313,7 +378,7 @@ const IPAM_VLANS = () => [
   ['140', 'Test corosync link 0', '10.140.0.0/24', 'none', 'Mgmt 2', 'Test nodes'],
   ['141', 'Test corosync link 1', '10.141.0.0/24', 'none', 'B', 'Test nodes'],
   ['150', 'Test migration', '10.150.0.0/24', 'none', 'A', 'Test nodes'],
-  ['200', 'Retro lab', '10.200.0.0/24', 'OPNsense, no internet', 'B, Catalyst', 'Rack 3 gear: routers, Sun, PBX, exchange, consoles'],
+  ['200', 'Retro lab', '10.200.0.0/24', 'OPNsense, no internet', 'B, Catalyst, Huawei', 'Rack 3 gear: routers, Sun, PBX, exchange, consoles. Racks 4 to 6 management'],
   ['201', 'Lab ISP', '10.201.0.0/29', 'OPNsense, filtered internet', 'B, Catalyst', 'Cisco 7206 and AS5300 uplinks, speed-test server'],
   ['202', 'Lab compute', '10.202.0.0/24', 'OPNsense, mirrors and CI only', 'B, lab 10G', 'RISC-V and Arm lab clusters (k0s)'],
   ['203, 204', 'Subscriber LANs', '192.168.1.0/24, 192.168.2.0/24', 'the subscriber’s NanoPi', 'Catalyst only', 'Behind the two lab subscriber routers'],
@@ -364,7 +429,7 @@ function initIpam() {
   }).filter(Boolean).join(', ');
   const ipCell = ip => ip.map(esc).join('<br>');
   const to = p => p.spare ? '<span class="mute">spare</span>' : (p.sw ? `<b>${esc(IP_SW[p.sw].name.split(' · ')[0])}</b> · ${esc(p.at)}` : esc(p.to || '')) + (p.via ? `<div class="mute">through ${esc(p.via)}</div>` : '');
-  const groups = ['Rack 1', 'Rack 2', 'Rack 3', 'Outside the racks'];
+  const groups = ['Rack 1', 'Rack 2', 'Rack 3', 'Rack 4', 'Rack 5', 'Rack 6', 'Outside the racks'];
   const vlans = IPAM_VLANS();
 
   host.innerHTML = `

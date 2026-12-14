@@ -4,27 +4,27 @@
 
 | Total | Amount |
 | --- | --- |
-| One-time | € 739,459 |
+| One-time | € 755,029 |
 
 ## Shell, permits and site
 
-Subtotal € 567,400
+Subtotal € 580,200
 
 | Ref | Item | Spec | Qty | Unit € | Line € | Status | Buy | Room |
 | --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
-| BS1 | **Construction: one storey, flat roof, services** | 436 m² inside the outer walls, less the open-air courtyard. Concrete frame and roof slab, insulated walls and roof, screed and floors, windows and doors, plumbing, wiring and lighting. 3 m ceilings. Built to carry the roof solar and the racks: ask the engineer about the server room’s floor<br>*Price check: New builds in Greece from about €1,150 per m² before VAT; finishes and the plot move it a lot* | 436 | 1,150 | 501,400 | checked | [Spitogatos guide](https://www.spitogatos.gr/blog/poso-kostizei-xtisimo-spitiou) | Whole building |
-| BS2 | **Building permit, engineer’s studies and supervision** | Architectural, structural, electrical and mechanical studies, the permit fees and supervision during the build<br>*Price check: About €100–150 per m² with the engineer’s fees* | 436 | 125 | 54,500 | estimate | [Spitogatos guide](https://www.spitogatos.gr/blog/poso-kostizei-xtisimo-spitiou) | Whole building |
+| BS1 | **Construction: one storey, flat roof, services** | 448 m² inside the outer walls. Concrete frame and roof slab, insulated walls and roof, screed and floors, windows and doors, plumbing, wiring and lighting. 3 m ceilings. Built to carry the roof solar and the racks: ask the engineer about the server room’s floor<br>*Price check: New builds in Greece from about €1,150 per m² before VAT; finishes and the plot move it a lot* | 448 | 1,150 | 515,200 | checked | [Spitogatos guide](https://www.spitogatos.gr/blog/poso-kostizei-xtisimo-spitiou) | Whole building |
+| BS2 | **Building permit, engineer’s studies and supervision** | Architectural, structural, electrical and mechanical studies, the permit fees and supervision during the build<br>*Price check: About €100–150 per m² with the engineer’s fees* | 448 | 125 | 56,000 | estimate | [Spitogatos guide](https://www.spitogatos.gr/blog/poso-kostizei-xtisimo-spitiou) | Whole building |
 | BS3 | **Site works: foundations prep, water, drainage, path to the house** | Clearing and levelling, water and sewer (or a septic tank), rainwater from the roof, a paved path from the house. The power comes from the main board on the datacenter’s list | 1 | 9,000 | 9,000 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CF%83%CE%B7%CF%80%CF%84%CE%B9%CE%BA%CE%AE%20%CE%B4%CE%B5%CE%BE%CE%B1%CE%BC%CE%B5%CE%BD%CE%AE) | Outside |
-| BS4 | **Timber louvre screen on the courtyard** | Closes the open courtyard to the north and lets the air through | 1 | 2,500 | 2,500 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CF%80%CE%B5%CF%81%CF%83%CE%AF%CE%B4%CE%B5%CF%82%20%CE%BE%CF%8D%CE%BB%CE%B9%CE%BD%CE%B5%CF%82) | Courtyard |
 
 ## Fit-out: comfort cooling, sound isolation, glass, lighting
 
-Subtotal € 58,750
+Subtotal € 59,850
 
 | Ref | Item | Spec | Qty | Unit € | Line € | Status | Buy | Room |
 | --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
+| BF9 | **Rack 4: 42U cabinet, 800 × 1200 mm, for the Dell M1000e blade chassis** | In the rack bay, side by side with rack 1. The chassis and its 16 blades are the quote, not bought: lines X1 and X2 on the datacenter BoM, at quantity 0 until you include them. Racks 5 and 6 stand beside it. Their power and cooling are not on the Power or Room pages yet | 1 | 1,100 | 1,100 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=rack%2042U%20800x1200) | Datacenter |
 | BF1 | **Windows on the hall’s south side, 140 × 140 cm** | 3 windows, sill at 90 cm: aluminium frames and low-e double glazing. Face south: blinds or an awning for summer | 3 | 850 | 2,550 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CF%80%CE%B1%CF%81%CE%AC%CE%B8%CF%85%CF%81%CE%BF%20%CE%B1%CE%BB%CE%BF%CF%85%CE%BC%CE%B9%CE%BD%CE%AF%CE%BF%CF%85%20140x140) | Hall |
-| BF2 | **Comfort air conditioning: wall splits for the people, 12,000 BTU** | Separate from the server room’s units. Office, radio shack, music room and AV room, about 97 m². Inverter heat pumps, high on the wall; the outdoor units in the courtyard. Installed | 4 | 1,100 | 4,400 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CE%BA%CE%BB%CE%B9%CE%BC%CE%B1%CF%84%CE%B9%CF%83%CF%84%CE%B9%CE%BA%CF%8C%20inverter%2012000%20btu) | Whole building |
+| BF2 | **Comfort air conditioning: wall splits for the people, 12,000 BTU** | Separate from the server room’s units. Office, radio shack, music room and AV room, about 97 m². Inverter heat pumps, high on the wall; the outdoor units on the server room’s north wall, next to its own. Installed | 4 | 1,100 | 4,400 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CE%BA%CE%BB%CE%B9%CE%BC%CE%B1%CF%84%CE%B9%CF%83%CF%84%CE%B9%CE%BA%CF%8C%20inverter%2012000%20btu) | Whole building |
 | BF7 | **Comfort air conditioning: large wall splits, 24,000 BTU, black** | The hall (open to the hallway) and the home theater, about 229 m². Installed | 2 | 2,000 | 4,000 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CE%BA%CE%BB%CE%B9%CE%BC%CE%B1%CF%84%CE%B9%CF%83%CF%84%CE%B9%CE%BA%CF%8C%20inverter%2024000%20btu) | Whole building |
 | BF3 | **Theater sound isolation: room within a room** | Double drywall on resilient channels, an isolated ceiling, a solid-core acoustic door and quiet ducts. Keeps the film out of the hall and the hall out of the film | 1 | 18,000 | 18,000 | get quotes | [Skroutz search](https://www.skroutz.gr/search?keyphrase=%CE%B7%CF%87%CE%BF%CE%BC%CF%8C%CE%BD%CF%89%CF%83%CE%B7%20%CE%B3%CF%85%CF%88%CE%BF%CF%83%CE%B1%CE%BD%CE%AF%CE%B4%CE%B1) | Home theater |
 | BF4 | **Theater finish: fabric walls, bass traps, star ceiling, carpet, riser** | Dark fabric over absorbers, corner bass traps, a fibre-optic star ceiling, dark carpet and the 30 cm riser for the back row | 1 | 9,000 | 9,000 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=fiber%20optic%20star%20ceiling%20kit) | Home theater |
@@ -109,13 +109,13 @@ Subtotal € 12,500
 
 ## Roof solar
 
-Subtotal € 15,886
+Subtotal € 17,556
 
 | Ref | Item | Spec | Qty | Unit € | Line € | Status | Buy | Room |
 | --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
-| BR1 | **Roof PV panels 620 W, bifacial N-type** | 58 panels = 36 kWp on the rest of the roof, beside the hybrid inverter’s 30 (P9 on the datacenter’s list). East–west tents at 10°, 2382 × 1134 mm each, same as the field<br>*Price check: Same panel as the field (F1)* | 58 | 87 | 5,046 | checked | [PanPower](https://panpower.eu/el/paneia-soleia/8153-astronergy-astro-n7-chsm66rndgf-bh-620w.html) | Roof |
-| BR2 | **East–west flat-roof mounting, ballasted (K2 D-Dome class)** | No holes in the roof: aluminium rails held by concrete ballast. The engineer checks the wind load and the slab<br>*Price check: K2 Dome 6 from €0.128 per Wp, about €79 a panel; budget east–west kits from €0.037 per Wp* | 58 | 80 | 4,640 | checked | [ENF Solar](https://www.enfsolar.com/pv/mounting-system-datasheet/8242) | Roof |
-| BR3 | **String inverter 25 kW, three-phase, 2 MPPT (Deye SUN-25K-G04)** | East and west strings on separate inputs. Up to about 25 kW on a summer day; zero export through F5. In the power room<br>*Price check: €734 before VAT at PanPower’s Warsaw store, from about €633 on merXu; an older listing asks €2,350* | 1 | 900 | 900 | checked | [PanPower](https://panpower.eu/en/inverters/5270-deye-sun-25k-g04-25-kw.html) | Roof |
+| BR1 | **Roof PV panels 620 W, bifacial N-type** | 68 panels = 42.2 kWp on the rest of the roof, beside the hybrid inverter’s 30 (P9 on the datacenter’s list). East–west tents at 10°, 2382 × 1134 mm each, same as the field<br>*Price check: Same panel as the field (F1)* | 68 | 87 | 5,916 | checked | [PanPower](https://panpower.eu/el/paneia-soleia/8153-astronergy-astro-n7-chsm66rndgf-bh-620w.html) | Roof |
+| BR2 | **East–west flat-roof mounting, ballasted (K2 D-Dome class)** | No holes in the roof: aluminium rails held by concrete ballast. The engineer checks the wind load and the slab<br>*Price check: K2 Dome 6 from €0.128 per Wp, about €79 a panel; budget east–west kits from €0.037 per Wp* | 68 | 80 | 5,440 | checked | [ENF Solar](https://www.enfsolar.com/pv/mounting-system-datasheet/8242) | Roof |
+| BR3 | **String inverter 25 kW, three-phase, 2 MPPT (Deye SUN-25K-G04)** | East and west strings on separate inputs. Up to about 30 kW on a summer day; zero export through F5. In the power room<br>*Price check: €734 before VAT at PanPower’s Warsaw store, from about €633 on merXu; an older listing asks €2,350* | 1 | 900 | 900 | checked | [PanPower](https://panpower.eu/en/inverters/5270-deye-sun-25k-g04-25-kw.html) | Roof |
 | BR4 | **Roof DC cabling, fuses, surge protection, AC breaker at the main board** |  | 1 | 1,800 | 1,800 | estimate | [Skroutz search](https://www.skroutz.gr/search?keyphrase=DC%20%CE%BA%CE%B1%CE%BB%CF%8E%CE%B4%CE%B9%CE%BF%20%CF%86%CF%89%CF%84%CE%BF%CE%B2%CE%BF%CE%BB%CF%84%CE%B1%CF%8A%CE%BA%CF%8E%CE%BD%206mm) | Roof |
 | BR5 | **Roof solar installation and the change to the HEDNO application** | Lifting and placing the panels and ballast, wiring, commissioning; adding the roof to the zero-export application with the field | 1 | 3,500 | 3,500 | estimate | [HEDNO](https://www.deddie.gr/en/) | Roof |
 

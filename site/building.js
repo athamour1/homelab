@@ -1,9 +1,10 @@
 // The work-and-play building in the field. The office and the datacenter are the Room page's, unchanged; around them:
 // a 2 m hallway down the west side to the home theater, music room, WC and kitchen, the hall south of the office,
-// a power room east of the server room and a yard for the outdoor AC units west of it.
+// a power room east of the server room; the old courtyard west of it is now the server room's rack bay.
 // Everything is in metres, in the 3D view's frame: x runs along the glass wall (0 at its left end, as you face the
 // racks from the office), z runs towards the office (0 at the glass, negative into the server room).
 const BLDG_WALL = 0.12, BLDG_EXT = 0.25;
+const COMFORT_X = -1.45; // the comfort splits' outdoor units, on the north wall over the rack bay: the middle of their three columns
 
 // The plot: about 10,000 m², traced from the aerial photo (north up), in the building's frame: metres, x east, z south.
 // The building stands where the marked-up photo has it, in the meadow west of the middle. Its west, north and east sides
@@ -77,6 +78,7 @@ function bldgTrees(L) {
   const built = [[L.xW - 4, L.BZ - 5, L.xE + 12, L.zS + 5], ...L.site.fields.map(f => [f[0] - 3, f[1] - 3, f[2] + 3, f[3] + 3]), ...L.site.houses.map(([x, z, w, d]) => [x - w / 2 - 4, z - d / 2 - 4, x + w / 2 + 4, z + d / 2 + 4])];
   const onPath = (x, z) => L.paths.some(p => p.some(([a, b]) => Math.abs(a - x) < 2.2 && Math.abs(b - z) < 2.2)) || L.drives.some(p => p.some(([a, b]) => Math.hypot(a - x, b - z) < 3.6));
   L.site.parking.forEach(([x0, z0, x1, z1]) => built.push([x0 - 2.5, z0 - 2.5, x1 + 2.5, z1 + 2.5]));
+  const way = [L.ramp[0] - 8, L.ramp[1] - 2.5, L.ramp[2], L.ramp[3] + 2.5]; built.push(way); // nothing planted on the ramp or the way to it
   { const G = bldgGate(L); built.push([G.x - 5, G.z - 5, G.x + 5, G.z + 5]); }
   const free = (x, z) => clear(x, z) && !onPath(x, z) && !built.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1);
   const rnd = i => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }; // the same grove every time
@@ -96,7 +98,7 @@ function bldgTrees(L) {
   // the garden planting, [x, z, height] by kind: lemon and fig trees by the houses, fan palms at the doors and where the
   // paths meet, flowering shrubs along the paths, prickly pears in clumps by the west boundary and the solar fields
   const g = { lemon: [], fig: [], palm: [], shrub: [], cactus: [] }, taken = [];
-  const hard = [[L.xW - 1.5, L.BZ - 1.5, L.xE + 7, L.zS + 1.5], ...L.site.fields.map(f => [f[0] - 1.5, f[1] - 1.5, f[2] + 1.5, f[3] + 1.5]), ...L.site.houses.map(([x, z, w, d]) => [x - w / 2 - 1.5, z - d / 2 - 1.5, x + w / 2 + 1.5, z + d / 2 + 1.5]),
+  const hard = [way, [L.xW - 1.5, L.BZ - 1.5, L.xE + 7, L.zS + 1.5], ...L.site.fields.map(f => [f[0] - 1.5, f[1] - 1.5, f[2] + 1.5, f[3] + 1.5]), ...L.site.houses.map(([x, z, w, d]) => [x - w / 2 - 1.5, z - d / 2 - 1.5, x + w / 2 + 1.5, z + d / 2 + 1.5]),
     ...L.site.parking.map(([x0, z0, x1, z1]) => [x0 - 1.2, z0 - 1.2, x1 + 1.2, z1 + 1.2])];
   const near = (x, z, r, list) => list.some(([a, b]) => Math.hypot(a - x, b - z) < r);
   const put = (kind, x, z, h, r) => { if (!clear(x, z) || hard.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1)) return;
@@ -129,8 +131,7 @@ function bldgLayout(Wcm, Dcm) {
     r('kitchen', 'Kitchen', -7.74, -5.24, BZ + 17.34, zS, 'service'),
     r('storage', 'Storage', xW, -7.86, BZ + 14.06, zS, 'service'),
     r('hallway', 'Hallway', -5.12, -3.12, BZ, zS, 'service'),
-    r('yard', 'Courtyard', -3.0, -0.12, BZ, 0, 'outside'),
-    r('dc', 'Datacenter', 0, RW, BZ, 0, 'work'),
+    r('dc', 'Datacenter', -3.0, RW, BZ, 0, 'work'),
     r('power', 'Power room', RW + 0.12, xE, BZ, 0, 'work'),
     r('office', 'Office', -3.0, RW, 0.12, 5.0, 'work'),
     r('radio', 'Radio shack', RW + 0.12, xE, 0.12, 5.0, 'work'),
@@ -148,7 +149,6 @@ function bldgLayout(Wcm, Dcm) {
     d('storage', 'Into the storage', 'z', -7.80, BZ + 16.22, BZ + 17.22, 'open'),
     d('radio', 'Radio shack door', 'z', RW + 0.06, 0.3, 1.2),
     d('radiopower', 'Power room door, from the radio shack', 'x', 0.06, RW + 1.0, RW + 1.9),
-    d('yard', 'Door to the courtyard', 'z', -3.06, BZ + 1.0, BZ + 1.9),
     d('exit', 'Garden door', 'x', zS + BLDG_EXT / 2, -4.55, -3.65),
     d('entry', 'Front door', 'z', xE + BLDG_EXT / 2, 5.6, 6.6),
     d('power', 'Power room door', 'z', xE + BLDG_EXT / 2, BZ + 0.4, BZ + 1.3),
@@ -201,19 +201,20 @@ function bldgLayout(Wcm, Dcm) {
   ];
   // the stair down to the basement: in the storage room, along its west wall between the racks, top at the north end
   const cellar = { x0: xW + 0.6, x1: xW + 1.8, z0: BZ + 14.7, z1: BZ + 19.3 };
-  const L = { RW, BZ, zS, xW, xE, rooms, doors, port, win, lounge, pit, floors, shelves, U, fit, screens, plants, cellar, plot: BLDG_PLOT, roads: BLDG_ROADS, site: BLDG_SITE };
+  const ramp = [xW - BLDG_EXT - 18, 4.2, xW - BLDG_EXT, 8.2]; // the vehicle ramp down to the basement: [x0, z0, x1, z1]
+  const L = { ramp, RW, BZ, zS, xW, xE, rooms, doors, port, win, lounge, pit, floors, shelves, U, fit, screens, plants, cellar, plot: BLDG_PLOT, roads: BLDG_ROADS, site: BLDG_SITE };
   L.room = id => rooms.find(q => q.id === id);
   L.roof = bldgRoof(L);
   L.paths = bldgPaths(L);
   L.drives = bldgDrives(L);
   L.trees = bldgTrees(L);
-  // floor area inside the outer walls, less the open-air yard
-  L.area = (xE + BLDG_EXT - (xW - BLDG_EXT)) * (zS + BLDG_EXT - (BZ - BLDG_EXT)) - (-0.12 - -3.0) * (0 - (BZ - BLDG_EXT));
+  // floor area inside the outer walls
+  L.area = (xE + BLDG_EXT - (xW - BLDG_EXT)) * (zS + BLDG_EXT - (BZ - BLDG_EXT));
   return L;
 }
 
 // Solar across the flat roof: 620 W panels (2.38 × 1.13 m) in east–west tents at 10°, 30 cm walkways between the
-// tents, a 1 m margin all round and 1 m clear of the AC yard, which is open to the sky. The 30 panels of the hybrid
+// tents, a 1 m margin all round and the whole roof is covered. The 30 panels of the hybrid
 // inverter's 13.5 kWp take the 30 places nearest the power room; the rest are 620 W panels on their own inverter.
 function bldgRoof(L) {
   const PW = 1.134, PL = 2.382, tilt = 10 * Math.PI / 180, tentW = 2 * PW * Math.cos(tilt), gap = 0.3, px = tentW + gap, pz = PL + 0.02, edge = 1.0;
@@ -223,7 +224,6 @@ function bldgRoof(L) {
   const slots = [];
   for (let k = 0; k < nT; k++) for (const side of [0, 1]) for (let j = 0; j < nR; j++) {
     const a = ox + k * px + side * tentW / 2, b = a + tentW / 2, c = oz + j * pz, e = c + PL;
-    if (b > -4.0 && a < 0.88 && c < 1.0) continue; // the yard
     slots.push({ x: (a + b) / 2, z: (c + e) / 2, face: side ? 'east' : 'west' });
   }
   // the hybrid's panels: the 30 places nearest the power room's corner
@@ -260,12 +260,12 @@ function bldgItemsFor(L) {
   const n = L.roof.extra, kwp = L.roof.kwp;
   const I = (ref, cat, room, item, spec, qty, unit, status, url, src, pnote) => ({ ref, cat, room, item, spec, qty, unit, per: 'once', status, url, src, pnote });
   return [
-    I('BS1', 0, 'all', 'Construction: one storey, flat roof, services', `${area} m² inside the outer walls, less the open-air courtyard. Concrete frame and roof slab, insulated walls and roof, screed and floors, windows and doors, plumbing, wiring and lighting. 3 m ceilings. Built to carry the roof solar and the racks: ask the engineer about the server room’s floor`, area, 1150, 'checked', 'https://www.spitogatos.gr/blog/poso-kostizei-xtisimo-spitiou', 'Spitogatos guide', 'New builds in Greece from about €1,150 per m² before VAT; finishes and the plot move it a lot'),
+    I('BS1', 0, 'all', 'Construction: one storey, flat roof, services', `${area} m² inside the outer walls. Concrete frame and roof slab, insulated walls and roof, screed and floors, windows and doors, plumbing, wiring and lighting. 3 m ceilings. Built to carry the roof solar and the racks: ask the engineer about the server room’s floor`, area, 1150, 'checked', 'https://www.spitogatos.gr/blog/poso-kostizei-xtisimo-spitiou', 'Spitogatos guide', 'New builds in Greece from about €1,150 per m² before VAT; finishes and the plot move it a lot'),
     I('BS2', 0, 'all', 'Building permit, engineer’s studies and supervision', 'Architectural, structural, electrical and mechanical studies, the permit fees and supervision during the build', area, 125, 'estimate', 'https://www.spitogatos.gr/blog/poso-kostizei-xtisimo-spitiou', 'Spitogatos guide', 'About €100–150 per m² with the engineer’s fees'),
     I('BS3', 0, 'outside', 'Site works: foundations prep, water, drainage, path to the house', 'Clearing and levelling, water and sewer (or a septic tank), rainwater from the roof, a paved path from the house. The power comes from the main board on the datacenter’s list', 1, 9000, 'estimate', SKR('σηπτική δεξαμενή'), 'Skroutz search'),
-    I('BS4', 0, 'yard', 'Timber louvre screen on the courtyard', 'Closes the open courtyard to the north and lets the air through', 1, 2500, 'estimate', SKR('περσίδες ξύλινες'), 'Skroutz search'),
+    I('BF9', 1, 'dc', 'Rack 4: 42U cabinet, 800 × 1200 mm, for the Dell M1000e blade chassis', 'In the rack bay, side by side with rack 1. The chassis and its 16 blades are the quote, not bought: lines X1 and X2 on the datacenter BoM, at quantity 0 until you include them. Racks 5 and 6 stand beside it. Their power and cooling are not on the Power or Room pages yet', 1, 1100, 'estimate', SKR('rack 42U 800x1200'), 'Skroutz search'),
     I('BF1', 1, 'hall', 'Windows on the hall’s south side, 140 × 140 cm', `${L.win.at.length} windows, sill at 90 cm: aluminium frames and low-e double glazing. Face south: blinds or an awning for summer`, L.win.at.length, 850, 'estimate', SKR('παράθυρο αλουμινίου 140x140'), 'Skroutz search'),
-    I('BF2', 1, 'all', 'Comfort air conditioning: wall splits for the people, 12,000 BTU', `Separate from the server room’s units. Office, radio shack, music room and AV room, about ${roomArea('office') + roomArea('radio') + roomArea('music') + roomArea('av')} m². Inverter heat pumps, high on the wall; the outdoor units in the courtyard. Installed`, 4, 1100, 'estimate', SKR('κλιματιστικό inverter 12000 btu'), 'Skroutz search'),
+    I('BF2', 1, 'all', 'Comfort air conditioning: wall splits for the people, 12,000 BTU', `Separate from the server room’s units. Office, radio shack, music room and AV room, about ${roomArea('office') + roomArea('radio') + roomArea('music') + roomArea('av')} m². Inverter heat pumps, high on the wall; the outdoor units on the server room’s north wall, next to its own. Installed`, 4, 1100, 'estimate', SKR('κλιματιστικό inverter 12000 btu'), 'Skroutz search'),
     I('BF7', 1, 'all', 'Comfort air conditioning: large wall splits, 24,000 BTU, black', `The hall (open to the hallway) and the home theater, about ${roomArea('hall') + roomArea('hallway') + roomArea('theater')} m². Installed`, 2, 2000, 'estimate', SKR('κλιματιστικό inverter 24000 btu'), 'Skroutz search'),
     I('BF3', 1, 'theater', 'Theater sound isolation: room within a room', 'Double drywall on resilient channels, an isolated ceiling, a solid-core acoustic door and quiet ducts. Keeps the film out of the hall and the hall out of the film', 1, 18000, 'get quotes', SKR('ηχομόνωση γυψοσανίδα'), 'Skroutz search'),
     I('BF4', 1, 'theater', 'Theater finish: fabric walls, bass traps, star ceiling, carpet, riser', 'Dark fabric over absorbers, corner bass traps, a fibre-optic star ceiling, dark carpet and the 30 cm riser for the back row', 1, 9000, 'estimate', SKR('fiber optic star ceiling kit'), 'Skroutz search'),
@@ -333,7 +333,7 @@ function bldgItems() { return BLDG_ITEMS || bldgItemsFor(bldgDefault()); }
 
 // ---------- Power and room › Building: the floor plan and the roof, drawn from bldgLayout ----------
 // Doors swing to this side of their wall: -1 towards smaller x or z, +1 towards larger. The doorway into the hall has no leaf.
-const BLDG_SWING = { theater: -1, av: -1, music: -1, wc: -1, kitchen: -1, pass: -1, yard: 1, exit: 1, entry: -1, power: 1, office: 1, radio: 1, radiopower: -1 };
+const BLDG_SWING = { theater: -1, av: -1, music: -1, wc: -1, kitchen: -1, pass: -1, exit: 1, entry: -1, power: 1, office: 1, radio: 1, radiopower: -1 };
 
 function bldgPlanSVG(L, roof) {
   const S = 34, M = 46, E = BLDG_EXT, X0 = L.xW - E, X1 = L.xE + E, Z0 = L.BZ - E, Z1 = L.zS + E;
@@ -345,18 +345,14 @@ function bldgPlanSVG(L, roof) {
   // the footprint in wall colour, the rooms cut out of it: what is left between them are the walls
   s += rect(X0, X1, Z0, Z1, roof ? 'bp-roof' : 'bp-wall');
   if (roof) {
-    const yd = R('yard');
-    s += rect(yd.x0, yd.x1, Z0, yd.z1, 'bp-room') + rect(yd.x0, yd.x1, Z0, yd.z1, 'bp-outside');
     roof.slots.forEach(q => { s += rect(q.x - roof.tentW / 4, q.x + roof.tentW / 4, q.z - roof.PL / 2, q.z + roof.PL / 2, q.hybrid ? 'bp-pvh' : 'bp-pv'); });
     // the ridge of each tent: east and west halves meet there
     const ridges = {};
     roof.slots.forEach(q => { const v = (q.x + (q.face === 'west' ? 1 : -1) * roof.tentW / 4).toFixed(3), e = ridges[v] || (ridges[v] = [Infinity, -Infinity]); e[0] = Math.min(e[0], q.z - roof.PL / 2); e[1] = Math.max(e[1], q.z + roof.PL / 2); });
     Object.entries(ridges).forEach(([v, [a, b]]) => { s += `<line x1="${x(+v)}" y1="${z(a - 0.3)}" x2="${x(+v)}" y2="${z(b + 0.3)}" class="bp-ridge"/>`; });
-    s += `<text x="${x((yd.x0 + yd.x1) / 2)}" y="${z((Z0 + yd.z1) / 2) + 4}" class="bp-t bp-ts" text-anchor="middle">Courtyard</text>`;
   } else {
     L.rooms.forEach(r => {
-      const z0 = r.id === 'yard' ? Z0 : r.z0;
-      s += rect(r.x0, r.x1, z0, r.z1, 'bp-room') + rect(r.x0, r.x1, z0, r.z1, 'bp-' + r.kind);
+      s += rect(r.x0, r.x1, r.z0, r.z1, 'bp-room') + rect(r.x0, r.x1, r.z0, r.z1, 'bp-' + r.kind);
     });
     // no wall between the hallway and the hall
     s += rect(R('hallway').x1 - 0.03, hall.x0 + 0.03, hall.z0, hall.z1, 'bp-room') + rect(R('hallway').x1, hall.x0, hall.z0, hall.z1, 'bp-service');
@@ -364,7 +360,6 @@ function bldgPlanSVG(L, roof) {
     L.plants.forEach(([px, pz, ph, py]) => { if (!py) s += `<circle cx="${x(px)}" cy="${z(pz)}" r="${d(ph * 0.65)}" class="bp-furn"/>`; });
     // glass: the server room's wall to the office and the hall's south windows
     s += rect(0, L.RW, 0, 0.12, 'bp-glass') + L.win.at.map(([a, b]) => rect(a, b, L.zS, L.zS + E, 'bp-glass')).join('');
-    s += `<line x1="${x(R('yard').x0)}" y1="${z(Z0 + E / 2)}" x2="${x(R('yard').x1)}" y2="${z(Z0 + E / 2)}" class="bp-louvre"/>`;
     // doors: the opening, then the leaf and its swing
     L.doors.forEach(dr => {
       const t = ['exit', 'entry', 'power'].includes(dr.id) ? E / 2 + 0.02 : 0.08; // half the wall, a little over
@@ -428,12 +423,13 @@ function bldgPlanSVG(L, roof) {
     const at = (r, dz) => ({ x0: r.x0, x1: r.x1, z0: r.z0 + dz, z1: r.z0 + dz });
     s += label(at(th, 2.6), 'Home theater', dim(th)) + label(at(mr, 2.2), 'Music room', dim(mr)) + label({ x0: av.x0 + 1.2, x1: mx - 0.4, z0: av.z0 + 0.95, z1: av.z0 + 0.95 }, 'AV room', 'rack, projector') + label({ x0: wc.x0 + 0.5, x1: wc.x1, z0: wc.z0 + 1.45, z1: wc.z0 + 1.45 }, 'WC', dim(wc)) + label({ x0: k.x0 + 0.6, x1: k.x1, z0: k.z0 + 2.3, z1: k.z0 + 2.3 }, 'Kitchen', dim(k)) + label(R('pass'), 'Passage', '1 m wide') + label(R('storage'), 'Storage', dim(R('storage')));
     s += label(R('hallway'), 'Hallway, 2 m', `${(R('hallway').z1 - R('hallway').z0).toFixed(1)} m long`);
-    s += label({ x0: R('yard').x0, x1: R('yard').x1, z0: Z0, z1: 0 }, 'Courtyard', 'open air');
-    // the server room's outdoor AC units, outside its north wall behind the hot side, three to a row
-    const nu = bldgUnits(), cols = Math.min(3, nu);
-    for (let c = 0; c < cols; c++) { const ux = L.RW / 2 + (c - (cols - 1) / 2) * 1.1; s += f(ux - 0.5, ux + 0.5, Z0 - 0.42, Z0 - 0.06); }
-    s += `<text x="${x(L.RW / 2)}" y="${z(Z0 - 0.42) - 6}" class="bp-t bp-ts" text-anchor="middle">${nu} outdoor AC units, ${Math.ceil(nu / 3)} high</text>`;
-    s += label(R('dc'), 'Datacenter', 'Room page') + label(R('power'), 'Power', 'room') + label(R('office'), 'Office', dim(R('office'))) + label({ ...R('radio'), z1: R('radio').z0 + 1.6 }, 'Radio shack', dim(R('radio')));
+    // the outdoor AC units, outside the server room's north wall behind the hot side: its own, three to a row, and the comfort splits' six beside them
+    const nu = bldgUnits(), cols = Math.min(3, nu), cx = L.RW / 2;
+    for (let c = 0; c < cols; c++) { const ux = cx + (c - (cols - 1) / 2) * 1.1; s += f(ux - 0.5, ux + 0.5, Z0 - 0.42, Z0 - 0.06); }
+    for (let c = 0; c < 3; c++) { const ux = COMFORT_X + (c - 1) * 1.0; s += f(ux - 0.45, ux + 0.45, Z0 - 0.42, Z0 - 0.06); }
+    s += `<text x="${x(cx)}" y="${z(Z0 - 0.42) - 6}" class="bp-t bp-ts" text-anchor="middle">${nu} server room units, ${Math.ceil(nu / 3)} high</text>`;
+    s += `<text x="${x(COMFORT_X)}" y="${z(Z0 - 0.42) - 6}" class="bp-t bp-ts" text-anchor="middle">6 comfort units, 2 high</text>`;
+    s += label({ ...R('dc'), x0: 0 }, 'Datacenter', 'Room page') + label({ ...R('dc'), x1: 0 }, 'Rack bay', 'for more racks') + label(R('power'), 'Power', 'room') + label(R('office'), 'Office', dim(R('office'))) + label({ ...R('radio'), z1: R('radio').z0 + 1.6 }, 'Radio shack', dim(R('radio')));
     s += label(at(hall, 9.6), 'Hall', dim(hall));
   }
   // overall sizes and north
@@ -460,9 +456,8 @@ function initBldg() {
     pass: 'A 1 m passage behind a door from the hallway, between the WC and the kitchen, open to the storage room',
     kitchen: '3 m of units along the west wall with the appliances',
     storage: 'Steel shelving on three walls, and the stair down to the makerspace and on to the bunker; reached by its own passage, with a door at the hallway',
-    hallway: 'Joins the theater, AV room, music room, WC, kitchen and the storage passage; three oak slat screens with gaps between them divide it from the hall south of the office; a door to the courtyard',
-    yard: 'Open to the sky behind a timber screen. The comfort wall splits’ outdoor units stand here; the server room’s hang on its north wall',
-    dc: 'The glass server room, unchanged: see the Room page',
+    hallway: 'Joins the theater, AV room, music room, WC, kitchen and the storage passage; three oak slat screens with gaps between them divide it from the hall south of the office',
+    dc: 'The glass server room: the Room page’s room, widened 3 m to the west over the old courtyard into a rack bay for more racks. The first rack there holds a Dell M1000e blade chassis (the quote, not yet bought)',
     power: 'Main board, battery transfer switch, hybrid inverter and its battery, the roof inverter, the bypass. Its own door outside',
     office: 'The desk facing the far wall, as on the Room page; three cube bookshelves on the west wall, a sofa on the east wall by the door to the radio shack',
     radio: 'Two workbenches in an L in the south-east corner: the radios along the east wall, a small electronics bench on the south. A door to the power room',
@@ -470,9 +465,9 @@ function initBldg() {
   };
   host.innerHTML = `
     <h2>The building</h2>
-    <p class="note">The work-and-play building in the field, separate from the house. The office and the datacenter are exactly as on the Room page; round them a 2 m hallway down the west side to the home theater, its AV room, the music room, the WC and the kitchen (with a storage room behind them), the hall to the south, a radio shack and a power room to the east and an open courtyard to the west. The server room’s outdoor AC units hang on the outside of its north wall, behind the hot side. One storey, 3 m ceilings, a flat roof covered in solar. To scale, north up; walk through it on the <a class="lnk" href="#room3d">3D view</a>.</p>
+    <p class="note">The work-and-play building in the field, separate from the house. The office and the datacenter are exactly as on the Room page; round them a 2 m hallway down the west side to the home theater, its AV room, the music room, the WC and the kitchen (with a storage room behind them), the hall to the south, a radio shack and a power room to the east. The glass server room reaches 3 m further west, over what was the courtyard, to take more racks. All the outdoor AC units, the server room’s and the comfort splits’, hang on the outside of its north wall, behind the hot side. One storey, 3 m ceilings, a flat roof covered in solar. To scale, north up; walk through it on the <a class="lnk" href="#room3d">3D view</a>.</p>
     <div class="cards">
-      <div class="card"><div class="k">Floor area</div><div class="v">${Math.round(L.area)} m²</div><div class="s">Inside the outer walls, less the open-air courtyard. ${(L.xE - L.xW + 2 * BLDG_EXT).toFixed(1)} × ${(L.zS - L.BZ + 2 * BLDG_EXT).toFixed(1)} m outside</div></div>
+      <div class="card"><div class="k">Floor area</div><div class="v">${Math.round(L.area)} m²</div><div class="s">Inside the outer walls. ${(L.xE - L.xW + 2 * BLDG_EXT).toFixed(1)} × ${(L.zS - L.BZ + 2 * BLDG_EXT).toFixed(1)} m outside</div></div>
       <div class="card"><div class="k">Roof solar</div><div class="v">${rf.total} kWp</div><div class="s">${rf.slots.length} panels: 30 × 450 W for the hybrid inverter (13.5 kWp) and ${rf.extra} × 620 W on their own 25 kW inverter (${rf.kwp} kWp, about ${yearRoof.toLocaleString('en-GB')} kWh a year)</div></div>
       <div class="card"><div class="k">Building, one-time</div><div class="v" id="bldg-total">${eur(BLDG_TOTALS.once)}</div><div class="s">Shell, fit-out, rooms and roof solar, from the <a class="lnk" href="#bldgbom">Building BoM</a>. The datacenter is on its own list</div></div>
     </div>
@@ -484,12 +479,12 @@ function initBldg() {
     </tbody></table></div>
     <h2>Below ground</h2>
     <ul class="note">
-      <li><b>The makerspace</b>, the basement under the whole building, ${Math.round((L.xE - L.xW + 2 * BLDG_EXT) * (L.zS - L.BZ + 2 * BLDG_EXT))} m², 2.5 m high, down the stair in the storage room. A wood shop on the west: table saw, bandsaw, drill press, metal lathe, dust extraction, a timber rack and a workbench. Digital fabrication in the middle: a 3 × 2 m CNC router, a 100 W laser cutter, a print farm of 24 FDM printers and two resin printers. On the east: an electronics bench, a welding bay and the compressor. Tool walls, rolling tool chests, a sewing and vinyl table and material shelves.</li>
+      <li><b>The makerspace</b>, the basement under the whole building, ${Math.round((L.xE - L.xW + 2 * BLDG_EXT) * (L.zS - L.BZ + 2 * BLDG_EXT))} m², 3 m high, down the stair in the storage room; the tunnels from the houses come in three steps above its floor, each with a door at both ends. They and the stair meet in a walled lobby, with two doors into the workshops. A ramp on the west side runs down to a 3.6 m roll-up hangar door, with a sliding gate at the top. A wood shop on the west: table saw, bandsaw, drill press, metal lathe, dust extraction, a timber rack and a workbench. Digital fabrication in the middle: a 3 × 2 m CNC router, a 100 W laser cutter, a print farm of 24 FDM printers and two resin printers. On the east: an electronics bench, a welding bay and the compressor. Tool walls, rolling tool chests, a sewing and vinyl table and material shelves.</li>
       <li>The tunnels from the three houses come in on its north and south sides; the way between them is kept clear.</li>
-      <li><b>The bunker</b>, a floor further down under the west half, reached by a second flight beside the first: 40 cm of reinforced concrete, 2.6 m high. An airlock at the foot of the stair with the NBC air filtration, two 1,000 L water tanks and a 15 kWh battery; then a steel blast door into the room, with six bunks, a table for six, a kitchenette, three months of supplies and a radio desk.</li>
+      <li><b>The bunker</b>, a floor further down under the west half, reached by a second flight under the first, going the same way: 40 cm of reinforced concrete, 2.6 m high. An airlock at the foot of the stair with the NBC air filtration, two 1,000 L water tanks and a 15 kWh battery; then a steel blast door into the room, with six bunks, a table for six, a kitchenette, three months of supplies and a radio desk.</li>
     </ul>
     <h2>Roof</h2>
-    <p class="note">Every panel on the roof: east–west tents at 10°, 30 cm walkways between them, 1 m clear of the edge and of the open courtyard. Low tents keep the wind load down and need no holes in the roof; the panels sit on ballast. The 30 next to the power room are the hybrid inverter’s (P9 on the datacenter’s list); the rest are 620 W panels, the same as the field, on a 25 kW inverter in the power room (BR1–BR3 on the Building BoM). The Power page counts them with the field.</p>
+    <p class="note">Every panel on the roof: east–west tents at 10°, 30 cm walkways between them, 1 m clear of the edge. Low tents keep the wind load down and need no holes in the roof; the panels sit on ballast. The 30 next to the power room are the hybrid inverter’s (P9 on the datacenter’s list); the rest are 620 W panels, the same as the field, on a 25 kW inverter in the power room (BR1–BR3 on the Building BoM). The Power page counts them with the field.</p>
     <div class="diagram">${bldgPlanSVG(L, rf)}</div>
     ${legendHTML([['Hybrid inverter, 30 × 450 W', '#0f6e56'], [`Roof array, ${rf.extra} × 620 W`, '#2f7fd0'], ['Ridge of each tent', '#5f6459', true]])}`;
 }

@@ -140,7 +140,7 @@ function initBom() {
     hint: 'Edit qty or €. Totals update and save in this browser. Lines marked checked were compared with shops in December 2026; the rest are estimates. Links open a shop page or a search.',
     note: 'Electricity is priced before solar. Enter your tariff in the unit cell. Hetzner and OTE lines are estimates or your contract price. The LiFePO4 pack (P7) is the inverter battery; each UPS keeps its own internal battery. Copy as CSV puts the table on your clipboard for a spreadsheet. The building itself, its rooms and the roof solar are on the Building BoM.',
     lastHead: 'Rack',
-    last: i => DEVICES.some(d => d.id === i.rack) ? `<a class="lnk" href="#rack">Rack 1</a>` : (DEVICES2.some(d => d.id === i.rack) ? `<a class="lnk" href="#rack">Rack 2</a>` : (DEVICES3.some(d => d.id === i.rack) ? `<a class="lnk" href="#rack">Rack 3</a>` : (i.rack === 'side' ? `<a class="lnk" href="#side">Side quests</a>` : ''))),
+    last: i => DEVICES.some(d => d.id === i.rack) ? `<a class="lnk" href="#rack">Rack 1</a>` : (DEVICES2.some(d => d.id === i.rack) ? `<a class="lnk" href="#rack">Rack 2</a>` : (DEVICES3.some(d => d.id === i.rack) ? `<a class="lnk" href="#rack">Rack 3</a>` : (DEVICES4.some(d => d.id === i.rack) ? `<a class="lnk" href="#rack">Rack 4</a>` : DEVICES5.some(d => d.id === i.rack) ? `<a class="lnk" href="#rack">Rack 5</a>` : DEVICES6.some(d => d.id === i.rack) ? `<a class="lnk" href="#rack">Rack 6</a>` : i.rack === 'side' ? `<a class="lnk" href="#side">Side quests</a>` : ''))),
     totals: (once, month) => {
       const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
       set('ov-once', eur(once));

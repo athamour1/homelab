@@ -189,7 +189,7 @@ BOM = r"""
 () => {
   const esc = s => String(s).replace(/\|/g, '\\|').replace(/</g, '&lt;').replace(/\*/g, '\\*');
   const out = [];
-  const where = i => DEVICES.some(d => d.id === i.rack) ? 'Rack 1' : DEVICES2.some(d => d.id === i.rack) ? 'Rack 2' : DEVICES3.some(d => d.id === i.rack) ? 'Rack 3' : i.rack === 'side' ? 'Side quests' : '';
+  const where = i => DEVICES.some(d => d.id === i.rack) ? 'Rack 1' : DEVICES2.some(d => d.id === i.rack) ? 'Rack 2' : DEVICES3.some(d => d.id === i.rack) ? 'Rack 3' : DEVICES4.some(d => d.id === i.rack) ? 'Rack 4' : DEVICES5.some(d => d.id === i.rack) ? 'Rack 5' : DEVICES6.some(d => d.id === i.rack) ? 'Rack 6' : i.rack === 'side' ? 'Side quests' : '';
   out.push(`| Total | Amount |\n| --- | --- |\n| One-time | ${eur(BOM_TOTALS.once)} |\n| Recurring | ${eur(BOM_TOTALS.month)} per month |`);
   CAT_ORDER.forEach(ci => {
     const items = bomItems().filter(i => i.cat === ci);
@@ -284,7 +284,7 @@ def main():
                 md = '\n'.join(head) + '\n' + body + '\n\n' + note + '\n'
             elif view == 'rack':
                 parts = []
-                for r in ['r1', 'r2', 'r3']:
+                for r in ['r1', 'r2', 'r3', 'r4', 'r5', 'r6']:
                     pg.click(f'[data-rack={r}]')
                     pg.wait_for_timeout(250)
                     res = pg.evaluate(WALKER, [view, files, f'rack-{r}'])

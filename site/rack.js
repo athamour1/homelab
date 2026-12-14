@@ -49,6 +49,49 @@ RACKS.r3 = {
   ],
 };
 
+RACKS.r4 = {
+  label: 'Rack 4 · compute and storage: old iron, GPUs, blades', devices: DEVICES4,
+  facts: used => [
+    ['Space', `${used} of ${RACK_U} U used. U19, U34 and U40 to U41 are free.`],
+    ['The chassis', 'A Dell PowerEdge M1000e with 16 M640 blades: 32 Xeon Gold 6244 sockets and 32 TB of RAM. The quote, not bought. It sits at U20 to U29, 10U, at the height the Room page draws it.'],
+    ['Network', 'Fabric A: two 1GbE switch modules with 10G uplinks to switch A in rack 1. Fabrics B and C: four 16G Fibre Channel modules to the Brocade 6505 and on to the NetApp. The quote also lists InfiniBand mezzanine cards with no InfiniBand module to talk to: ask the seller.'],
+    ['Depth', 'The chassis is 750 mm deep and the cabinet 1200 mm, so the power cords and the Fibre Channel cables fit behind it.'],
+    ['Power', 'Six 2.7 kW supplies on PDUs I and J, three-phase 32 A from the main board on their own circuit. About 5 to 7 kW with the blades busy, up to 16 kW if everything runs flat out. No UPS: it shuts down on battery.'],
+    ['Heat', 'The chassis blows front to back like the servers in racks 1 to 3. Fully loaded it is the biggest single heat source in the building: the Room page does not include it yet.'],
+    ['Timeline', 'Rack 4 is compute and storage, oldest at the bottom: an AlphaServer (1999), a pSeries 650 (2002), an rp3440 (2004), then the gaming server and a DL380p Gen8 (2012), the M1000e (2008) above them, the older GPU server (2019) and the R7615 DPU lab (2023). The Brocade and the filer sit above the chassis.'],
+    ['Gaming and old GPUs', 'The gaming server (RTX 4090) and the older GPU server (eight Tesla V100) join a Kubernetes cluster as bare-metal workers, tainted so only their own pods land on them. Games run as containers (Sunshine and Moonlight, GPU time-sliced) or as a Windows VM on VFIO through KubeVirt: one GPU does one mode at a time. The V100s go to pods as whole GPUs.'],
+    ['Weight', 'About 200 kg with 16 blades and six supplies. Use a lift and the 1200 mm cabinet\u2019s casters, and check the floor.'],
+  ],
+};
+RACKS.r5 = {
+  label: 'Rack 5 · telecom 2: dial-up, ISDN, fibre', devices: DEVICES5,
+  facts: used => [
+    ['Space', `${used} of ${RACK_U} U used. U16 to U41 hold the dial-up shelf; the rack is full.`],
+    ['The idea', 'The access networks that rack 3 does not have: a GPON OLT with passive splitters and ONTs, an ISDN exchange with real handsets, an E1 leased line between two routers, and a GPS time server. Next to rack 3\u2019s MDF in spirit: the house runs fibre alongside the telephone pairs.'],
+    ['Fibre', 'The OLT\u2019s PON ports land on the fibre panel, then a passive 1:8 splitter, then the fibre to a room\u2019s ONT. Buy the PON optics with the OLT; they are matched to it. A power meter and a cleaning kit are part of the job.'],
+    ['ISDN', 'The Avaya IP Office has BRI cards for the S0 buses of the ISDN phones and terminal adapters, and a PRI to the Asterisk exchange in rack 3. Nobody sells ISDN any more, so you are the network.'],
+    ['Leased line', 'Two ADTRAN routers back to back on an E1, like a carrier circuit: serial, Frame Relay and X.25 labs, with the Cisco 3725s in rack 3.'],
+    ['Dial-up', 'From the bottom: a Livingston PortMaster 3 and a MultiTech modem bank (1993 to 1996), then two US Robotics Total Control chassis, one with x2 cards and one with V.90 (the 56k war, 1997 and 1998), a Cisco 3640 that ends the calls, a PIX 525 and a PIX 515E failover pair, two Cobalt RaQ web servers, a Cisco VG224 with 24 analog lines from the Asterisk exchange, and a BBS PC. The modems dial in over the exchange\u2019s PRI lines, so the lab is an ISP of 1998, end to end.'],
+    ['Time', 'The Meinberg LANTIME takes GPS from the roof and serves NTP and PTP to every rack. Every other box in racks 4 to 6 reads its clock from it.'],
+    ['Power', 'UPS E and F (Eaton 9PX 3000, 2U each) on two 16 A circuits feed PDUs K and L; either carries the rack alone. About 2.5 kW with everything on, most of it the two Total Control chassis; power the shelf only when you play.'],
+    ['Noise', 'Quiet: there are no fans louder than a switch in this rack.'],
+  ],
+};
+RACKS.r6 = {
+  label: 'Rack 6 · network timeline and SDN core', devices: DEVICES6,
+  facts: used => [
+    ['Space', `${used} of ${RACK_U} U used. U40 and U41 are free.`],
+    ['The idea', 'The old enterprise world and the modern carrier core side by side: a Catalyst 6509 and an IBM Power S1014 (the AS/400 line today) with a Token Ring shelf, and next to them a Juniper MX80 and an Edgecore SONiC leaf.'],
+    ['Timeline', 'Above the Token Ring shelf the switches run in order of age: a 3Com hub (1995), Catalyst 1900 (1996), BayStack 450 (1997), Catalyst 2900XL and ProCurve 2524 and Summit48 (1999), Catalyst 3550 (2001), 3750G (2003), a 2811 router (2006), a Nexus 5010 (2008) and an Arista 7050QX (2013). The 6509 line card manages them.'],
+    ['IBM i', 'The Power S1014 runs IBM i; 5250 sessions come over Ethernet from an emulator. The licence does not come with the box.'],
+    ['Old protocols', 'SNA and DLSw, IPX, AppleTalk and DECnet over IOS on the 6509 and the Cisco routers of rack 3, plus Token Ring on the shelf. The rare parts are the adapters and the MAU.'],
+    ['SDN', 'The Edgecore runs SONiC and is controlled from ONOS or OpenDaylight on the M1000e blades in rack 4. The MX80 does BGP and MPLS toward the lab ISP.'],
+    ['Weight', 'The 6509 is about 100 kg loaded: it goes at the bottom, above the UPS.'],
+    ['Power', 'UPS G and H (Eaton 9PX 3000, 2U each) on two 16 A circuits feed PDUs M and N. About 1.5 kW with everything on, 3 kW with the 6509 fully loaded; the UPS units may not carry that: power the 6509 only when you play.'],
+    ['Noise', 'The 6509, the i5 and the MX80 are loud. Put the rack where noise does not matter.'],
+  ],
+};
+
 // Photo view: a straight front photo per device, drawn to scale (1U = 44.45 mm on a 482.6 mm wide front).
 // lib = NetBox device-type library elevation images (CC0). note = what differs from the planned device.
 const LIB = 'NetBox device-type library (CC0)';
@@ -88,7 +131,48 @@ const RACK_PHOTO_SET = {
   msr1: { img: 'ms-r1-dual-2u', src: 'servethehome.com', note: 'Two MS-R1 front photos in a drawn dual 2U mount. The MS-R1 uses the MS-01 chassis, so MS-01 dual mounts fit.' },
   crs312: { img: 'mikrotik-crs312', src: 'mediaexpert.pl' },
   subs: { img: 'lab-subscribers-shelf', src: 'admireit.co.uk and eloutput.com', note: 'Two Vigor 160-series modems stacked and three NanoPi R76S routers, put together from two photos.' },
+  m1000e: { img: 'm1000e', src: 'Wikimedia Commons, Tonkie (CC BY-SA 3.0)', note: 'A small photo of the M1000e front with eight blade bays shown full and the rest as drawn in the picture. It stands in for the 16-blade quote.' },
+  i5: { img: 'ibm-power-s1014', src: 'The owner’s photo (from the dealer’s page)', note: 'An IBM Power S1014, 4U.' },
+  fas: { img: 'netapp-fas2750', src: LIB }, brocade: { img: 'brocade-6505', src: LIB },
+  olt: { img: 'datacom-dm4612-olt', src: LIB, note: 'The DM4612 8-port GPON OLT.' }, ipo: { img: 'avaya-ip-office-500-v2', src: LIB, note: 'An IP Office 500 V2 control unit with two cards.' },
+  adtran: { img: 'adtran-netvanta-4660', src: LIB }, ntp: { img: 'meinberg-lantime-m1000', src: LIB }, cons2: { img: 'opengear-cm8116', src: LIB },
+  s5720: { img: 'huawei-s5720-52x', src: LIB }, odf: { img: 'fibre-panel-lc-24', src: LIB, note: 'A generic 24-port LC fibre panel.' },
+  c6509: { img: 'cisco-c6509', src: LIB, note: 'A Catalyst 6509, 14U: the front of the chassis with its slots and fan tray.' }, mx80: { img: 'juniper-mx80', src: LIB },
+  as7326: { img: 'edgecore-as7326-56x', src: LIB }, fg100e: { img: 'fortinet-fg-100e', src: LIB },
+  ontshelf: { img: 'ont-shelf-2u', src: 'drawn for this plan', note: 'A drawn front: a vented 2U shelf holding the ONTs, a terminal adapter and a fax machine.' },
+  trshelf: { img: 'token-ring-shelf-2u', src: 'drawn for this plan', note: 'A drawn front: a vented 2U shelf holding the MAU, the Cisco 2504 and the adapters.' },
   ncp: { img: 'panasonic-kx-ncp500', src: 'photo supplied by the plan’s owner', note: 'Cropped to the front panel and stretched to fill 2U.' },
+  ds10l: { img: 'ds10l', src: 'drawn for this plan', note: 'A drawn front: the DS10L is a 1U Alpha.' },
+  p650: { img: 'p650', src: 'drawn for this plan', note: 'A drawn front.' },
+  rp3440: { img: 'rp3440', src: 'drawn for this plan', note: 'A drawn front.' },
+  gaming: { img: 'gaming', src: 'drawn for this plan', note: 'A drawn front: the chassis is not fixed; any 4U case with a 4090 will do.' },
+  kvm4: { img: 'kvm4', src: 'drawn for this plan', note: 'A drawn front.' },
+  dl380: { img: 'hpe-proliant-dl380p-gen8', src: 'NetBox device-type library (CC0)' },
+  g292: { img: 'gigabyte-g292-z46', src: 'NetBox device-type library (CC0)', note: 'The G292-Z46: eight GPU slots in 2U.' },
+  pm3: { img: 'pm3', src: 'drawn for this plan', note: 'A drawn front.' },
+  mmodem: { img: 'mmodem', src: 'drawn for this plan', note: 'A drawn front.' },
+  tc1: { img: 'usr-total-control-x2', src: 'photo supplied by the owner, cropped (from the Internet Old Farts group; the photographer is not known)', note: 'The real chassis with its quad-modem cards, straightened with a perspective transform.' },
+  tc2: { img: 'usr-total-control-v90', src: 'photo supplied by the owner, cropped (from the Internet Old Farts group; the photographer is not known)', note: 'The real chassis, a second one.' },
+  c3640: { img: 'cisco-3640', src: 'photo supplied by the owner, cropped (from the Internet Old Farts group; the photographer is not known)', note: 'The real front.' },
+  pix525: { img: 'cisco-pix-525', src: 'photo supplied by the owner, cropped (from the Internet Old Farts group; the photographer is not known)', note: 'The real front.' },
+  pix515a: { img: 'cisco-pix-515', src: 'Wikimedia Commons, "Cisco pix515e front.jpeg" (CC BY-SA 4.0)', note: 'A real PIX 515E front, straightened with a perspective transform.' },
+  pix515b: { img: 'cisco-pix-515b', src: 'Wikimedia Commons, "Cisco pix515e front.jpeg" (CC BY-SA 4.0)', note: 'A real PIX 515E front, straightened with a perspective transform.' },
+  raq: { img: 'cobalt-raq', src: 'photo supplied by the owner, cropped (from the Internet Old Farts group; the photographer is not known)', note: 'The real front.' },
+  raq4: { img: 'cobalt-raq4', src: 'photo supplied by the owner, cropped (from the Internet Old Farts group; the photographer is not known)', note: 'The real front.' },
+  vg224: { img: 'vg224', src: 'drawn for this plan', note: 'A drawn front.' },
+  lsa: { img: 'lsa', src: 'drawn for this plan', note: 'A drawn front.' },
+  bbspc: { img: 'bbspc', src: 'drawn for this plan', note: 'A drawn front.' },
+  hub3com: { img: 'hub3com', src: 'drawn for this plan', note: 'A drawn front.' },
+  cat1900: { img: 'cat1900', src: 'drawn for this plan', note: 'A drawn front.' },
+  cat2900xl: { img: 'cat2900xl', src: 'drawn for this plan', note: 'A drawn front.' },
+  baystack450: { img: 'baystack450', src: 'drawn for this plan', note: 'A drawn front.' },
+  cat3550: { img: 'cat3550', src: 'drawn for this plan', note: 'A drawn front.' },
+  cat3750: { img: 'cat3750', src: 'drawn for this plan', note: 'A drawn front.' },
+  isr2811: { img: 'isr2811', src: 'drawn for this plan', note: 'A drawn front.' },
+  nexus5010: { img: 'nexus5010', src: 'drawn for this plan', note: 'A drawn front.' },
+  arista: { img: 'arista-7050qx', src: 'NetBox device-type library (CC0)', note: 'The 7050QX-32S.' },
+  procurve: { img: 'procurve', src: 'drawn for this plan', note: 'A drawn front.' },
+  extreme: { img: 'extreme', src: 'drawn for this plan', note: 'A drawn front.' },
   ups2u: { img: 'eaton-9px-2u', src: 'NetBox device-type library (CC0)', note: 'An Eaton 9PX 3000 in 2U.' },
 };
 const RACK_PHOTO_OF = {
@@ -97,8 +181,42 @@ const RACK_PHOTO_OF = {
   'wifi-sw': 'poe', 'cctv-sw': 'poe', labsw: 'crs312', msr1a: 'msr1', msr1b: 'msr1', subs: 'subs', nvr: 'nvr', upsa: 'ups', upsb: 'ups',
   blank2: 'cable', blank3: 'cable', siem: 'siem', media: 'media', gpu1: 'b300', gpu2: 'b300', bulk: 'bulk', jbod: 'jbod', tape: 'tape',
   mdf: 'mdf', arm1: 'srv1b', console: 'kvm', as5300: 'as5300', cm3: 'cable', c3560: 'c3560', srx: 'srx', c7206: 'c7206', exch: 'srv1a',
+  'patch-g': 'patch', 'patch-h': 'patch', 'patch-i': 'patch', brocade: 'brocade', fas: 'fas', dpu: 'siem', m1000e: 'm1000e', cons2: 'cons2', ntp: 'ntp', odf: 'odf', olt: 'olt',
+  s5720: 's5720', 'adtran-a': 'adtran', 'adtran-b': 'adtran', ipo: 'ipo', ontshelf: 'ontshelf', upse: 'ups2u', upsf: 'ups2u', upsg: 'ups2u', upsh: 'ups2u',
+  trshelf: 'trshelf', fg100e: 'fg100e', as7326: 'as7326', mx80: 'mx80', i5: 'i5', c6509: 'c6509',
   sun: 'v240', pbx: 'ncp', upsc: 'ups2u', upsd: 'ups2u', dslam: 'ma5616', c3725a: 'c3725', c3725b: 'c3725', riscv: 'riscv', retropc: 'retropc', c2511: 'c2500',
 };
+  RACK_PHOTO_OF['ds10l'] = 'ds10l';
+  RACK_PHOTO_OF['p650'] = 'p650';
+  RACK_PHOTO_OF['rp3440'] = 'rp3440';
+  RACK_PHOTO_OF['gaming'] = 'gaming';
+  RACK_PHOTO_OF['kvm4'] = 'kvm4';
+  RACK_PHOTO_OF['dl380'] = 'dl380';
+  RACK_PHOTO_OF['g292'] = 'g292';
+  RACK_PHOTO_OF['pm3'] = 'pm3';
+  RACK_PHOTO_OF['mmodem'] = 'mmodem';
+  RACK_PHOTO_OF['tc1'] = 'tc1';
+  RACK_PHOTO_OF['tc2'] = 'tc2';
+  RACK_PHOTO_OF['c3640'] = 'c3640';
+  RACK_PHOTO_OF['pix525'] = 'pix525';
+  RACK_PHOTO_OF['pix515a'] = 'pix515a';
+  RACK_PHOTO_OF['pix515b'] = 'pix515b';
+  RACK_PHOTO_OF['raq'] = 'raq';
+  RACK_PHOTO_OF['raq4'] = 'raq4';
+  RACK_PHOTO_OF['vg224'] = 'vg224';
+  RACK_PHOTO_OF['lsa'] = 'lsa';
+  RACK_PHOTO_OF['bbspc'] = 'bbspc';
+  RACK_PHOTO_OF['hub3com'] = 'hub3com';
+  RACK_PHOTO_OF['cat1900'] = 'cat1900';
+  RACK_PHOTO_OF['cat2900xl'] = 'cat2900xl';
+  RACK_PHOTO_OF['baystack450'] = 'baystack450';
+  RACK_PHOTO_OF['cat3550'] = 'cat3550';
+  RACK_PHOTO_OF['cat3750'] = 'cat3750';
+  RACK_PHOTO_OF['isr2811'] = 'isr2811';
+  RACK_PHOTO_OF['nexus5010'] = 'nexus5010';
+  RACK_PHOTO_OF['arista'] = 'arista';
+  RACK_PHOTO_OF['procurve'] = 'procurve';
+  RACK_PHOTO_OF['extreme'] = 'extreme';
 ['pve1', 'pve2', 'pve3', 'pve4', 'pve5'].forEach(id => { RACK_PHOTO_OF[id] = 'r7515pve'; });
 ['tpve1', 'tpve2', 'tpve3', 'tpve4', 'tpve5'].forEach(id => { RACK_PHOTO_OF[id] = 'r730'; });
 ['ceph1', 'ceph2', 'ceph3', 'ceph4', 'ceph5'].forEach(id => { RACK_PHOTO_OF[id] = 'r730xd'; });
@@ -110,9 +228,10 @@ let rackCur = 'r1';
 let rackSel = null;
 let rackRow = false; // all three racks side by side
 // Left to right as you face the rack fronts from the cold side, the same order as on the Room page.
-const RACK_ORDER = ['r1', 'r2', 'r3'];
+const RACK_ORDER = ['r6', 'r5', 'r4', 'r1', 'r2', 'r3']; // the rack bay's three, then the main room's, as on the Room page
+const RACK_MAIN = ['r1', 'r2', 'r3']; // the racks in the main room
 // Cabinet width × depth in mm, from the BoM lines P3, K1 and Q1.
-const RACK_CAB = { r1: () => [600, 1000], r2: () => [800, AI_ON ? 1200 : 1000], r3: () => [800, 1000] };
+const RACK_CAB = { r1: () => [600, 1000], r2: () => [800, AI_ON ? 1200 : 1000], r3: () => [800, 1000], r4: () => [800, 1200], r5: () => [800, 1000], r6: () => [800, 1000] };
 const rackUsed = r => aiFilter(r.devices).filter(d => !d.side && d.kind !== 'blank').reduce((t, d) => t + d.h, 0);
 
 function initRack() {

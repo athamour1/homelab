@@ -5,13 +5,13 @@ What to settle before the first server arrives: the room, the power connection, 
 ## The room
 
 - **Enclosure.** The racks sit in a glass-walled room behind the desk, with aluminium frames like house windows. Split it into a **cold side** (front of the racks) and a **hot side** (back). The only way from one to the other should be through the servers: blanking panels in every empty U, brush strips where cables pass, and a sealed top between the racks and the ceiling.
-- **Cooling.** The plan sizes cooling on the [Power page](../plan/power.md#heat-and-cooling): about 23 kW of heat on average and 44 kW at peak with the AI setup on, about 13 kW without it. The plan uses ducted units above the hot side of a drywall partition, placed on the [Room page](../plan/server-room.md): six Daikin FBA140A + RZASG140MY1 sets with the AI setup on, three FBA125A + RZASG125MY1 without it. Settle the layout before the room is built, because ducts, drains and refrigerant pipes go through walls, and keep **N+1 units** so one can fail in August.
+- **Cooling.** The plan sizes cooling on the [Power page](../plan/power.md#heat-and-cooling): about 33 kW of heat on average and 60 kW at peak with the AI setup on, about 31 kW at peak without it (racks 4 to 6 add about 19 kW of that). The plan uses ducted units above the hot side of a drywall partition, placed on the [Room page](../plan/server-room.md): nine Daikin FBA140A + RZASG140MY1 sets with the AI setup on, six FBA125A + RZASG125MY1 without it. Settle the layout before the room is built, because ducts, drains and refrigerant pipes go through walls, and keep **N+1 units** so one can fail in August.
 - **Floor.** Rack 2 is about 800 kg on less than a square metre with the GPU servers (about 560 kg without). Get a structural engineer to look at the floor before you order racks.
 - **Noise.** R730s, the DEC4280s and especially the B300 servers are loud. The glass helps; put the door on the cold side.
 
 ## The grid connection
 
-At full load the site draws about 56 kW. A ΔΕΔΔΗΕ **No 4** connection (55 kVA) is too small, so apply for **No 5** (85 kVA) early: it is the slowest item in the whole plan. Without the GPU servers about 16 kW is enough. See [Power](../plan/power.md).
+At full load the site draws about 81 kW. A ΔΕΔΔΗΕ **No 4** connection (55 kVA) is too small, so apply for **No 5** (85 kVA) early: it is the slowest item in the whole plan. Without the GPU servers it is about 41 kW, so ask for a **No 4** (55 kVA). See [Power](../plan/power.md).
 
 ## Names
 

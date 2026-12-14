@@ -146,3 +146,135 @@ Click a device for its full sheet: hardware, role and parts.
 | U1–U2 | **UPS C · 3 kVA** | Eaton 9PX 3000 class, online, 2U<br>Feeds PDU G from its own 16 A circuit<br>Carries all of rack 3 alone if UPS D fails | [Q38](bill-of-materials.md) |
 | Side | **PDU G · from UPS C** | Metered, 16 A<br>The 7206 and the Sun use both PDUs; the rest is split between them | [Q2](bill-of-materials.md) |
 | Side | **PDU H · from UPS D** | Metered, 16 A<br>Second feed for the gear with two power supplies | [Q2](bill-of-materials.md) |
+
+## Rack 4 · compute and storage: old iron, GPUs, blades
+
+![Rack 4 · compute and storage: old iron, GPUs, blades elevation](../img/rack-r4-1.png)
+
+Click a device for its full sheet: hardware, role and parts.
+
+| Topic | Detail |
+| --- | --- |
+| Space | 38 of 42 U used. U19, U34 and U40 to U41 are free. |
+| The chassis | A Dell PowerEdge M1000e with 16 M640 blades: 32 Xeon Gold 6244 sockets and 32 TB of RAM. The quote, not bought. It sits at U20 to U29, 10U, at the height the Room page draws it. |
+| Network | Fabric A: two 1GbE switch modules with 10G uplinks to switch A in rack 1. Fabrics B and C: four 16G Fibre Channel modules to the Brocade 6505 and on to the NetApp. The quote also lists InfiniBand mezzanine cards with no InfiniBand module to talk to: ask the seller. |
+| Depth | The chassis is 750 mm deep and the cabinet 1200 mm, so the power cords and the Fibre Channel cables fit behind it. |
+| Power | Six 2.7 kW supplies on PDUs I and J, three-phase 32 A from the main board on their own circuit. About 5 to 7 kW with the blades busy, up to 16 kW if everything runs flat out. No UPS: it shuts down on battery. |
+| Heat | The chassis blows front to back like the servers in racks 1 to 3. Fully loaded it is the biggest single heat source in the building: the Room page does not include it yet. |
+| Timeline | Rack 4 is compute and storage, oldest at the bottom: an AlphaServer (1999), a pSeries 650 (2002), an rp3440 (2004), then the gaming server and a DL380p Gen8 (2012), the M1000e (2008) above them, the older GPU server (2019) and the R7615 DPU lab (2023). The Brocade and the filer sit above the chassis. |
+| Gaming and old GPUs | The gaming server (RTX 4090) and the older GPU server (eight Tesla V100) join a Kubernetes cluster as bare-metal workers, tainted so only their own pods land on them. Games run as containers (Sunshine and Moonlight, GPU time-sliced) or as a Windows VM on VFIO through KubeVirt: one GPU does one mode at a time. The V100s go to pods as whole GPUs. |
+| Weight | About 200 kg with 16 blades and six supplies. Use a lift and the 1200 mm cabinet’s casters, and check the floor. |
+
+### Devices, top to bottom
+
+| Position | Device | Details | BoM |
+| --- | --- | --- | --- |
+| U42 | **Patch panel G · Ethernet to rack 1** | Cat6, 48 port<br>Lands on panel F in rack 1 | [X8](bill-of-materials.md) |
+| U39 | **Brocade 6505 · Fibre Channel switch** | 16G FC, 24 ports, 12 licensed<br>The chassis’s M6505-k modules and the NetApp land here: the SAN | [X3](bill-of-materials.md) |
+| U37–U38 | **NetApp FAS2750 · enterprise filer** | ONTAP over Fibre Channel to the blades, NFS and iSCSI to the rest<br>12 disks in the head; 10GbE to the chassis and to switch A | [X4](bill-of-materials.md) |
+| U35–U36 | **Dell R7615 · DPU and FPGA lab** | Single EPYC, 128 GB<br>A BlueField-3 DPU for offload and P4, an Alveo FPGA card<br>RDMA between the DPU, the blades and the filer | [X5](bill-of-materials.md) |
+| U32–U33 | **Older GPU server · Gigabyte G292-Z46** | 2U, EPYC Rome, eight PCIe GPUs: Tesla V100 16 GB, which run the models of 2018 to 2022 well<br>Open-source LLMs of 7B to 13B, Stable Diffusion 1.5 and training small models | [X34](bill-of-materials.md) |
+| U30–U31 | **HP ProLiant DL380p Gen8 · 2012** | Two Xeon E5, 2U: ESXi 5.5 and Hyper-V of the 2012 era | [X33](bill-of-materials.md) |
+| U20–U29 | **Dell PowerEdge M1000e · 16 M640 blades** | 10U, 16 half-height M640 blades: 2× Xeon Gold 6244 and 2 TB of RAM each<br>Fabric A: two M6348 1GbE switches with 10G uplinks to switch A; fabrics B and C: four 16G Fibre Channel modules to the Brocade<br>Six 2.7 kW supplies, up to 16 kW: grid power only<br>The quote, not bought | [X1](bill-of-materials.md) |
+| U18 | **Console drawer · KVM for rack 4** | Fold-out screen and keyboard; switches between the machines above | [X32](bill-of-materials.md) |
+| U14–U17 | **Gaming server · remote play** | 4U, Ryzen 9, RTX 4090, NVMe: Windows or Linux with Sunshine; play from any screen with Moonlight<br>Streams to the houses over the family VLANs | [X31](bill-of-materials.md) |
+| U10–U13 | **HP 9000 rp3440 · 2004** | PA-RISC 8900, 4U: HP-UX 11i with its own boot console (MP)<br>The last PA-RISC generation | [X30](bill-of-materials.md) |
+| U2–U9 | **IBM eServer pSeries 650 · 2002** | POWER4, 8U: AIX 5.x, LPARs and an HMC lab<br>Loud and heavy: power it on when you play | [X29](bill-of-materials.md) |
+| U1 | **DEC AlphaServer DS10L · 1999** | Alpha EV6 466 MHz, 1U: OpenVMS and Tru64 UNIX<br>Serial console to the Opengear | [X28](bill-of-materials.md) |
+| Side | **PDU I · three-phase 32 A** | Metered, from the main board on its own circuit<br>PSUs 1 to 3 of the chassis, the filer and the DPU server | [X6](bill-of-materials.md) |
+| Side | **PDU J · three-phase 32 A** | Metered, second feed<br>PSUs 4 to 6 of the chassis | [X6](bill-of-materials.md) |
+
+## Rack 5 · telecom 2: dial-up, ISDN, fibre
+
+![Rack 5 · telecom 2: dial-up, ISDN, fibre elevation](../img/rack-r5-1.png)
+
+Click a device for its full sheet: hardware, role and parts.
+
+| Topic | Detail |
+| --- | --- |
+| Space | 42 of 42 U used. U16 to U41 hold the dial-up shelf; the rack is full. |
+| The idea | The access networks that rack 3 does not have: a GPON OLT with passive splitters and ONTs, an ISDN exchange with real handsets, an E1 leased line between two routers, and a GPS time server. Next to rack 3’s MDF in spirit: the house runs fibre alongside the telephone pairs. |
+| Fibre | The OLT’s PON ports land on the fibre panel, then a passive 1:8 splitter, then the fibre to a room’s ONT. Buy the PON optics with the OLT; they are matched to it. A power meter and a cleaning kit are part of the job. |
+| ISDN | The Avaya IP Office has BRI cards for the S0 buses of the ISDN phones and terminal adapters, and a PRI to the Asterisk exchange in rack 3. Nobody sells ISDN any more, so you are the network. |
+| Leased line | Two ADTRAN routers back to back on an E1, like a carrier circuit: serial, Frame Relay and X.25 labs, with the Cisco 3725s in rack 3. |
+| Dial-up | From the bottom: a Livingston PortMaster 3 and a MultiTech modem bank (1993 to 1996), then two US Robotics Total Control chassis, one with x2 cards and one with V.90 (the 56k war, 1997 and 1998), a Cisco 3640 that ends the calls, a PIX 525 and a PIX 515E failover pair, two Cobalt RaQ web servers, a Cisco VG224 with 24 analog lines from the Asterisk exchange, and a BBS PC. The modems dial in over the exchange’s PRI lines, so the lab is an ISP of 1998, end to end. |
+| Time | The Meinberg LANTIME takes GPS from the roof and serves NTP and PTP to every rack. Every other box in racks 4 to 6 reads its clock from it. |
+| Power | UPS E and F (Eaton 9PX 3000, 2U each) on two 16 A circuits feed PDUs K and L; either carries the rack alone. About 2.5 kW with everything on, most of it the two Total Control chassis; power the shelf only when you play. |
+| Noise | Quiet: there are no fans louder than a switch in this rack. |
+
+### Devices, top to bottom
+
+| Position | Device | Details | BoM |
+| --- | --- | --- | --- |
+| U42 | **Patch panel H · Ethernet to rack 1** | Cat6, 48 port<br>Lands on panel F in rack 1 | [X8](bill-of-materials.md) |
+| U40–U41 | **BBS box · Pentium II** | A 2U PC: Synchronet or Mystic BBS on 56k lines, FidoNet and a door-game shelf<br>Next to the desk BBS, with real modems | [X45](bill-of-materials.md) |
+| U39 | **Telephone pairs · 24 lines, LSA-Plus** | The modems’ lines land here, then run through the MDF in rack 3 | [X44](bill-of-materials.md) |
+| U38 | **Cisco VG224 · analog gateway** | 24 analog FXS ports: the phone lines for the modems, from the Asterisk exchange over SIP or H.323 | [X43](bill-of-materials.md) |
+| U37 | **Cobalt RaQ 4 · 2001** | Pentium III, mail and web hosting for the lab ISP’s customers | [X42](bill-of-materials.md) |
+| U36 | **Cobalt RaQ · web appliance · 1999** | MIPS and Linux web hosting in a 1U blue box: the lab ISP’s home pages | [X41](bill-of-materials.md) |
+| U35 | **Cisco PIX 515E · failover** | The standby of the pair | [X40](bill-of-materials.md) |
+| U34 | **Cisco PIX 515E · primary** | One of a failover pair: stateful failover over a serial cable | [X40](bill-of-materials.md) |
+| U32–U33 | **Cisco PIX 525 · 2001** | The 90s and 00s firewall: ASA-style rules, NAT and VPN, the older CLI | [X39](bill-of-materials.md) |
+| U30–U31 | **Cisco 3640 · modem-pool router** | Ends the PPP sessions from the Total Control and routes the lab ISP<br>Four slots: E1, async and Ethernet | [X38](bill-of-materials.md) |
+| U25–U29 | **USR Total Control · V.90 era · 1998** | The same chassis with V.90 quad-modem cards: the standard that ended the war<br>The V.92 upgrade is a flash update | [X37](bill-of-materials.md) |
+| U20–U24 | **USR Total Control · x2 era · 1997** | Quad-modem cards with x2 56k, a network management card and an E1/T1 PRI card<br>One of the two sides of the 56k war | [X37](bill-of-materials.md) |
+| U18–U19 | **MultiTech MultiModem · rack modem bank** | Eight V.34 or 56k modems in a 2U cage: 14.4k to 33.6k, the pre-56k world | [X36](bill-of-materials.md) |
+| U16–U17 | **Livingston PortMaster 3 · 1996** | The first "ISP in a box": 30 asynchronous ports over an E1 or T1, RADIUS-ready | [X35](bill-of-materials.md) |
+| U15 | **Console server · Opengear CM8116** | 16 serial ports: every box in racks 4 to 6<br>A dial-in modem on the PBX for emergencies | [X19](bill-of-materials.md) |
+| U14 | **GPS time server · Meinberg LANTIME M1000** | NTP and PTP for every rack and the building<br>GPS antenna on the roof | [X18](bill-of-materials.md) |
+| U13 | **Fibre panel · 24 LC, splitters** | The OLT’s PON ports land here, then the 1:8 splitters and the fibre runs to the house | [X13](bill-of-materials.md) |
+| U12 | **GPON OLT · Datacom DM4612** | 8 PON ports and 2× 10G SFP+ uplinks<br>Fibre to the rooms through passive splitters to the ONTs<br>Uplink to the Huawei switch | [X10](bill-of-materials.md) |
+| U11 | **Aggregation switch · Huawei S5720-52X** | The OLT, the ISDN exchange and the leased-line routers<br>10G to switch B through patch panel H | [X17](bill-of-materials.md) |
+| U10 | **ADTRAN NetVanta 4660 #2** | E1 leased line to #1: a carrier circuit with the CSU/DSU built in | [X16](bill-of-materials.md) |
+| U9 | **ADTRAN NetVanta 4660 #1** | T1/E1 module<br>Frame Relay and X.25 labs with the Cisco 3725s in rack 3 | [X16](bill-of-materials.md) |
+| U7–U8 | **ISDN exchange · Avaya IP Office 500 V2** | BRI8 cards: S0 buses to the ISDN phones and terminal adapters<br>PRI towards the Asterisk exchange in rack 3<br>Voicemail and hunt groups | [X14](bill-of-materials.md) |
+| U5–U6 | **Subscriber shelf · ONTs, ISDN, fax** | Three GPON ONTs on the PON, two ISDN terminal adapters, a G3 fax and a POCSAG pager<br>The lab’s subscribers for the fibre and ISDN networks | [X11](bill-of-materials.md) |
+| U3–U4 | **UPS F · 3 kVA** | Eaton 9PX 3000 class, online, 2U<br>Feeds PDU L from its own 16 A circuit | [X9](bill-of-materials.md) |
+| U1–U2 | **UPS E · 3 kVA** | Eaton 9PX 3000 class, online, 2U<br>Feeds PDU K from its own 16 A circuit<br>Carries all of rack 5 alone if UPS F fails | [X9](bill-of-materials.md) |
+| Side | **PDU K · from UPS E** | Metered, 16 A | [X9](bill-of-materials.md) |
+| Side | **PDU L · from UPS F** | Metered, 16 A | [X9](bill-of-materials.md) |
+
+## Rack 6 · network timeline and SDN core
+
+![Rack 6 · network timeline and SDN core elevation](../img/rack-r6-1.png)
+
+Click a device for its full sheet: hardware, role and parts.
+
+| Topic | Detail |
+| --- | --- |
+| Space | 40 of 42 U used. U40 and U41 are free. |
+| The idea | The old enterprise world and the modern carrier core side by side: a Catalyst 6509 and an IBM Power S1014 (the AS/400 line today) with a Token Ring shelf, and next to them a Juniper MX80 and an Edgecore SONiC leaf. |
+| Timeline | Above the Token Ring shelf the switches run in order of age: a 3Com hub (1995), Catalyst 1900 (1996), BayStack 450 (1997), Catalyst 2900XL and ProCurve 2524 and Summit48 (1999), Catalyst 3550 (2001), 3750G (2003), a 2811 router (2006), a Nexus 5010 (2008) and an Arista 7050QX (2013). The 6509 line card manages them. |
+| IBM i | The Power S1014 runs IBM i; 5250 sessions come over Ethernet from an emulator. The licence does not come with the box. |
+| Old protocols | SNA and DLSw, IPX, AppleTalk and DECnet over IOS on the 6509 and the Cisco routers of rack 3, plus Token Ring on the shelf. The rare parts are the adapters and the MAU. |
+| SDN | The Edgecore runs SONiC and is controlled from ONOS or OpenDaylight on the M1000e blades in rack 4. The MX80 does BGP and MPLS toward the lab ISP. |
+| Weight | The 6509 is about 100 kg loaded: it goes at the bottom, above the UPS. |
+| Power | UPS G and H (Eaton 9PX 3000, 2U each) on two 16 A circuits feed PDUs M and N. About 1.5 kW with everything on, 3 kW with the 6509 fully loaded; the UPS units may not carry that: power the 6509 only when you play. |
+| Noise | The 6509, the i5 and the MX80 are loud. Put the rack where noise does not matter. |
+
+### Devices, top to bottom
+
+| Position | Device | Details | BoM |
+| --- | --- | --- | --- |
+| U42 | **Patch panel I · Ethernet to rack 1** | Cat6, 48 port<br>Lands on panel F in rack 1 | [X8](bill-of-materials.md) |
+| U39 | **Extreme Summit48 · 1999** | 48 × 100 Mbit with the Extreme Networks look: ExtremeWare lab | [X56](bill-of-materials.md) |
+| U38 | **HP ProCurve 2524 · 1999** | 24 × 100 Mbit with a lifetime warranty: the other camp of the 90s | [X55](bill-of-materials.md) |
+| U37 | **Arista 7050QX-32S · 2013** | 32 × 40G in a 1U: the first merchant-silicon switch of the cloud era | [X54](bill-of-materials.md) |
+| U36 | **Cisco Nexus 5010 · 2008** | 20 × 10G and FCoE: the data-centre switch that met the Brocade 6505 in rack 4 | [X53](bill-of-materials.md) |
+| U35 | **Cisco 2811 router · 2006** | The ISR generation: voice and WAN modules in a 1U router | [X52](bill-of-materials.md) |
+| U34 | **Cisco Catalyst 3750G-24 · 2003** | 24 × gigabit, stackable over StackWise | [X51](bill-of-materials.md) |
+| U33 | **Cisco Catalyst 3550-48 · 2001** | 48 × 100 Mbit with layer 3: the first multilayer switch you could afford | [X50](bill-of-materials.md) |
+| U32 | **Nortel BayStack 450 · 1997** | A 24-port stackable with the Bay Networks look and a SpanningTree to learn | [X49](bill-of-materials.md) |
+| U31 | **Cisco Catalyst 2900XL · 1999** | 24 × 100 Mbit with a web GUI that really worked | [X48](bill-of-materials.md) |
+| U30 | **Cisco Catalyst 1900 · 1996** | 24 × 10 Mbit and two Fast Ethernet uplinks: the first Cisco switch most people met | [X47](bill-of-materials.md) |
+| U29 | **3Com SuperStack II Hub 10 · 1995** | A repeater hub: shared 10 Mbit, collision LEDs, the world before switches | [X46](bill-of-materials.md) |
+| U27–U28 | **Token Ring shelf · MAU and Cisco 2504** | An IBM 8228 MAU with two stations: a ring routed by the Cisco 2504<br>SNA and DLSw with the 6509 and the i5 | [X26](bill-of-materials.md) |
+| U26 | **FortiGate 100E** | A second firewall vendor next to OPNsense<br>Guards the legacy lab VLAN | [X25](bill-of-materials.md) |
+| U25 | **SDN leaf · Edgecore AS7326-56X** | 48× 25G and 8× 100G, ONIE: SONiC<br>Controlled from ONOS or OpenDaylight on the M1000e blades | [X24](bill-of-materials.md) |
+| U23–U24 | **Carrier router · Juniper MX80** | BGP, MPLS and segment routing<br>In front of the lab ISP, with the Cisco 7206 behind it | [X23](bill-of-materials.md) |
+| U19–U22 | **IBM Power S1014 · IBM i** | POWER10, 4U: the AS/400 line today, with 5250 over Ethernet (no twinax)<br>Loud and power-hungry: power it on when you play | [X22](bill-of-materials.md) |
+| U5–U18 | **Catalyst 6509 · the big switch** | Supervisor 720 and gigabit line cards; ATM and FDDI cards if you find them<br>SNA/DLSw and IPX/AppleTalk routing labs with the Cisco routers<br>Heavy and loud | [X21](bill-of-materials.md) |
+| U3–U4 | **UPS H · 3 kVA** | Eaton 9PX 3000 class, online, 2U<br>Feeds PDU N from a second 16 A circuit | [X9](bill-of-materials.md) |
+| U1–U2 | **UPS G · 3 kVA** | Eaton 9PX 3000 class, online, 2U<br>Feeds PDU M from its own 16 A circuit | [X9](bill-of-materials.md) |
+| Side | **PDU M · from UPS G** | Metered, 16 A | [X9](bill-of-materials.md) |
+| Side | **PDU N · from UPS H** | Metered, 16 A | [X9](bill-of-materials.md) |

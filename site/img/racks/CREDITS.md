@@ -45,3 +45,23 @@ The front photos used by the **Photos** view on the Rack page. Each one is cropp
 | `supermicro-hgx-b300.jpg` | supermicro.com |
 | `symply-xtl-24-2u.jpg` | gosymply.com product photo, cropped to the front panel by the plan’s owner and scaled to 2U |
 | `wd-data60.jpg` | server-fuel.com |
+| `m1000e.jpg` | The owner's own photo of the chassis, resized to 900 × 830 |
+| `ibm-power-s1014.jpg` | Product photo supplied by the owner (from a dealer’s page), resized to 4U |
+| `adtran-netvanta-4660.jpg` | NetBox device-type library (CC0) |
+| `avaya-ip-office-500-v2.jpg` | NetBox device-type library (CC0) |
+| `brocade-6505.jpg` | NetBox device-type library (CC0) |
+| `cisco-c6509.jpg` | NetBox device-type library (CC0) |
+| `datacom-dm4612-olt.jpg` | NetBox device-type library (CC0) |
+| `edgecore-as7326-56x.jpg` | NetBox device-type library (CC0) |
+| `fibre-panel-lc-24.jpg` | NetBox device-type library (CC0) |
+| `fortinet-fg-100e.jpg` | NetBox device-type library (CC0) |
+| `huawei-s5720-52x.jpg` | NetBox device-type library (CC0) |
+| `juniper-mx80.jpg` | NetBox device-type library (CC0) |
+| `meinberg-lantime-m1000.jpg` | NetBox device-type library (CC0) |
+| `netapp-fas2750.jpg` | NetBox device-type library (CC0) |
+| `opengear-cm8116.jpg` | NetBox device-type library (CC0) |
+| `ont-shelf-2u.jpg` | drawn for this plan |
+| `token-ring-shelf-2u.jpg` | drawn for this plan |
+
+| `cisco-pix-515.jpg`, `cisco-pix-515b.jpg` | Wikimedia Commons, “Cisco pix515e front.jpeg” (CC BY-SA 4.0); cropped and straightened |
+| `usr-total-control-*.jpg`, `cisco-3640.jpg`, `cisco-pix-525.jpg`, `cobalt-raq*.jpg` | Photos supplied by the owner (from the Internet Old Farts group, photographer unknown), cropped and straightened with ImageMagick’s perspective transform |

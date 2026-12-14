@@ -43,9 +43,9 @@ The plan's [calculators](../plan/power.md) size the battery runtime, solar, cool
 
 ## Before you buy the GPU servers
 
-- **Grid connection:** about 56 kW at full load. Apply to ΔΕΔΔΗΕ for a **No 5** (85 kVA) connection; No 4 (55 kVA) is too small.
+- **Grid connection:** about 81 kW at full load. Apply to ΔΕΔΔΗΕ for a **No 5** (85 kVA) connection; No 4 (55 kVA) is too small.
 - **Circuits:** PDUs E and F for the B300 servers are three-phase 63 A, each on its own grid circuit.
-- **Cooling** for up to about 34 kW in rack 2 alone (six ducted units, [Room page](../plan/server-room.md)), and a **structural engineer** for the floor.
+- **Cooling** for about 65 kW at peak: up to 34 kW in rack 2 and about 19 kW in racks 4 to 6 (nine ducted units, [Room page](../plan/server-room.md)), and a **structural engineer** for the floor.
 
 ## Drills
 

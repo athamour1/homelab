@@ -80,7 +80,7 @@ function propertyCams(plan) {
     const ox = x === xW ? -0.4 : 0.4, oz = z === BZ ? -0.4 : 0.4;
     [cs[(i + 1) % 4], cs[(i + 3) % 4]].forEach(([tx, tz]) => add(`Building, ${n} corner`, [x + ox, 3.5, z + oz], [tx + ox * 10, 0.3, tz + oz * 10]));
   });
-  add('Building basement', [xW + 0.5, -0.9, BZ + 0.5], [xE, -3, zS]);
+  add('Building basement', [xW + 0.5, -0.9, BZ + 0.5], [xE, -3.5, zS]);
   S.houses.forEach(h => {
     const P = (px, py, y) => { const [x, z] = houseWorld(h, px, py); return [x, y, z]; };
     [[0, 0], [HOUSE_W, 0], [HOUSE_W, HOUSE_D], [0, HOUSE_D]].forEach(([px, py], i) => {
@@ -113,6 +113,10 @@ function blank(g, x, y, w, h) {
   g.fillStyle = '#3a3c40'; [x + 11, x + w - 11].forEach(sx => { g.beginPath(); g.arc(sx, y + h / 2, 4, 0, 7); g.fill(); });
 }
 
+const planRack = id => {
+  const r = RACKS[id], [w, d] = RACK_CAB[id]();
+  return { id, label: r.label, w, d, devices: aiFilter(r.devices).filter(x => !x.side).map(x => ({ id: x.id, u: x.u, h: x.h, kind: x.kind, name: x.name, img: (rackPhoto(x.id) || {}).img || null })) };
+};
 // The plan, read from the other pages' data at the moment the view is built.
 function readPlan() {
   const s = (typeof roomS !== 'undefined' && roomS) ? roomS : roomLoad();
@@ -120,10 +124,8 @@ function readPlan() {
   return {
     p, rackX: s.rackX, hotDoorX: s.hotDoorX, glassDoorX: s.glassDoorX, P: roomP(p), D: roomD(p),
     units: s.units.map(u => ({ x: u.x, y: u.y, uw, ud, grille: roomGrille(s, u) })),
-    racks: RACK_ORDER.map(id => {
-      const r = RACKS[id], [w, d] = RACK_CAB[id]();
-      return { id, label: r.label, w, d, devices: aiFilter(r.devices).filter(x => !x.side).map(x => ({ id: x.id, u: x.u, h: x.h, kind: x.kind, name: x.name, img: (rackPhoto(x.id) || {}).img || null })) };
-    }),
+    racks: RACK_MAIN.map(planRack),
+    bay: ['r4', 'r5', 'r6'].map(planRack), // the rack bay's racks, drawn by room3d-building.js
   };
 }
 
@@ -210,10 +212,10 @@ export async function mount(host, ui) {
       cold: [[RW - 0.95, 1.55, -0.12], [plan.rackX / 100 + 0.8, 1.0, PZ]],
       hot: [[RW - 0.55, 1.6, BZ + 0.2], [plan.rackX / 100 + 1.0, 1.1, PZ - 1.0]],
       above: [[RW / 2, 9.5, BZ / 2 + 1.6], [RW / 2, 0, BZ / 2 - 0.2]],
-      // under the field: the building's basement (floor at -3.1), the tunnel north to the north house, the bunker below
-      basement: [[L.xE - 0.5, -1.3, L.BZ + 0.5], [L.xW + 2, -2.9, L.zS - 2]],
+      // under the field: the building's basement (floor at -3.6), the tunnel north to the north house, the bunker below
+      basement: [[2.7, -1.5, -0.6], [L.xW + 2, -3.2, 9]],
       tunnel: [[nh[0], -1.4, L.BZ - BLDG_EXT - 0.6], [nh[0], -1.7, nh[1] + 2]],
-      bunker: [[-1.4, -4.6, 3.4], [-10, -5.8, 9.8]],
+      bunker: [[-1.4, -5.1, 3.4], [-10, -6.3, 9.8]],
       // the north house: from the front, then its rooms (floors at -3.1, 0 and 3.22; plans in house.js)
       nhOut: [hp(H0, 2, 21, 3.2), hp(H0, 12, 6, 2)],
       nhLiving: [hp(H0, 0.4, 9.6, 1.7), hp(H0, 6, 0.6, 0.9)],
@@ -254,14 +256,14 @@ export async function mount(host, ui) {
     built.air.forEach(m => { m.visible = air; });
     (built.roof || []).forEach(m => { m.visible = !cut; });
     const c = camera.position;
-    if (built.refl) built.refl.live = c.x > -0.5 && c.x < plan.p.W / 100 + 0.5 && c.z < 0.5 && c.z > -plan.D / 100 - 0.5 && c.y < built.CEIL;
+    if (built.refl) built.refl.live = c.x > -3.5 && c.x < plan.p.W / 100 + 0.5 && c.z < 0.5 && c.z > -plan.D / 100 - 0.5 && c.y < built.CEIL;
   }
 
   async function build() {
     plan = readPlan();
     const p = plan.p, cm = v => v / 100;
     const RW = cm(p.W), COLD = cm(p.cold), FC = cm(p.fc), CEIL = cm(p.ceil), D = cm(plan.D), PZ = -COLD, BZ = -D;
-    const RX0 = cm(plan.rackX), CUT = 2.4, HD = cm(plan.hotDoorX), GD = cm(plan.glassDoorX);
+    const RX0 = cm(plan.rackX), EXX = RX0 - 2.4 - 0.6, CUT = 2.4, HD = cm(plan.hotDoorX), GD = cm(plan.glassDoorX);
     const zOf = y => (y - plan.D) / 100; // plan depth (cm from the back wall) to z
     const sc = new THREE.Scene();
     sc.background = new THREE.Color(0x15130f);
@@ -301,7 +303,7 @@ export async function mount(host, ui) {
       const t = tex(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 2);
       plane(RW + 6, 5, mat(0xffffff, 0.5, 0, { map: t }), RW / 2, 0, 2.5, -Math.PI / 2);
       const wallOut = mat(0x8e9c88, 0.95); // the office: muted sage walls
-      box(3, CEIL, 0.12, wallOut, -1.5, CEIL / 2, 0.06); // east of the server room, the radio shack's wall comes from room3d-building.js
+      box(3, CEIL, 0.12, wallOut, -1.5, CEIL / 2, 0.06); // the TV wall, in front of the server room's rack bay; east of the server room, the radio shack's wall comes from room3d-building.js
       // the rest of the room outside: side walls and the far wall, with a skirting board
       // the far wall has a door to the rest of the house, at dL to dR
       const dL = -1.55, dR = -0.65, DH = 2.1, x0w = -3.12, x1w = RW + 3.12;
@@ -336,14 +338,14 @@ export async function mount(host, ui) {
         const frame = box(0.112, 0.152, 0.012, mat(0xf3f1ec, 0.5), px, py, 4.994);
         const scr = plane(0.09, 0.126, scrM, px, py, 4.9875, 0, Math.PI);
         frame.userData.lightPanel = scr.userData.lightPanel = true; keep.lightPanel = [scr, frame]; }
-      keep.slab.push(box(RW, CEIL - FC, 0.12, wallOut, RW / 2, (CEIL + FC) / 2, 0.06));
+      keep.slab.push(box(RW, CEIL - FC, 0.12, wallOut, RW / 2, (CEIL + FC) / 2, 0.06)); // above the glass
       keep.slab.push(plane(RW + 6, 5, mat(0x7c8087, 0.9, 0, { side: THREE.DoubleSide }), RW / 2, CEIL, 2.5, Math.PI / 2)); // grey, like the ceiling over the cold aisle
     }
 
     // walls of the room, both sides of the partition
     // side walls: grey like the partition in the cold aisle, plain drywall on the hot side
     const greyM = mat(0xffffff, 0.88, 0.02, { map: ptT.clone() }); greyM.map.repeat.set(2, 3); greyM.map.needsUpdate = true;
-    plane(COLD, CEIL, greyM, 0, CEIL / 2, PZ / 2, 0, Math.PI / 2); plane(D - COLD, CEIL, drywall, 0, CEIL / 2, (PZ + BZ) / 2, 0, Math.PI / 2);
+    // no wall at x = 0: the room goes on west into the rack bay
     plane(COLD, CEIL, greyM, RW, CEIL / 2, PZ / 2, 0, -Math.PI / 2); plane(D - COLD, CEIL, drywall, RW, CEIL / 2, (PZ + BZ) / 2, 0, -Math.PI / 2);
     plane(RW, CEIL, drywall, RW / 2, CEIL / 2, BZ, 0, 0);
     keep.slab.push(plane(RW, D, mat(0xd8d8d4, 0.95, 0, { side: THREE.DoubleSide }), RW / 2, CEIL, BZ / 2, Math.PI / 2));
@@ -354,7 +356,7 @@ export async function mount(host, ui) {
     keep.ceilings.push(plane(RW, hotFC, ceilingM, RW / 2, FC, BZ + hotFC / 2, Math.PI / 2));
     // partition: up to the slab, with the rack opening and the hot-side door
     const pT = 0.1, pz = PZ - pT / 2;
-    box(RX0, CEIL, pT, partition, RX0 / 2, CEIL / 2, pz);
+    { const b = Math.max(0, RX0 - 0.8); if (b > 0.005) box(b, CEIL, pT, partition, b / 2, CEIL / 2, pz); } // rack 4 (room3d-building.js) stands in the 80 cm west of rack 1
     box(CUT, CEIL - RH, pT, partition, RX0 + CUT / 2, (CEIL + RH) / 2, pz);
     box(HD - RX0 - CUT, CEIL, pT, partition, (RX0 + CUT + HD) / 2, CEIL / 2, pz);
     box(0.9, CEIL - 2.1, pT, partition, HD + 0.45, (CEIL + 2.1) / 2, pz);
@@ -400,6 +402,10 @@ export async function mount(host, ui) {
         const w = r.w / 1000, lx = rx + (w - MOUNT) / 2 - 0.0085;
         for (let u = 1; u <= 42; u++) list.push({ x: lx, y: RH - (TOP + (42 - u) * U + U / 2), d: r.devices.find(d => u >= d.u && u < d.u + d.h) || null });
         rx += w;
+      });
+      plan.bay.forEach((r, k) => { // racks 4 to 6 in the bay, west of rack 1: the same strip, one LED per U
+        const w = r.w / 1000, lx = RX0 - (k + 1) * w + (w - MOUNT) / 2 - 0.0085;
+        for (let u = 1; u <= 42; u++) list.push({ x: lx, y: RH - (TOP + (42 - u) * U + U / 2), d: r.devices.find(d => u >= d.u && u < d.u + d.h) || null });
       });
       const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const rg = g.createRadialGradient(32, 32, 0, 32, 32, 32); rg.addColorStop(0, 'rgba(255,255,255,1)'); rg.addColorStop(0.35, 'rgba(255,255,255,.35)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = rg; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
       const core = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.006, U * 0.62), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), list.length);
@@ -464,12 +470,15 @@ export async function mount(host, ui) {
     {
       const stripM = new THREE.MeshBasicMaterial({ color: 0x2a8cff, toneMapped: false });
       const strip = (w, d, x, y, z) => box(w, 0.012, d, stripM, x, y, z);
-      strip(0.012, -PZ - 0.1, 0.02, FC - 0.035, PZ / 2); strip(0.012, -PZ - 0.1, RW - 0.02, FC - 0.035, PZ / 2);
-      strip(RW - 0.04, 0.012, RW / 2, 0.012, PZ + 0.02);
-      strip(RW - 0.04, 0.012, RW / 2, FC - 0.035, BZ + 0.02); strip(RW - 0.04, 0.012, RW / 2, 0.012, BZ + 0.02);
-      strip(0.012, D - COLD - 0.2, 0.02, FC - 0.035, (PZ - 0.1 + BZ) / 2); strip(0.012, D - COLD - 0.2, RW - 0.02, FC - 0.035, (PZ - 0.1 + BZ) / 2);
-      const wash = [new THREE.PointLight(0x2a8cff, 0, 5, 1.6), new THREE.PointLight(0x2a8cff, 0, 5, 1.6)];
-      wash[0].position.set(RW / 2, FC - 0.25, PZ / 2); wash[1].position.set(RW / 2, FC - 0.25, (PZ + BZ) / 2); sc.add(...wash);
+      // the room runs from the bay's west wall (x -3) to RW: the coves, the floor strips and the washes cover all of it
+      const XW = -3 + 0.02, LW = RW + 3 - 0.04, XC = (RW - 3) / 2;
+      strip(0.012, -PZ - 0.1, XW, FC - 0.035, PZ / 2); strip(0.012, -PZ - 0.1, RW - 0.02, FC - 0.035, PZ / 2);
+      strip(LW, 0.012, XC, 0.012, PZ + 0.02);
+      strip(LW, 0.012, XC, FC - 0.035, BZ + 0.02); strip(LW, 0.012, XC, 0.012, BZ + 0.02);
+      strip(0.012, D - COLD - 0.2, XW, FC - 0.035, (PZ - 0.1 + BZ) / 2); strip(0.012, D - COLD - 0.2, RW - 0.02, FC - 0.035, (PZ - 0.1 + BZ) / 2);
+      const wash = [0, 1, 2, 3].map(() => new THREE.PointLight(0x2a8cff, 0, 5, 1.6));
+      wash[0].position.set(RW / 2, FC - 0.25, PZ / 2); wash[1].position.set(RW / 2, FC - 0.25, (PZ + BZ) / 2);
+      wash[2].position.set(-1.5, FC - 0.25, PZ / 2); wash[3].position.set(-1.5, FC - 0.25, (PZ + BZ) / 2); sc.add(...wash);
       keep.statusLight = { stripM, wash };
     }
     // the office: three warm LED ceiling lights down the middle, and hidden RGB LED strips in a cove round the top of
@@ -503,13 +512,13 @@ export async function mount(host, ui) {
       [x0 + 0.5, x1 - 0.5].forEach(x => { const l = new THREE.PointLight(0x7850ff, 0, 6, 1.4); l.position.set(x, CEIL - 0.25, 2.5); sc.add(l); keep.office.wash.push(l); });
     }
     // small things: extinguisher, dome camera, sensor panel
-    { const ex = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.62, 24), mat(0xb3181c, 0.35, 0.2)); ex.position.set(0.22, 0.33, PZ + 0.25); sc.add(ex); }
+    { const ex = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.62, 24), mat(0xb3181c, 0.35, 0.2)); ex.position.set(EXX, 0.33, PZ + 0.25); sc.add(ex); }
     { const d = new THREE.Mesh(new THREE.SphereGeometry(0.06, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x0a0a0a, 0.1, 0.3)); d.rotation.x = Math.PI; d.position.set(RW - 0.25, FC - 0.002, PZ + 0.25); sc.add(d); keep.ceilings.push(d); }
     // a fault panel on the partition left of the racks (as you face them from the cold aisle): it clears every warning
     // and fault, like Clear all in the status menu; its screen shows the room's state
     { const c = document.createElement('canvas'); c.width = 180; c.height = 252;
       const t = tex(c), scrM = mat(0xffffff, 0.25, 0.05, { map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.75 });
-      const fx = RX0 >= 0.45 ? RX0 - 0.3 : Math.min(HD - 0.3, RX0 + CUT + 0.3), fy = 1.35;
+      const fx = RX0 >= 0.45 ? RX0 - 2.4 - 0.3 : Math.min(HD - 0.3, RX0 + CUT + 0.3), fy = 1.35;
       const frame = box(0.112, 0.152, 0.012, mat(0x2a2d32, 0.5, 0.3), fx, fy, PZ + 0.006);
       const scr = plane(0.09, 0.126, scrM, fx, fy, PZ + 0.0125);
       keep.faultPanel = { list: [scr, frame], c, t }; }
@@ -639,7 +648,10 @@ export async function mount(host, ui) {
       const bez = mat(0x0b0b0c, 0.3, 0.4), arm = mat(0x2a2b2e, 0.5, 0.5), SWm = 0.708, SHm = 0.398;
       const screenOf = () => { const c = document.createElement('canvas'); c.width = 1280; c.height = 720; return { c, t: tex(c) }; };
       const face = (b, x, y, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(SWm, SHm), new THREE.MeshBasicMaterial({ map: b.t, toneMapped: false, color: 0xe2e6ea })); m.position.set(x, y, z); m.rotation.y = ry; sc.add(m); };
-      keep.coldMon = screenOf(); { const z = PZ / 2, y = 1.72; box(0.03, SHm + 0.018, SWm + 0.018, bez, 0.05, y, z); box(0.035, 0.12, 0.12, arm, 0.018, y, z); face(keep.coldMon, 0.0655, y, z, Math.PI / 2); }
+      // both on the sage wall's inside face by the glass door, the first for racks 1 to 3, the second for racks 4 to 6
+      const wallMon = (b, x) => { const y = 1.72; box(SWm + 0.018, SHm + 0.018, 0.03, bez, x, y, -0.05); box(0.12, 0.12, 0.035, arm, x, y, -0.018); face(b, x, y, -0.0655, Math.PI); };
+      keep.coldMon = screenOf(); wallMon(keep.coldMon, -0.5);
+      keep.bayMon = screenOf(); wallMon(keep.bayMon, -1.5);
       keep.hotMon = screenOf(); { const x = RX0 + 1.2, y = 1.7; box(SWm + 0.018, SHm + 0.018, 0.03, bez, x, y, BZ + 0.05); box(0.12, 0.12, 0.035, arm, x, y, BZ + 0.018); face(keep.hotMon, x, y, BZ + 0.0655, 0); }
     }
 
@@ -850,17 +862,17 @@ export async function mount(host, ui) {
     keep.doors.glass = { obj: gdoor, apply: o => { gdoor.position.x = GD + 0.9 * o; }, x0: GD, top: 2.14 };
     // the rest of the building round the office and the server room: hall, hallway, theater, music room, WC, kitchen,
     // power room, AC yard, outside walls, roof and solar (room3d-building.js)
-    await buildBuilding({ sc, keep, mat, box, plane, tex, noise, loadModel, plan, CEIL, doorNames: DOOR_NAME });
+    await buildBuilding({ sc, keep, mat, box, plane, tex, noise, loadModel, plan, CEIL, doorNames: DOOR_NAME, rackFront });
     for (const [id, dd] of Object.entries(keep.doors)) { if (!doorState[id]) doorState[id] = { o: 0, want: 0 }; dd.obj.traverse(o => { if (o.isMesh) o.userData.door = id; }); dd.apply(doorEase(doorState[id].o)); }
 
     // what you cannot walk through: segments (a to b, half thickness t) and boxes, each over a height range
     const seg = (ax, az, bx, bz, t, y0, y1, walkOnly) => keep.solids.push({ ax, az, bx, bz, t, y0, y1, walkOnly });
     const rect = (x0, x1, z0, z1, y0, y1, zOnly) => keep.solids.push({ box: true, x0, x1, z0, z1, y0, y1, zOnly });
-    seg(0, BZ, 0, 0, 0.03, 0, CEIL); seg(RW, BZ, RW, 0, 0.03, 0, CEIL); seg(0, BZ, RW, BZ, 0.03, 0, CEIL);
+    seg(RW, BZ, RW, 0, 0.03, 0, CEIL); seg(0, BZ, RW, BZ, 0.03, 0, CEIL);
     seg(-3, 0.03, GD, 0.03, 0.06, 0, CEIL); seg(GD + 0.9, 0.03, RW, 0.03, 0.06, 0, CEIL); seg(GD, 0.03, GD + 0.9, 0.03, 0.06, 2.14, CEIL);
     seg(0, PZ - 0.05, HD, PZ - 0.05, 0.05, 0, CEIL); seg(HD + 0.9, PZ - 0.05, RW, PZ - 0.05, 0.05, 0, CEIL); seg(HD, PZ - 0.05, HD + 0.9, PZ - 0.05, 0.05, 2.1, CEIL);
     { let rx = RX0; for (const r of plan.racks) { rect(rx, rx + r.w / 1000, PZ - 0.012 - r.d / 1000, PZ, 0, RH, true); rx += r.w / 1000; } }
-    rect(0.145, 0.295, PZ + 0.175, PZ + 0.325, 0, 0.65); // the extinguisher
+    rect(EXX - 0.075, EXX + 0.075, PZ + 0.175, PZ + 0.325, 0, 0.65); // the extinguisher
     keep.extraSolids.forEach(s => keep.solids.push(s));
     seg(-2.9, 0, -2.9, 4.9, 0.05, 0, 3, true); seg(RW + 2.9, 4.9, RW + 2.9, 0, 0.05, 0, 3, true);
     // the far wall, open only at the office door into the hall
@@ -982,7 +994,7 @@ export async function mount(host, ui) {
     if (!plan) return;
     const c = camera.position, RW = plan.p.W / 100, BZ = -plan.D / 100, PZ = -plan.p.cold / 100, CEIL = plan.p.ceil / 100;
     const cl = v => Math.max(0, Math.min(1, v));
-    const inX = cl(Math.min(c.x + 0.15, RW + 0.15 - c.x) / 0.3), inZ = cl((0.15 - c.z) / 0.3) * cl((c.z - BZ + 0.15) / 0.3);
+    const inX = cl(Math.min(c.x + 3.15, RW + 0.15 - c.x) / 0.3), inZ = cl((0.15 - c.z) / 0.3) * cl((c.z - BZ + 0.15) / 0.3);
     const inside = inX * inZ * (c.y < CEIL && c.y > 0 ? 1 : 0), hot = inside * cl((PZ - 0.05 - c.z) / 0.35);
     const far = Math.min(1, cl((c.y - CEIL) / 4) + cl(-c.y / 1.5) + (c.z > 0 ? cl((c.z - 1) / 8) : 0) + cl((-3 - c.x) / 4) + cl((c.x - RW - 3) / 4));
     camera.getWorldDirection(lookF); sound.listen(c, lookF, camera.up);
@@ -1017,7 +1029,7 @@ export async function mount(host, ui) {
     if (g) { const x = g.x0 + 0.9 * doorEase(doorState.glass.o); out.push({ ax: x, az: 0.045, bx: x + 0.9, bz: 0.045, t: 0.03, y0: 0, y1: g.top }); }
     [[h, 'hot'], [od, 'office']].forEach(([d, id]) => { if (!d) return; const a = doorEase(doorState[id].o) * Math.PI / 2, [hx, hz] = d.hinge; out.push({ ax: hx, az: hz, bx: hx + d.len * Math.cos(a), bz: hz - d.len * Math.sin(a), t: 0.03, y0: 0, y1: d.top }); });
     // the building's doors: closed along a0, they swing by s × 90°
-    Object.entries(built.doors).forEach(([id, d]) => { if (d.a0 === undefined || !doorState[id]) return; const th = d.a0 + d.s * doorEase(doorState[id].o) * Math.PI / 2, [hx, hz] = d.hinge; out.push({ ax: hx, az: hz, bx: hx + d.len * Math.cos(th), bz: hz + d.len * Math.sin(th), t: 0.03, y0: d.y0 || 0, y1: (d.y0 || 0) + d.top }); }); // a house's doors upstairs and down start at their floor
+    Object.entries(built.doors).forEach(([id, d]) => { if (d.block && doorState[id]) out.push(...d.block(doorEase(doorState[id].o))); if (d.a0 === undefined || !doorState[id]) return; const th = d.a0 + d.s * doorEase(doorState[id].o) * Math.PI / 2, [hx, hz] = d.hinge; out.push({ ax: hx, az: hz, bx: hx + d.len * Math.cos(th), bz: hz + d.len * Math.sin(th), t: 0.03, y0: d.y0 || 0, y1: (d.y0 || 0) + d.top }); }); // a house's doors upstairs and down start at their floor
     return out;
   }
 
@@ -1318,7 +1330,7 @@ export async function mount(host, ui) {
   const pickIssue = lvl => ISSUE[lvl][Math.floor(Math.random() * ISSUE[lvl].length)];
   const statusMap = new Map();
   let lightsOn = true, quietUntil = 0, simT = 0, loadT = 0, load = 0, blink = false;
-  const simDevices = () => (plan ? plan.racks.flatMap(r => r.devices.filter(d => d.kind !== 'blank' && d.kind !== 'patch').map(d => ({ r, d }))) : []);
+  const simDevices = () => (plan ? [...plan.racks, ...plan.bay].flatMap(r => r.devices.filter(d => d.kind !== 'blank' && d.kind !== 'patch').map(d => ({ r, d }))) : []);
   function simTick() {
     clearTimeout(simT); simT = setTimeout(simTick, 5000 + Math.random() * 7000);
     if (!plan || Date.now() < quietUntil) return;
@@ -1551,6 +1563,9 @@ export async function mount(host, ui) {
     const racks = plan ? plan.racks.map(r => ({ id: r.id, name: r.label.split(' · ')[0], units: typeof RACK_U !== 'undefined' ? RACK_U : 42,
       devices: r.devices.filter(d => d.kind !== 'blank').map(d => ({ id: d.id, u: d.u, h: d.h || 1, kind: d.kind, name: d.name || '' })) })) : [];
     if (built.coldMon) { drawColdAisle(built.coldMon.c, s, racks, doorState.glass.o > 0.05 || doorState.hot.o > 0.05); built.coldMon.t.needsUpdate = true; }
+    if (built.bayMon) { // racks 4 to 6, in the rack bay, with their real devices
+      const bay = plan.bay.map(r => ({ id: r.id, name: r.label.split(' · ')[0], units: typeof RACK_U !== 'undefined' ? RACK_U : 42, devices: r.devices.filter(d => d.kind !== 'blank').map(d => ({ id: d.id, u: d.u, h: d.h || 1, kind: d.kind, name: d.name || '' })) }));
+      drawColdAisle(built.bayMon.c, s, bay, doorState.glass.o > 0.05 || doorState.hot.o > 0.05); built.bayMon.t.needsUpdate = true; }
     if (built.hotMon) { drawHotAisle(built.hotMon.c, s, racks, typeof AI_ON !== 'undefined' && !!AI_ON); built.hotMon.t.needsUpdate = true; }
     if (built.energyMon) { drawEnergy(built.energyMon.c, s, typeof AI_ON !== 'undefined' && !!AI_ON, econ()); built.energyMon.t.needsUpdate = true; }
   }

@@ -890,7 +890,6 @@ html.hl-gated body > *:not(.hl-gate) { display: none !important; }
 .bldgsvg .bp-service { fill: #8a8f86; fill-opacity: .12; }
 .bldgsvg .bp-outside { fill: var(--mute); fill-opacity: .16; }
 .bldgsvg .bp-glass { fill: #4aa3c7; }
-.bldgsvg .bp-louvre { stroke: #a0522d; stroke-width: 3; stroke-dasharray: 3 3; }
 .bldgsvg .bp-leaf { stroke: var(--ink); stroke-width: 1.6; }
 .bldgsvg .bp-swing { fill: none; stroke: var(--mute); stroke-width: .8; stroke-dasharray: 3 2; }
 .bldgsvg .bp-furn { fill: none; stroke: var(--mute); stroke-width: 1; }

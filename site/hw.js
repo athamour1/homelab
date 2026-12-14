@@ -163,6 +163,75 @@ const HW = {
     ['Trunk', 'PRI30: E1/PRI to the Asterisk exchange; LCOT4: four analog lines'],
     ['Extras', 'DHLC4 for digital or analog sets, door phone through the OPB3 slot, web programming on the LAN port'],
   ],
+  X1: [
+    ['Model', 'Dell PowerEdge M1000e blade enclosure, 10U, up to 16 half-height blades'],
+    ['Fabrics', 'A: two M6348 (16× 1GbE, 2× 10G SFP+ uplink). B and C: four Brocade M6505-k 16G Fibre Channel modules'],
+    ['Power', 'Six 2.7 kW hot-swap supplies, 3+3 redundant: up to 16 kW with everything running'],
+    ['Management', 'CMC (chassis management controller) and iKVM; each blade has iDRAC9 Enterprise'],
+    ['Note', 'The quote, not bought. The blades carry InfiniBand mezzanine cards but the fabric modules are Fibre Channel: there is no InfiniBand switch in the chassis'],
+  ],
+  X3: [
+    ['Model', 'Brocade 6505, 1U, 16G Fibre Channel'],
+    ['Ports', '24 ports, 12 licensed; more by licence'],
+    ['Role', 'The SAN: the chassis\u2019s FC modules and the NetApp filer land here'],
+  ],
+  X4: [
+    ['Model', 'NetApp FAS2750, 2U, two controllers'],
+    ['Storage', '12 drive bays in the head; ONTAP for FC, NFS and iSCSI'],
+    ['Role', 'The enterprise filer: SAN storage for the blades'],
+  ],
+  X5: [
+    ['Model', 'Dell PowerEdge R7615, 2U, one EPYC'],
+    ['Cards', 'An NVIDIA BlueField-3 DPU and an AMD/Xilinx Alveo FPGA card'],
+    ['Role', 'Offload, P4 and RDMA experiments next to the blades'],
+  ],
+  X10: [
+    ['Model', 'Datacom DM4612 OLT, 1U: 8 GPON ports, 2× 10G SFP+, 2× GE'],
+    ['Optics', 'The PON SFP modules are class B+ or C+ and matched to the OLT'],
+    ['Role', 'GPON to the ONTs through passive 1:8 splitters'],
+  ],
+  X14: [
+    ['Model', 'Avaya IP Office 500 V2, 2U, with BRI8 and PRI cards'],
+    ['Role', 'An ISDN exchange: S0 buses to old handsets and terminal adapters, a PRI to the Asterisk exchange'],
+  ],
+  X16: [
+    ['Model', 'ADTRAN NetVanta 4660, 1U, with a T1/E1 module'],
+    ['Role', 'Two of them back to back on an E1: a leased line like a carrier circuit'],
+  ],
+  X17: [
+    ['Model', 'Huawei S5720-52X-PWR-SI-AC, 1U: 48 × 1GbE with PoE+, 4 × 10G SFP+'],
+    ['Role', 'Aggregation for the OLT, the ISDN exchange and the leased-line routers'],
+  ],
+  X18: [
+    ['Model', 'Meinberg LANTIME M1000, 1U, with a GPS receiver'],
+    ['Role', 'NTP and PTP for the racks and the building; antenna on the roof'],
+  ],
+  X19: [
+    ['Model', 'Opengear CM8116, 1U, 16 serial ports'],
+    ['Role', 'Console access to racks 4 to 6; a dial-in modem for emergencies'],
+  ],
+  X21: [
+    ['Model', 'Cisco Catalyst 6509, 14U, nine slots'],
+    ['Cards', 'Supervisor 720 and gigabit Ethernet cards; ATM and FDDI cards if you find them'],
+    ['Power', 'Two supplies up to 3 kW each; about 100 kg loaded'],
+  ],
+  X22: [
+    ['Model', 'IBM Power S1014 (9105-41B), 4U, POWER10'],
+    ['Role', 'IBM i, the AS/400 line today: 5250 sessions over Ethernet from an emulator or the HMC; no twinax'],
+    ['Note', 'The IBM i licence is not part of the hardware price'],
+  ],
+  X23: [
+    ['Model', 'Juniper MX80, 2U'],
+    ['Role', 'The carrier router: BGP, MPLS and segment routing in front of the lab ISP'],
+  ],
+  X24: [
+    ['Model', 'Edgecore AS7326-56X-O, 1U: 48 × 25G SFP28 and 8 × 100G QSFP28'],
+    ['Software', 'ONIE: SONiC, controlled from ONOS or OpenDaylight'],
+  ],
+  X25: [
+    ['Model', 'FortiGate 100E, 1U'],
+    ['Role', 'A second firewall vendor next to OPNsense, in front of the legacy lab'],
+  ],
   Q38: [
     ['Model', 'Eaton 9PX 3000, online double conversion, 3 kVA / 3 kW, 2U'],
     ['Feed', 'Each on its own 16 A circuit from the house board; UPS C feeds PDU G, UPS D feeds PDU H'],

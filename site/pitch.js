@@ -24,10 +24,10 @@ function pkDefaultTotals(on) {
 const pkK = n => '€\u00a0' + (n >= 1e6 ? (n / 1e6).toFixed(2).replace(/0$/, '') + ' M' : Math.round(n / 1000).toLocaleString('en-GB') + 'k');
 
 function pkServers() {
-  return RACK_ORDER.reduce((t, id) => t + aiFilter(RACKS[id].devices).filter(d => ['server', 'test', 'gpu'].includes(d.kind)).length, 0);
+  return RACK_MAIN.reduce((t, id) => t + aiFilter(RACKS[id].devices).filter(d => ['server', 'test', 'gpu'].includes(d.kind)).length, 0); // racks 4 to 6 are the hardware playground and not counted
 }
 
-// The three racks with front photos, to scale, as on the Racks page.
+// The six racks with front photos, to scale, as on the Racks page.
 function pkRackRow(uh) {
   const px = mm => Math.round(mm / 44.45 * uh), fw = px(482.6);
   return '<div class="cabrow photos small pk-racks">' + RACK_ORDER.map(id => {
@@ -93,7 +93,7 @@ function pitchSlides() {
       body: `<figure class="pk-hero pk-in"><img src="${ai('img/render/server-room.jpg', 'img/render/server-room-noai.jpg')}" alt="The server room rendered from this plan: three racks in a wall behind the glass"><figcaption>Rendered from this plan, not a photo</figcaption></figure>
         <p class="pk-lede pk-in">Photos, files, mail, chat, the smart home${ai(', local AI')} and the backups of three houses, on hardware we own and run ourselves.</p>
         <div class="pk-stats">
-          <div class="pk-in"><b>3</b><span>racks</span></div>
+          <div class="pk-in"><b>6</b><span>racks</span></div>
           <div class="pk-in"><b>${pkServers()}</b><span>servers</span></div>
           <div class="pk-in"><b>${ai('11.2', '5.2')}<small> TB</small></b><span>of RAM</span></div>
           <div class="pk-in"><b>1.6<small> PB</small></b><span>of raw storage</span></div>
@@ -127,13 +127,16 @@ function pitchSlides() {
       notes: 'These four rules explain most of the later choices. If someone asks “why not just one big server”, the answer is in rules two and four.',
     },
     {
-      id: 'racks', cls: 'pk-split', kick: 'The hardware', title: 'Three racks, side by side',
+      id: 'racks', cls: 'pk-split', kick: 'The hardware', title: 'Six racks, side by side',
       body: `<div class="pk-rackgrid"><div class="pk-in pk-rackpic">${pkRackRow(11)}</div><div class="pk-rackfacts">
         <div class="pk-in"><b>Rack 1 · production</b><p>OPNsense pair, both core switches, five Proxmox nodes, five Ceph hosts, the R330 control bench and two UPS. ${used('r1')} of 42 U.</p></div>
         <div class="pk-in"><b>${esc(RACKS.r2.label)}</b><p>${ai('Two HGX B300 servers, the', 'The')} media node, a petabyte of disks with a tape autoloader, the SIEM and the five-node test cluster. ${used('r2')} of 42 U.</p></div>
         <div class="pk-in"><b>Rack 3 · retro lab</b><p>A phone exchange, a DSLAM, a Cisco 7206 and Sun servers, plus the Arm and RISC-V corner. ${used('r3')} of 42 U.</p></div>
+        <div class="pk-in"><b>Rack 4 · blade chassis</b><p>A Dell M1000e with 16 blades, a Fibre Channel SAN and a DPU and FPGA lab, in the rack bay. ${used('r4')} of 42 U.</p></div>
+        <div class="pk-in"><b>Rack 5 · telecom 2</b><p>A GPON OLT with fibre to the rooms, an ISDN exchange, an E1 leased line and a GPS time server. ${used('r5')} of 42 U.</p></div>
+        <div class="pk-in"><b>Rack 6 · legacy and SDN</b><p>A Catalyst 6509, an IBM i server and a Token Ring shelf beside a Juniper MX80 and a SONiC leaf. ${used('r6')} of 42 U.</p></div>
       </div></div>`,
-      notes: 'Real front photos, to scale. Rack 1 is what the family depends on; rack 2 is where things are tried first; rack 3 is for fun.',
+      notes: 'Real front photos, to scale. Rack 1 is what the family depends on; rack 2 is where things are tried first; rack 3 is for fun; racks 4 to 6 are the hardware playground.',
     },
     {
       id: 'core', kick: 'Production', title: 'A small cloud provider’s core',
@@ -661,10 +664,10 @@ function pkAppendix() {
         roomS && { name: 'Cooling', tag: `${roomS.p.n} units`, lines: [`${roomS.p.n} × ${roomS.p.kw} kW ducted`, `Peak heat ${roomNumbers(roomS).peak.toFixed(1)} kW`], chips: [[`one off: ${roomNumbers(roomS).usable.toFixed(0)} kW left`]], c: COL.wifi },
       ].filter(Boolean)),
       facts: [
-        ['Grid', ai('Three-phase; about 56 kW at full load, so an 85 kVA connection', 'Three-phase; about 16 kW at full load, inside 25 kVA, but 85 kVA for the solar field')],
+        ['Grid', ai('Three-phase; about 81 kW at full load, so an 85 kVA connection', 'Three-phase; about 41 kW at full load, so 55 kVA, and 85 kVA for the solar field')],
         ['Behind the grid', 'A 12 kW hybrid inverter with a 10 kWh LiFePO4 battery and 13.5 kWp on the roof; it starts the 15 kVA generator itself'],
         ['Every server', 'Two power supplies on two PDUs; in rack 1 also two UPS and two phases'],
-        ['The room', roomS ? `${(roomS.p.W / 100).toFixed(1)} × ${(roomD(roomS.p) / 100).toFixed(1)} m behind glass: the cold side in front of the racks, the hot side behind them` : 'A glass room with a cold side in front of the racks and a hot side behind them'],
+        ['The room', roomS ? `${(roomS.p.W / 100 + 3).toFixed(1)} × ${(roomD(roomS.p) / 100).toFixed(1)} m behind glass, with a rack bay for more racks: the cold side in front of the racks, the hot side behind them` : 'A glass room with a cold side in front of the racks and a hot side behind them'],
         ['Airflow', 'The units hang above the hot side and blow cold air through the partition to the rack fronts'],
         ['Electricity', `About ${eur(bomItems().filter(i => i.per === 'month' && /electricity/i.test(i.item)).reduce((t, i) => t + i.qty * i.unit, 0))} a month before solar; the 74 kWp field, the 36 kWp roof array and the 215 kWh battery cover ${ai('about 56 %', 'about 98 %')} of it`],
       ],
@@ -873,7 +876,7 @@ function pkRisksHTML() {
   const cam = ITEMS.find(i => i.ref === 'V2'), ap = ITEMS.find(i => i.ref === 'W2'), up = ITEMS.find(i => i.ref === 'H3');
   const units = (typeof roomS !== 'undefined' && roomS) ? roomS.p.n : (AI_ON ? 6 : 3);
   const rows = aiFilter([
-    ['Grid connection', ai('About 56 kW at full load', 'About 16 kW at full load'), ai('Ask ΔΕΔΔΗΕ for an 85 kVA (No 5) connection before buying the GPU servers', 'It fits a 25 kVA three-phase connection: confirm what the house has')],
+    ['Grid connection', ai('About 81 kW at full load', 'About 41 kW at full load'), ai('Ask ΔΕΔΔΗΕ for an 85 kVA (No 5) connection before buying the GPU servers', 'Ask for a 55 kVA (No 4) three-phase connection; the 25 kVA one is too small')],
     AI_ON && ['GPU servers', 'About three quarters of the whole cost', 'Get quotes. The BoM lets you plan with one server, or none'],
     ['Rack 2 floor and cooling', ai('About 800 kg and up to 34 kW of heat in one rack', 'About 560 kg in one rack'), `A structural engineer for the floor, installer quotes for the ${units} ducted units`],
     ['Core switches', 'Switch A carries all storage, switch B all traffic', 'Pair them with VLT, one bond leg on each'],

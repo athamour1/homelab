@@ -33,7 +33,7 @@ Every VLAN, the IP address of every machine and which switch port each cable lan
 | 140 | Test corosync link 0 | 10.140.0.0/24 | none | Mgmt 2 | Test nodes |
 | 141 | Test corosync link 1 | 10.141.0.0/24 | none | B | Test nodes |
 | 150 | Test migration | 10.150.0.0/24 | none | A | Test nodes |
-| 200 | Retro lab | 10.200.0.0/24 | OPNsense, no internet | B, Catalyst | Rack 3 gear: routers, Sun, PBX, exchange, consoles |
+| 200 | Retro lab | 10.200.0.0/24 | OPNsense, no internet | B, Catalyst, Huawei | Rack 3 gear: routers, Sun, PBX, exchange, consoles. Racks 4 to 6 management |
 | 201 | Lab ISP | 10.201.0.0/29 | OPNsense, filtered internet | B, Catalyst | Cisco 7206 and AS5300 uplinks, speed-test server |
 | 202 | Lab compute | 10.202.0.0/24 | OPNsense, mirrors and CI only | B, lab 10G | RISC-V and Arm lab clusters (k0s) |
 | 203, 204 | Subscriber LANs | 192.168.1.0/24, 192.168.2.0/24 | the subscriber’s NanoPi | Catalyst only | Behind the two lab subscriber routers |
@@ -445,6 +445,242 @@ Each machine’s ports, top of the rack first. Trunks carry several VLANs; the a
 | --- | --- | --- | --- | --- |
 | Network | **Catalyst 3560-24PS** · Fa0/24 | access 200 | 10.200.0.6 | Metering |
 
+### Rack 4
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/1 | access 200 | 10.200.0.60 | Chassis controller; the blades’ iDRACs sit behind it |
+| Fabric A | Passthrough, blades’ LOM | VLAN 200 |  | The 16 M640 NICs, once the chassis is bought |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/2 | access 200 | 10.200.0.61 | Switch admin |
+| FC ports | NetApp FAS2750, R7615 | fibre |  | SAN fabric |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/3 | access 200 | 10.200.0.62 | ONTAP management |
+| FC ports | Brocade 6505 | fibre |  | LUNs for the blades |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/4 | access 200 | 10.200.0.63 | iDRAC |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/5 | access 200 | 10.200.0.64 | Metering |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/6 | access 200 | 10.200.0.65 | Metering |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/24 | access 200 | 10.200.0.85 | OpenVMS and Tru64 |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/25 | access 200 | 10.200.0.86 | AIX and the service processor |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/26 | access 200 | 10.200.0.87 | HP-UX and the MP console |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/27 | access 200 | 10.200.0.88 | Sunshine streams to the houses |
+| Family VLAN link | **Switch B** · 1/1/44 | access 70 | 10.70.0.20 | Moonlight clients on the family LAN |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/28 | access 200 | 10.200.0.89 | iLO |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/29 | access 200 | 10.200.0.90 | BMC |
+| 10GbE | **Switch B** · 1/1/45 | access 33 | 10.33.0.92 | Model serving and training on the old GPUs |
+
+### Rack 5
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| XGE0/0/1 | **Switch B** · 1/1/42 through patch panels G and H | trunk 200 |  | Uplink |
+| Switch admin | in-band | VLAN 200 | 10.200.0.246 | SSH and the console port |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/7 | access 200 | 10.200.0.66 | Serial consoles of racks 4 to 6 |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/8 | access 200 | 10.200.0.67 | NTP and PTP for the lab |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/9 | access 200 | 10.200.0.68 | OLT management |
+| PON ports | Splitters, ONTs | fibre |  | Customer-side GPON |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/10 | access 200 | 10.200.0.69 | Router management |
+| E1 | ADTRAN NetVanta 4660 · A | crossover E1 cable |  | Leased-line pair |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/11 | access 200 | 10.200.0.70 | Router management |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/12 | access 200 | 10.200.0.71 | Admin and SIP trunk to the Asterisk exchange |
+| BRI ports | ISDN phones, fax | ISDN |  | Old-school phones |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/13 | access 200 | 10.200.0.72 | Status and clean shutdown |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/14 | access 200 | 10.200.0.73 | Status and clean shutdown |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/15 | access 200 | 10.200.0.74 | Metering |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/16 | access 200 | 10.200.0.75 | Metering |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/30 | access 200 | 10.200.0.91 | Admin |
+| E1 | USR Total Control · PRI | crossover E1 cable |  | Spare PRI |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/31 | access 200 | 10.200.0.92 | Management card (NMC) |
+| PRI | Asterisk exchange · E1 | E1 cable |  | Dial-in numbers 1 to 4 |
+| Ethernet | Cisco 3640 | direct cable |  | Calls to the lab ISP |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/32 | access 200 | 10.200.0.93 | Management card (NMC) |
+| PRI | Asterisk exchange · E1 | E1 cable |  | Dial-in numbers 5 to 8 |
+| Ethernet | Cisco 3640 | direct cable |  | Calls to the lab ISP |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/33 | access 200 | 10.200.0.94 | Modem-pool router |
+| Fa0/1 | PIX 525 inside | direct cable |  | The lab ISP’s core |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/34 | access 200 | 10.200.0.95 | Firewall admin |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/35 | access 200 | 10.200.0.96 | Failover primary |
+| Failover cable | PIX 515E · failover | serial |  | Stateful failover |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/36 | access 200 | 10.200.0.97 | Failover standby |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/37 | access 200 | 10.200.0.98 | The lab ISP’s home pages |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/38 | access 200 | 10.200.0.99 | Lab ISP mail and web |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/39 | access 200 | 10.200.0.100 | SIP gateway for the modems’ lines |
+| FXS 1 to 24 | The telephone panel | RJ21 |  | Analog lines to the modems |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/40 | access 200 | 10.200.0.101 | Synchronet or Mystic |
+
+### Rack 6
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/17 | access 200 | 10.200.0.76 | Firewall admin |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/18 | access 200 | 10.200.0.77 | SONiC management |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/19 | access 200 | 10.200.0.78 | Junos management |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/20 | access 200 | 10.200.0.79 | IBM i, HMC console and the service processor |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/21 | access 200 | 10.200.0.80 | Supervisor management |
+| Gi1/1 | **Switch B** · 1/1/43 through patch panel I | trunk 200 |  | Uplink for the old switches of rack 6 |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/22 | access 200 | 10.200.0.81 | Status and clean shutdown |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/23 | access 200 | 10.200.0.82 | Status and clean shutdown |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Catalyst 6509** · Gi1/2 | access 200 | 10.200.0.102 | Switch admin |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Catalyst 6509** · Gi1/3 | access 200 | 10.200.0.103 | Switch admin |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Catalyst 6509** · Gi1/4 | access 200 | 10.200.0.104 | Switch admin |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Catalyst 6509** · Gi1/5 | access 200 | 10.200.0.105 | Switch admin |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Catalyst 6509** · Gi1/6 | access 200 | 10.200.0.106 | Switch admin |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Catalyst 6509** · Gi1/7 | access 200 | 10.200.0.107 | Router admin |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Catalyst 6509** · Gi1/8 | access 200 | 10.200.0.108 | NX-OS admin |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Catalyst 6509** · Gi1/9 | access 200 | 10.200.0.109 | EOS admin |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Catalyst 6509** · Gi1/10 | access 200 | 10.200.0.110 | Switch admin |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Catalyst 6509** · Gi1/11 | access 200 | 10.200.0.111 | Switch admin |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/41 | access 200 | 10.200.0.83 | Metering |
+
+| Port | Goes to | VLAN | IP address | Use |
+| --- | --- | --- | --- | --- |
+| Management | **Huawei S5720-52X** · GE0/0/42 | access 200 | 10.200.0.84 | Metering |
+
 ### Outside the racks
 
 | Port | Goes to | VLAN | IP address | Use |
@@ -667,6 +903,10 @@ The same cables seen from each switch, port by port. Use it to label the switch 
 | 1/1/39 | Cabinet E · SFP+ 1 | trunk 60, 71, 72, 79, 74 | single-mode fibre, 10G LR, through the tunnels and ducts |
 | 1/1/40 | Cabinet SE · SFP+ 1 | trunk 60, 71, 72, 79, 75 | single-mode fibre, 10G LR, through the tunnels and ducts |
 | 1/1/41 | Cabinet SW · solar fields · SFP+ 1 | trunk 60, 71, 72, 79 | single-mode fibre, 10G LR, through the tunnels and ducts |
+| 1/1/42 | Huawei S5720-52X · rack 4 to 6 switch · XGE0/0/1 | trunk 200 | patch panels G and H |
+| 1/1/43 | Cisco Catalyst 6509 · Gi1/1 | trunk 200 | patch panel I |
+| 1/1/44 | Gaming server · Family VLAN link | access 70 |  |
+| 1/1/45 | Gigabyte G292-Z46 · older GPU server · 10GbE | access 33 |  |
 | 1/1/49 | GPU server 1 · HGX B300 · 40GbE port 2 | access 10 |  |
 | 1/1/50 | GPU server 2 · HGX B300 · 40GbE port 2 | access 10 |  |
 | 1/1/53 | SIEM heavy node · Security Onion · 100GbE sniff 1 | mirror destination, no VLAN |  |
@@ -912,6 +1152,64 @@ The same cables seen from each switch, port by port. Use it to label the switch 
 | ether4 | Arm lab · MS-R1 nodes 3 and 4 · Node 4 · 10GbE 1 | access 202 |  |
 | ether7 | Switch B · uplink · 1/1/26 | LACP with ether8, trunk 202 | patch panels D and F |
 | ether8 | Switch B · uplink · 1/1/27 | LACP member | patch panels D and F |
+
+| Port | Machine and port | VLAN | Through |
+| --- | --- | --- | --- |
+| GE0/0/1 | Dell M1000e · CMC · Management | access 200 |  |
+| GE0/0/2 | Brocade 6505 · Fibre Channel · Management | access 200 |  |
+| GE0/0/3 | NetApp FAS2750 · Management | access 200 |  |
+| GE0/0/4 | Dell R7615 · DPU and FPGA lab · Management | access 200 |  |
+| GE0/0/5 | PDU I · 3-phase · Management | access 200 |  |
+| GE0/0/6 | PDU J · 3-phase · Management | access 200 |  |
+| GE0/0/7 | Opengear CM8116 · console server · Management | access 200 |  |
+| GE0/0/8 | Meinberg LANTIME M1000 · GPS time · Management | access 200 |  |
+| GE0/0/9 | Datacom DM4612 · GPON OLT · Management | access 200 |  |
+| GE0/0/10 | ADTRAN NetVanta 4660 · B · Management | access 200 |  |
+| GE0/0/11 | ADTRAN NetVanta 4660 · A · Management | access 200 |  |
+| GE0/0/12 | Avaya IP Office 500 V2 · ISDN exchange · Management | access 200 |  |
+| GE0/0/13 | UPS F · Management | access 200 |  |
+| GE0/0/14 | UPS E · Management | access 200 |  |
+| GE0/0/15 | PDU K · Management | access 200 |  |
+| GE0/0/16 | PDU L · Management | access 200 |  |
+| GE0/0/17 | FortiGate 100E · Management | access 200 |  |
+| GE0/0/18 | Edgecore AS7326-56X · SONiC leaf · Management | access 200 |  |
+| GE0/0/19 | Juniper MX80 · Management | access 200 |  |
+| GE0/0/20 | IBM Power S1014 · Management | access 200 |  |
+| GE0/0/21 | Cisco Catalyst 6509 · Management | access 200 |  |
+| GE0/0/22 | UPS H · Management | access 200 |  |
+| GE0/0/23 | UPS G · Management | access 200 |  |
+| GE0/0/24 | DEC AlphaServer DS10L · Management | access 200 |  |
+| GE0/0/25 | IBM pSeries 650 · Management | access 200 |  |
+| GE0/0/26 | HP 9000 rp3440 · Management | access 200 |  |
+| GE0/0/27 | Gaming server · Management | access 200 |  |
+| GE0/0/28 | HP ProLiant DL380p Gen8 · Management | access 200 |  |
+| GE0/0/29 | Gigabyte G292-Z46 · older GPU server · Management | access 200 |  |
+| GE0/0/30 | Livingston PortMaster 3 · Management | access 200 |  |
+| GE0/0/31 | USR Total Control · x2 era · Management | access 200 |  |
+| GE0/0/32 | USR Total Control · V.90 era · Management | access 200 |  |
+| GE0/0/33 | Cisco 3640 · Management | access 200 |  |
+| GE0/0/34 | Cisco PIX 525 · Management | access 200 |  |
+| GE0/0/35 | Cisco PIX 515E · primary · Management | access 200 |  |
+| GE0/0/36 | Cisco PIX 515E · failover · Management | access 200 |  |
+| GE0/0/37 | Cobalt RaQ · Management | access 200 |  |
+| GE0/0/38 | Cobalt RaQ 4 · Management | access 200 |  |
+| GE0/0/39 | Cisco VG224 · Management | access 200 |  |
+| GE0/0/40 | BBS box · Pentium II · Management | access 200 |  |
+| GE0/0/41 | PDU M · Management | access 200 |  |
+| GE0/0/42 | PDU N · Management | access 200 |  |
+
+| Port | Machine and port | VLAN | Through |
+| --- | --- | --- | --- |
+| Gi1/2 | Cisco Catalyst 1900 · Management | access 200 |  |
+| Gi1/3 | Cisco Catalyst 2900XL · Management | access 200 |  |
+| Gi1/4 | Nortel BayStack 450 · Management | access 200 |  |
+| Gi1/5 | Cisco Catalyst 3550-48 · Management | access 200 |  |
+| Gi1/6 | Cisco Catalyst 3750G-24 · Management | access 200 |  |
+| Gi1/7 | Cisco 2811 · Management | access 200 |  |
+| Gi1/8 | Cisco Nexus 5010 · Management | access 200 |  |
+| Gi1/9 | Arista 7050QX-32S · Management | access 200 |  |
+| Gi1/10 | HP ProCurve 2524 · Management | access 200 |  |
+| Gi1/11 | Extreme Summit48 · Management | access 200 |  |
 
 | Port | Machine and port | VLAN | Through |
 | --- | --- | --- | --- |

@@ -1,7 +1,7 @@
 // Power page: three-phase supply, hybrid inverter with LiFePO4 and solar, generator, two UPS (one per phase), PDUs,
 // plus runtime, solar, phase and cooling calculators, and the solar field with its big battery on the main board.
 const POWER = {
-  key: 'power-v13', w: 1300, h: 840, label: 'Power chain: grid, solar field and big battery, roof solar, generator, hybrid inverter, battery, bypass, two UPS, two PDUs',
+  key: 'power-v14', w: 1300, h: 840, label: 'Power chain: grid, solar field and big battery, roof solar, generator, hybrid inverter, battery, bypass, two UPS, two PDUs',
   labelOff: 'Power chain without the AI setup: grid, solar field and big battery, roof solar, generator, hybrid inverter, battery, bypass, two UPS, PDUs',
   nodes: [
     { id: 'grid', x: 20, y: 150, w: 200, h: 100, title: 'Utility supply', sub: '3-phase 400 V, main board with surge protection and the zero-export meter', color: 'ac' },
@@ -21,6 +21,7 @@ const POWER = {
     { id: 'pdue', ai: 'on', x: 560, y: 20, w: 220, h: 80, title: 'PDUs E and F · 3-phase 63 A', sub: 'Two grid circuits, one per PDU, no battery', color: 'rack' },
     { id: 'gpus', ai: 'on', x: 850, y: 20, w: 330, h: 80, title: 'GPU servers ×2 · HGX B300', sub: '16 × 1.1 kW GPUs. Up to 29 kW, about 14.5 kW on average', color: 'gen' },
     { id: 'ac1', x: 600, y: 560, w: 180, h: 90, title: 'Air conditioner 1', sub: 'Main board normally; a changeover moves it here when the main board is dead', color: 'ac' },
+    { id: 'r456', x: 330, y: 150, w: 300, h: 80, title: 'Racks 4 to 6 · blades, telecom, legacy', sub: 'UPS E to H, PDUs I to N, about 11 kW average, 19 kW peak with the chassis', color: 'retro' },
     { id: 'r3p', x: 250, y: 20, w: 250, h: 80, title: 'Rack 3 · retro lab', sub: 'UPS C and D, PDUs G and H, about 1.8 kW', color: 'retro' },
   ],
   edges: [
@@ -43,6 +44,7 @@ const POWER = {
     { a: 'pduc', b: 'rack2', plane: 'rack', label: '230 V', both: false },
     { a: 'grid', b: 'pdue', plane: 'ac', label: '2 × 63 A, main board', both: false },
     { a: 'pdue', b: 'gpus', plane: 'ac', label: '400 V', both: false },
+    { a: 'grid', b: 'r456', plane: 'ac', label: '32 A 3-phase + 2 × 16 A', both: false },
     { a: 'grid', b: 'r3p', plane: 'ac', label: '2 × 16 A', both: false },
   ],
 };
@@ -81,7 +83,7 @@ function initPower() {
   const host = document.getElementById('power');
   host.innerHTML = `
     <h2>Power</h2>
-    <p class="note">Rack 1 draws about 2.7 kW on average and 4.8 kW at peak, and the house network gear in it about 0.5 kW more. Rack 2${ai(' without its GPU servers')} draws about 3.4 kW on average and 4.9 kW at peak, including the SIEM heavy node and the media node. ${ai('The two B300 servers add up to 29 kW, rack 3', 'Rack 3 draws')} about 1.8 kW when everything is on, including the Arm server and the RISC-V boards. Each rack 1 server has two power supplies, one on each feed. ${DRAG_NOTE}</p>
+    <p class="note">Rack 1 draws about 2.7 kW on average and 4.8 kW at peak, and the house network gear in it about 0.5 kW more. Rack 2${ai(' without its GPU servers')} draws about 3.4 kW on average and 4.9 kW at peak, including the SIEM heavy node and the media node. ${ai('The two B300 servers add up to 29 kW, rack 3', 'Rack 3 draws')} about 1.8 kW when everything is on, including the Arm server and the RISC-V boards. Racks 4 to 6 add about 11 kW on average and 19 kW at peak: the M1000e chassis (still a quote, so not in the bill of materials totals), the old GPU server (up to 2.8 kW), the gaming server and the dial-up shelf. Each rack 1 server has two power supplies, one on each feed. ${DRAG_NOTE}</p>
     <div id="power-diagram"></div>
     <div class="tools"><button type="button" id="power-reset">Reset layout</button></div>
     ${legendHTML([['AC', COL.ac], ['DC / battery', COL.dc], ['Solar', COL.pv], ['Generator', COL.gen], ['Control signal', COL.signal, true], ['Rack feed', COL.rack]])}
@@ -96,6 +98,7 @@ function initPower() {
       <li><b>Inverter service.</b> The manual bypass switch feeds both UPS units and PDU C straight from the grid.</li>
       <li><b>Rack 2.</b> PDUs C and D take phase L3 straight from the inverter, with no UPS. On the 10 kWh battery, the test cluster, bulk storage and media node shut down after a few minutes, so the battery serves rack 1 and the SIEM heavy node. They stay off until the main board is back: the generator’s power goes to rack 1 and the cooling.</li>
       ${ai('<li><b>GPU servers.</b> They run from the main board on their own circuits, outside the inverter. In a power cut they shut down cleanly, so the big battery is kept for the rest of the site. The 10 kWh battery, the inverter and the generator are not sized for them.</li>', '')}
+      <li><b>Racks 4 to 6.</b> Rack 4’s chassis takes a three-phase 32 A circuit from the main board on PDUs I and J; racks 5 and 6 each have two UPS (E and F, G and H) on 16 A circuits, with PDUs K to N behind them. None is on the inverter. The big battery carries them in a cut; when it is empty the UPS give the telecom and legacy gear a few minutes to shut down cleanly, and the chassis shuts down at once.</li>
       <li><b>Rack 3.</b> Two 16 A circuits from the main board feed UPS C and UPS D, which feed PDUs G and H. The big battery keeps it running in a power cut; if that runs out, the UPS run the lab for a few minutes and shut it down cleanly. It is not on the inverter.</li>
     </ol>
 
@@ -114,12 +117,13 @@ function initPower() {
       ['changed', 'Rack 2 on phase L3 without a UPS.', 'Each UPS must carry all of rack 1 on its own, and that already uses most of its 5.3 kW. Rack 2 therefore runs from the inverter directly. Server power supplies usually ride through a switchover of a few milliseconds; if one does not, only rack 2 restarts.'],
       AI_ON && ['changed', 'GPU servers on their own grid feeds.', 'Sixteen 1.1 kW B300 GPUs and their servers draw up to about 29 kW, more than twice the whole inverter. They get two three-phase 63 A circuits, one per PDU, and skip the inverter and its battery. With one feed lost, the other carries both servers at about 42 A per phase.'],
       AI_ON && ['check', 'Power supply inlets.', 'Each B300 server has six 6.6 kW power supplies. With one feed lost, three of them carry the server at about 21 A each, more than the 16 A a C19/C20 cord is rated for. Get the inlet type and cord set from the server vendor, and buy PDUs E and F with matching outlets.'],
-      !AI_ON && ['changed', 'Ducted cooling.', 'Without the GPU servers the peak heat is about 13 kW. A drywall partition at the rack fronts splits the room into a cold and a hot side, and three 12.5 kW ducted units above the hot side, two plus a spare, cover all three racks. See the Room page.'],
-      AI_ON && ['changed', 'Ducted cooling for the whole room.', 'Rack 2 alone makes up to 34 kW of heat. A drywall partition at the rack fronts splits the room into a cold side in front and a hot side behind, so no hot air reaches the fronts. Six 14 kW ducted units above the hot side, five plus a spare, take the hot air and blow it back cold into the cold side. See the Room page.'],
-      !AI_ON && ['ok', 'Your grid connection.', 'At full load the whole site draws about 16 kW: about 12 kW of IT plus 4 kW of cooling. A 25 kVA three-phase connection (ΔΕΔΔΗΕ No 2) covers it with room to spare.'],
-      AI_ON && ['check', 'Your grid connection.', 'At full load the whole site draws about 56 kW: about 41 kW of IT, most of it the two B300 servers, plus about 15 kW of cooling. ΔΕΔΔΗΕ’s three-phase No 4 connection is 55 kVA, which is too small, so ask for No 5 (85 kVA) before buying the GPU servers. Above 55 kW the meter needs current transformers.'],
+      !AI_ON && ['changed', 'Ducted cooling.', 'Without the GPU servers the peak heat is about 31 kW. A drywall partition at the rack fronts splits the room into a cold and a hot side, and six 12.5 kW ducted units above the hot side, five plus a spare, cover all six racks. See the Room page.'],
+      AI_ON && ['changed', 'Ducted cooling for the whole room.', 'Rack 2 alone makes up to 34 kW of heat. A drywall partition at the rack fronts splits the room into a cold side in front and a hot side behind, so no hot air reaches the fronts. Nine 14 kW ducted units above the hot side, eight plus a spare, take the hot air and blow it back cold into the cold side. See the Room page.'],
+      !AI_ON && ['check', 'Your grid connection.', 'At full load the whole site draws about 41 kW: about 31 kW of IT plus 10 kW of cooling. A 25 kVA connection (No 2) is too small; ask for No 4 (55 kVA).'],
+      AI_ON && ['check', 'Your grid connection.', 'At full load the whole site draws about 81 kW: about 60 kW of IT, most of it the two B300 servers, plus about 21 kW of cooling. ΔΕΔΔΗΕ’s three-phase No 4 connection is 55 kVA, which is too small, so ask for No 5 (85 kVA) before buying the GPU servers. Above 55 kW the meter needs current transformers.'],
       !AI_ON && ['changed', 'Solar share.', 'The 13.5 kWp roof array alone covers about a seventh of the year’s electricity. With the solar field and its 215 kWh battery (below) it is about nine tenths, and with the building’s roof array 98 %.'],
       AI_ON && ['changed', 'Solar share.', 'The 13.5 kWp roof array alone covers about 5 % of the new load. With the solar field and its 215 kWh battery (below) it is a little over two fifths, and with the building’s roof array 56 %.'],
+      ['check', 'Racks 4 to 6 add heat.', 'The chassis alone is 5 to 7 kW; racks 4 to 6 together are about 19 kW at peak. The cooling grew to match: six 12.5 kW units without the B300 servers, nine 14 kW units with them (see the Room page). Skipping the chassis saves about one unit.'],
       ['check', 'Rack 1 is near the UPS limit.', 'At peak with one feed lost, one UPS carries about 5.1 kW against its 5.3 kW rating. If rack 1 grows, move to 8 kVA UPS units.'],
       ['check', 'Inverter datasheet.', 'Confirm the per-phase limit and the switchover time on the model you buy before ordering.'],
     ])}
@@ -202,12 +206,12 @@ function initPower() {
 
     <h2>Heat and cooling</h2>
     <div class="calc">
-      <label>IT load, all racks and house gear (kW)<input id="cool-it" type="number" value="${ai('21.4', '6.9')}" min="0" step="0.1"></label>
-      <label>Peak IT load (kW)<input id="cool-peak" type="number" value="${ai('40.8', '11.8')}" min="0" step="0.1"></label>
+      <label>IT load, all racks and house gear (kW)<input id="cool-it" type="number" value="${ai('33', '18.5')}" min="0" step="0.1"></label>
+      <label>Peak IT load (kW)<input id="cool-peak" type="number" value="${ai('60', '31')}" min="0" step="0.1"></label>
       <label>Air conditioner efficiency (COP)<input id="cool-cop" type="number" value="3" min="1" step="0.1"></label>
     </div>
     <p class="result" id="cool-out"></p>
-    <p class="note">UPS and inverter losses add heat on top of the IT load; the figures include about 8%. ${ai('Six 14 kW ducted units cover it: five carry the peak on a 40 °C day and the sixth is the spare for summer failures.', 'Three 12.5 kW ducted units cover it: two carry the peak and the third is the spare for summer failures.')} The Room page places them.</p>
+    <p class="note">UPS and inverter losses add heat on top of the IT load; the figures include about 8%. ${ai('Nine 14 kW ducted units cover it: eight carry the peak on a 40 °C day and the ninth is the spare for summer failures.', 'Six 12.5 kW ducted units cover it: five carry the peak and the sixth is the spare for summer failures.')} The Room page places them.</p>
 
     <h2>Phase and feed load</h2>
     <p id="phase-out" class="result"></p>`;

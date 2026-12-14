@@ -20,3 +20,4 @@ How to build the [plan](../plan/README.md), in order. Each chapter says which bu
 | 13 | [Retro lab, Arm and RISC-V](13-retro-lab.md) | Rack 3 build order, outside lines, lifeline, lab subscriber lines |
 | 14 | [Side quests](14-side-quests.md) | Order, rules, the observatory test |
 | 15 | [Operations](15-operations.md) | Upgrades, failures, checklists, adding and removing people |
+| 16 | [Racks 4 to 6](16-racks-4-to-6.md) | The M1000e chassis, telecom 2 (fibre, ISDN, leased lines), legacy enterprise and the SDN core |

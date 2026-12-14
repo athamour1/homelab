@@ -4,13 +4,13 @@
 
 ## The building
 
-The work-and-play building in the field, separate from the house. The office and the datacenter are exactly as on the Room page; round them a 2 m hallway down the west side to the home theater, its AV room, the music room, the WC and the kitchen (with a storage room behind them), the hall to the south, a radio shack and a power room to the east and an open courtyard to the west. The server room’s outdoor AC units hang on the outside of its north wall, behind the hot side. One storey, 3 m ceilings, a flat roof covered in solar. To scale, north up; walk through it on the [3D view](#room3d).
+The work-and-play building in the field, separate from the house. The office and the datacenter are exactly as on the Room page; round them a 2 m hallway down the west side to the home theater, its AV room, the music room, the WC and the kitchen (with a storage room behind them), the hall to the south, a radio shack and a power room to the east. The glass server room reaches 3 m further west, over what was the courtyard, to take more racks. All the outdoor AC units, the server room’s and the comfort splits’, hang on the outside of its north wall, behind the hot side. One storey, 3 m ceilings, a flat roof covered in solar. To scale, north up; walk through it on the [3D view](#room3d).
 
 | Figure | Value | Detail |
 | --- | --- | --- |
-| Floor area | 436 m² | Inside the outer walls, less the open-air courtyard. 21.3 × 21.0 m outside |
-| Roof solar | 49.5 kWp | 88 panels: 30 × 450 W for the hybrid inverter (13.5 kWp) and 58 × 620 W on their own 25 kW inverter (36 kWp, about 48,600 kWh a year) |
-| Building, one-time | € 739,459 | Shell, fit-out, rooms and roof solar, from the [Building BoM](building-bill-of-materials.md). The datacenter is on its own list |
+| Floor area | 448 m² | Inside the outer walls. 21.3 × 21.0 m outside |
+| Roof solar | 55.7 kWp | 98 panels: 30 × 450 W for the hybrid inverter (13.5 kWp) and 68 × 620 W on their own 25 kW inverter (42.2 kWp, about 56,970 kWh a year) |
+| Building, one-time | € 755,029 | Shell, fit-out, rooms and roof solar, from the [Building BoM](building-bill-of-materials.md). The datacenter is on its own list |
 
 ![Floor plan of the work-and-play building: theater, music room, WC and kitchen along the west, a 2 m hallway, the datacenter, office and hall](../img/building-1.png)
 
@@ -27,9 +27,8 @@ Line colours: Work: datacenter, power room, office, radio shack, Play: hall, the
 | **Passage to the storage** | 2.50 × 1.00 m | 2.5 m² | A 1 m passage behind a door from the hallway, between the WC and the kitchen, open to the storage room |
 | **Kitchen** | 2.50 × 3.16 m | 7.9 m² | 3 m of units along the west wall with the appliances |
 | **Storage** | 4.38 × 6.44 m | 28.2 m² | Steel shelving on three walls, and the stair down to the makerspace and on to the bunker; reached by its own passage, with a door at the hallway |
-| **Hallway** | 2.00 × 20.50 m | 41.0 m² | Joins the theater, AV room, music room, WC, kitchen and the storage passage; three oak slat screens with gaps between them divide it from the hall south of the office; a door to the courtyard |
-| **Courtyard** | 2.88 × 4.00 m | 11.5 m² | Open to the sky behind a timber screen. The comfort wall splits’ outdoor units stand here; the server room’s hang on its north wall |
-| **Datacenter** | 5.60 × 4.00 m | 22.4 m² | The glass server room, unchanged: see the Room page |
+| **Hallway** | 2.00 × 20.50 m | 41.0 m² | Joins the theater, AV room, music room, WC, kitchen and the storage passage; three oak slat screens with gaps between them divide it from the hall south of the office |
+| **Datacenter** | 8.60 × 4.00 m | 34.4 m² | The glass server room: the Room page’s room, widened 3 m to the west over the old courtyard into a rack bay for more racks. The first rack there holds a Dell M1000e blade chassis (the quote, not yet bought) |
 | **Power room** | 2.88 × 4.00 m | 11.5 m² | Main board, battery transfer switch, hybrid inverter and its battery, the roof inverter, the bypass. Its own door outside |
 | **Office** | 8.60 × 4.88 m | 42.0 m² | The desk facing the far wall, as on the Room page; three cube bookshelves on the west wall, a sofa on the east wall by the door to the radio shack |
 | **Radio shack** | 2.88 × 4.88 m | 14.1 m² | Two workbenches in an L in the south-east corner: the radios along the east wall, a small electronics bench on the south. A door to the power room |
@@ -37,14 +36,14 @@ Line colours: Work: datacenter, power room, office, radio shack, Play: hall, the
 
 ## Below ground
 
-- **The makerspace**, the basement under the whole building, 448 m², 2.5 m high, down the stair in the storage room. A wood shop on the west: table saw, bandsaw, drill press, metal lathe, dust extraction, a timber rack and a workbench. Digital fabrication in the middle: a 3 × 2 m CNC router, a 100 W laser cutter, a print farm of 24 FDM printers and two resin printers. On the east: an electronics bench, a welding bay and the compressor. Tool walls, rolling tool chests, a sewing and vinyl table and material shelves.
+- **The makerspace**, the basement under the whole building, 448 m², 3 m high, down the stair in the storage room; the tunnels from the houses come in three steps above its floor, each with a door at both ends. They and the stair meet in a walled lobby, with two doors into the workshops. A ramp on the west side runs down to a 3.6 m roll-up hangar door, with a sliding gate at the top. A wood shop on the west: table saw, bandsaw, drill press, metal lathe, dust extraction, a timber rack and a workbench. Digital fabrication in the middle: a 3 × 2 m CNC router, a 100 W laser cutter, a print farm of 24 FDM printers and two resin printers. On the east: an electronics bench, a welding bay and the compressor. Tool walls, rolling tool chests, a sewing and vinyl table and material shelves.
 - The tunnels from the three houses come in on its north and south sides; the way between them is kept clear.
-- **The bunker**, a floor further down under the west half, reached by a second flight beside the first: 40 cm of reinforced concrete, 2.6 m high. An airlock at the foot of the stair with the NBC air filtration, two 1,000 L water tanks and a 15 kWh battery; then a steel blast door into the room, with six bunks, a table for six, a kitchenette, three months of supplies and a radio desk.
+- **The bunker**, a floor further down under the west half, reached by a second flight under the first, going the same way: 40 cm of reinforced concrete, 2.6 m high. An airlock at the foot of the stair with the NBC air filtration, two 1,000 L water tanks and a 15 kWh battery; then a steel blast door into the room, with six bunks, a table for six, a kitchenette, three months of supplies and a radio desk.
 
 ## Roof
 
-Every panel on the roof: east–west tents at 10°, 30 cm walkways between them, 1 m clear of the edge and of the open courtyard. Low tents keep the wind load down and need no holes in the roof; the panels sit on ballast. The 30 next to the power room are the hybrid inverter’s (P9 on the datacenter’s list); the rest are 620 W panels, the same as the field, on a 25 kW inverter in the power room (BR1–BR3 on the Building BoM). The Power page counts them with the field.
+Every panel on the roof: east–west tents at 10°, 30 cm walkways between them, 1 m clear of the edge. Low tents keep the wind load down and need no holes in the roof; the panels sit on ballast. The 30 next to the power room are the hybrid inverter’s (P9 on the datacenter’s list); the rest are 620 W panels, the same as the field, on a 25 kW inverter in the power room (BR1–BR3 on the Building BoM). The Power page counts them with the field.
 
 ![Roof plan: the solar panels in east–west rows over the whole roof](../img/building-2.png)
 
-Line colours: Hybrid inverter, 30 × 450 W, Roof array, 58 × 620 W, Ridge of each tent (dashed).
+Line colours: Hybrid inverter, 30 × 450 W, Roof array, 68 × 620 W, Ridge of each tent (dashed).

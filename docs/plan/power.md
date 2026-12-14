@@ -4,7 +4,7 @@
 
 ## Power
 
-Rack 1 draws about 2.7 kW on average and 4.8 kW at peak, and the house network gear in it about 0.5 kW more. Rack 2 without its GPU servers draws about 3.4 kW on average and 4.9 kW at peak, including the SIEM heavy node and the media node. The two B300 servers add up to 29 kW, rack 3 about 1.8 kW when everything is on, including the Arm server and the RISC-V boards. Each rack 1 server has two power supplies, one on each feed. Drag a box and its lines re-route around the others. Hover a box to highlight its lines. Your layout is kept in this browser.
+Rack 1 draws about 2.7 kW on average and 4.8 kW at peak, and the house network gear in it about 0.5 kW more. Rack 2 without its GPU servers draws about 3.4 kW on average and 4.9 kW at peak, including the SIEM heavy node and the media node. The two B300 servers add up to 29 kW, rack 3 about 1.8 kW when everything is on, including the Arm server and the RISC-V boards. Racks 4 to 6 add about 11 kW on average and 19 kW at peak: the M1000e chassis (still a quote, so not in the bill of materials totals), the old GPU server (up to 2.8 kW), the gaming server and the dial-up shelf. Each rack 1 server has two power supplies, one on each feed. Drag a box and its lines re-route around the others. Hover a box to highlight its lines. Your layout is kept in this browser.
 
 ![Power chain: grid, solar field and big battery, roof solar, generator, hybrid inverter, battery, bypass, two UPS, two PDUs](../img/power-1.png)
 
@@ -20,7 +20,8 @@ Line colours: AC, DC / battery, Solar, Generator, Control signal (dashed), Rack 
 6. **Inverter service.** The manual bypass switch feeds both UPS units and PDU C straight from the grid.
 7. **Rack 2.** PDUs C and D take phase L3 straight from the inverter, with no UPS. On the 10 kWh battery, the test cluster, bulk storage and media node shut down after a few minutes, so the battery serves rack 1 and the SIEM heavy node. They stay off until the main board is back: the generator’s power goes to rack 1 and the cooling.
 8. **GPU servers.** They run from the main board on their own circuits, outside the inverter. In a power cut they shut down cleanly, so the big battery is kept for the rest of the site. The 10 kWh battery, the inverter and the generator are not sized for them.
-9. **Rack 3.** Two 16 A circuits from the main board feed UPS C and UPS D, which feed PDUs G and H. The big battery keeps it running in a power cut; if that runs out, the UPS run the lab for a few minutes and shut it down cleanly. It is not on the inverter.
+9. **Racks 4 to 6.** Rack 4’s chassis takes a three-phase 32 A circuit from the main board on PDUs I and J; racks 5 and 6 each have two UPS (E and F, G and H) on 16 A circuits, with PDUs K to N behind them. None is on the inverter. The big battery carries them in a cut; when it is empty the UPS give the telecom and legacy gear a few minutes to shut down cleanly, and the chassis shuts down at once.
+10. **Rack 3.** Two 16 A circuits from the main board feed UPS C and UPS D, which feed PDUs G and H. The big battery keeps it running in a power cut; if that runs out, the UPS run the lab for a few minutes and shut it down cleanly. It is not on the inverter.
 
 ## Concept check
 
@@ -38,9 +39,10 @@ Line colours: AC, DC / battery, Solar, Generator, Control signal (dashed), Rack 
 - *Changed* · **Rack 2 on phase L3 without a UPS.** Each UPS must carry all of rack 1 on its own, and that already uses most of its 5.3 kW. Rack 2 therefore runs from the inverter directly. Server power supplies usually ride through a switchover of a few milliseconds; if one does not, only rack 2 restarts.
 - *Changed* · **GPU servers on their own grid feeds.** Sixteen 1.1 kW B300 GPUs and their servers draw up to about 29 kW, more than twice the whole inverter. They get two three-phase 63 A circuits, one per PDU, and skip the inverter and its battery. With one feed lost, the other carries both servers at about 42 A per phase.
 - *Check* · **Power supply inlets.** Each B300 server has six 6.6 kW power supplies. With one feed lost, three of them carry the server at about 21 A each, more than the 16 A a C19/C20 cord is rated for. Get the inlet type and cord set from the server vendor, and buy PDUs E and F with matching outlets.
-- *Changed* · **Ducted cooling for the whole room.** Rack 2 alone makes up to 34 kW of heat. A drywall partition at the rack fronts splits the room into a cold side in front and a hot side behind, so no hot air reaches the fronts. Six 14 kW ducted units above the hot side, five plus a spare, take the hot air and blow it back cold into the cold side. See the Room page.
-- *Check* · **Your grid connection.** At full load the whole site draws about 56 kW: about 41 kW of IT, most of it the two B300 servers, plus about 15 kW of cooling. ΔΕΔΔΗΕ’s three-phase No 4 connection is 55 kVA, which is too small, so ask for No 5 (85 kVA) before buying the GPU servers. Above 55 kW the meter needs current transformers.
+- *Changed* · **Ducted cooling for the whole room.** Rack 2 alone makes up to 34 kW of heat. A drywall partition at the rack fronts splits the room into a cold side in front and a hot side behind, so no hot air reaches the fronts. Nine 14 kW ducted units above the hot side, eight plus a spare, take the hot air and blow it back cold into the cold side. See the Room page.
+- *Check* · **Your grid connection.** At full load the whole site draws about 81 kW: about 60 kW of IT, most of it the two B300 servers, plus about 21 kW of cooling. ΔΕΔΔΗΕ’s three-phase No 4 connection is 55 kVA, which is too small, so ask for No 5 (85 kVA) before buying the GPU servers. Above 55 kW the meter needs current transformers.
 - *Changed* · **Solar share.** The 13.5 kWp roof array alone covers about 5 % of the new load. With the solar field and its 215 kWh battery (below) it is a little over two fifths, and with the building’s roof array 56 %.
+- *Check* · **Racks 4 to 6 add heat.** The chassis alone is 5 to 7 kW; racks 4 to 6 together are about 19 kW at peak. The cooling grew to match: six 12.5 kW units without the B300 servers, nine 14 kW units with them (see the Room page). Skipping the chassis saves about one unit.
 - *Check* · **Rack 1 is near the UPS limit.** At peak with one feed lost, one UPS carries about 5.1 kW against its 5.3 kW rating. If rack 1 grows, move to 8 kVA UPS units.
 - *Check* · **Inverter datasheet.** Confirm the per-phase limit and the switchover time on the model you buy before ordering.
 
@@ -127,13 +129,13 @@ The yield figure is a placeholder. Check it for your roof with the EU PVGIS tool
 
 **Calculator** (defaults; change them in the interactive page):
 
-- IT load, all racks and house gear (kW): 21.4
-- Peak IT load (kW): 40.8
+- IT load, all racks and house gear (kW): 33
+- Peak IT load (kW): 60
 - Air conditioner efficiency (COP): 3
 
-**Result:** Heat to remove: 23.1 kW on average (78,900 BTU/h), 44.1 kW at peak (150,300 BTU/h). Size cooling for at least 53 kW. The air conditioner draws about 7.7 kW, which is 5624 kWh per month.
+**Result:** Heat to remove: 35.6 kW on average (121,600 BTU/h), 64.8 kW at peak (221,100 BTU/h). Size cooling for at least 78 kW. The air conditioner draws about 11.9 kW, which is 8672 kWh per month.
 
-UPS and inverter losses add heat on top of the IT load; the figures include about 8%. Six 14 kW ducted units cover it: five carry the peak on a 40 °C day and the sixth is the spare for summer failures. The Room page places them.
+UPS and inverter losses add heat on top of the IT load; the figures include about 8%. Nine 14 kW ducted units cover it: eight carry the peak on a 40 °C day and the ninth is the spare for summer failures. The Room page places them.
 
 ## Phase and feed load
 
