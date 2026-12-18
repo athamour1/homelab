@@ -170,13 +170,40 @@ function rackBack(r) {
   return c;
 }
 
+// Every light in the scene costs every pixel drawn, lit by it or not, and the site has over thirty point lights (rooms,
+// houses, LED washes). So those stay in the scene only as settings, hidden, and a few real lights take the place of the
+// nearest lit ones before each frame. Their number never changes, so the shaders are compiled once and nothing stalls
+// as you walk; a light near the edge of the few fades in and out instead of popping.
+const LIGHT_POOL = 8, LIGHT_FADE = 2;
+function poolLights(sc, n) {
+  const src = []; sc.traverse(o => { if (o.isPointLight) src.push(o); });
+  src.forEach(l => { l.visible = false; });
+  const pool = Array.from({ length: n }, () => { const l = new THREE.PointLight(0xffffff, 0, 1, 2); sc.add(l); return l; });
+  const cand = src.map(l => ({ l, p: new THREE.Vector3(), d: 0 }));
+  return cam => {
+    const lit = [];
+    for (const c of cand) { if (!(c.l.intensity > 0)) continue; c.l.getWorldPosition(c.p); c.d = c.p.distanceTo(cam) - (c.l.distance || 50); lit.push(c); }
+    lit.sort((a, b) => a.d - b.d);
+    const edge = lit.length > n ? lit[n].d : Infinity;
+    pool.forEach((l, i) => {
+      const c = lit[i]; if (!c) { l.intensity = 0; return; }
+      l.position.copy(c.p); l.color.copy(c.l.color); l.distance = c.l.distance; l.decay = c.l.decay;
+      l.intensity = c.l.intensity * Math.min(1, (edge - c.d) / LIGHT_FADE);
+    });
+  };
+}
+
 export async function mount(host, ui) {
   const W0 = () => host.clientWidth, H0 = () => host.clientHeight;
   // fetch every model at once, so the bar moves from the start and the build finds them ready
   loadState.cb = p => { if (ui.onProgress) ui.onProgress(p); }; loadState.cb(0.08);
   Object.keys(MODEL_BYTES).forEach(n => loadModel(n).catch(() => {}));
   const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  // sharpness: up to 1.5 device pixels per CSS pixel (a 2x screen with antialiasing barely looks different, and draws
+  // 44 % fewer pixels); if frames still come slower than about 30 a second while you move, it steps down further
+  let prK = 1;
+  const pixelRatio = () => Math.max(0.75, Math.min(window.devicePixelRatio || 1, 1.5) * prK);
+  renderer.setPixelRatio(pixelRatio());
   renderer.setSize(W0(), H0());
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -190,7 +217,15 @@ export async function mount(host, ui) {
 
   let scene = null, plan = null, cut = false, air = false, built = null, frame = 0;
   const sound = makeRoomSound();
-  const render = () => { if (frame) return; frame = requestAnimationFrame(() => { frame = 0; if (scene) { applyCut(); if (built && built.follow) built.follow(camera.position, built.lightsOn !== false); renderer.render(scene, camera); soundMix(); } }); };
+  // frame pacing, while frames come back to back (moving, walking): a slow average lowers the resolution a step
+  let lastF = 0, avgF = 0, nF = 0;
+  const pace = now => {
+    const dt = now - lastF; lastF = now;
+    if (dt > 150) { nF = 0; avgF = 0; return; } // a pause, a first frame or a one-off stall: start again
+    avgF = nF ? avgF * 0.92 + dt * 0.08 : dt; nF++;
+    if (nF > 45 && avgF > 34 && pixelRatio() > 0.75) { prK *= 0.8; renderer.setPixelRatio(pixelRatio()); renderer.setSize(W0(), H0()); nF = 0; avgF = 0; }
+  };
+  const render = () => { if (frame) return; frame = requestAnimationFrame(now => { frame = 0; pace(now); if (scene) { applyCut(); if (built && built.follow) built.follow(camera.position, built.lightsOn !== false); if (built && built.lightPool) built.lightPool(camera.position); renderer.render(scene, camera); soundMix(); } }); };
   controls.addEventListener('change', render);
 
 
@@ -285,7 +320,7 @@ export async function mount(host, ui) {
     const ceilingM = mat(0xf1f1ee, 0.9, 0, { side: THREE.DoubleSide });
 
     // floors: the cold side with a soft reflection, the hot side plain, the house outside in oak
-    const refl = new Reflector(new THREE.PlaneGeometry(RW, COLD), { textureWidth: 1024, textureHeight: 1024, color: 0x5d5e5b });
+    const refl = new Reflector(new THREE.PlaneGeometry(RW, COLD), { textureWidth: 512, textureHeight: 512, color: 0x5d5e5b });
     refl.rotation.x = -Math.PI / 2; refl.position.set(RW / 2, 0, PZ / 2); sc.add(refl); keep.refl = refl;
     // the reflection redraws the whole site, doubling a frame's cost; outside the server room the floor keeps its last one
     { const draw = refl.onBeforeRender; refl.onBeforeRender = (...a) => { if (refl.live || !refl.seen) { refl.seen = true; draw.apply(refl, a); } }; }
@@ -454,11 +489,16 @@ export async function mount(host, ui) {
     // lights: LED panels in the cold ceiling, one in the hot side, a soft fill, warm light in the house
     const lanes = plan.units.map(u => cm(u.x + u.uw / 2));
     const panelM = mat(0xffffff, 0.4, 0, { emissive: 0xf4f7ff, emissiveIntensity: 2.2 });
-    for (let k = 0; k < lanes.length - 1; k++) {
-      const lx = (lanes[k] + lanes[k + 1]) / 2, lz = PZ + 0.55;
-      keep.ceilings.push(plane(0.6, 0.6, panelM, lx, FC - 0.004, lz, Math.PI / 2));
-      const l = new THREE.RectAreaLight(0xf2f5ff, 9, 0.6, 0.6); l.position.set(lx, FC - 0.01, lz); l.lookAt(lx, 0, lz); sc.add(l); keep.room.push(l);
-    }
+    // an area light is the dearest kind to draw, so the row of panels shares one, as long as the row and as bright in all
+    { const lz = PZ + 0.55, xs = [];
+      for (let k = 0; k < lanes.length - 1; k++) {
+        const lx = (lanes[k] + lanes[k + 1]) / 2; xs.push(lx);
+        keep.ceilings.push(plane(0.6, 0.6, panelM, lx, FC - 0.004, lz, Math.PI / 2));
+      }
+      if (xs.length) {
+        const x0 = Math.min(...xs) - 0.3, x1 = Math.max(...xs) + 0.3, w = x1 - x0;
+        const l = new THREE.RectAreaLight(0xf2f5ff, 9 * xs.length * 0.6 / w, w, 0.6); l.position.set((x0 + x1) / 2, FC - 0.01, lz); l.lookAt((x0 + x1) / 2, 0, lz); sc.add(l); keep.room.push(l);
+      } }
     const hl = new THREE.RectAreaLight(0xf2f5ff, 14, 1.2, 0.3); hl.position.set(RW / 2, FC - 0.01, BZ + 0.6); hl.lookAt(RW / 2, 0, BZ + 0.6); sc.add(hl); keep.room.push(hl);
     keep.ceilings.push(plane(1.2, 0.3, panelM, RW / 2, FC - 0.004, BZ + 0.6, Math.PI / 2));
     keep.hemi = new THREE.HemisphereLight(0xdfe7ff, 0x3a3530, 0.3); sc.add(keep.hemi);
@@ -881,6 +921,7 @@ export async function mount(host, ui) {
     // swap the scene in, freeing the old one
     const old = scene, oldBuilt = built;
     scene = sc; built = keep;
+    keep.lightPool = poolLights(sc, LIGHT_POOL);
     if (oldBuilt && oldBuilt.cctvFeeds) oldBuilt.cctvFeeds.forEach(f => f.rt.dispose());
     paintLights(); paintOffice(); paintRooms(); paintStatus(); drawDash(); drawBoards(); cctvTick();
     if (keep.speakerPos) sound.speakers(keep.speakerPos);
