@@ -438,7 +438,7 @@ The figures in this table are estimates, not measurements. Speed depends on the 
 - *Changed* · **M-DISC for what cannot be replaced.** Photos and documents also go on write-once discs once a year. A third kind of medium that no software can wipe, kept at the friend’s house.
 - *Changed* · **A tape tier.** An LTO-9 autoloader under the SIEM node takes the PBS datastore to tape. Tapes on a shelf cannot be reached by ransomware or a stolen admin login, which the online off-site copies can.
 - *Check* · **GPU server price.** Configured HGX B300 servers were priced at about $551,000 to 600,000 each in late 2026, with lead times of up to several months. The BoM uses €550,000 each, about three quarters of the whole plan. Get quotes, and set the qty to 1 to start with one.
-- *Check* · **Power and cooling for the GPUs.** Both servers at full load draw about 29 kW and turn it into heat. They get two 63 A three-phase circuits, the room gets six ducted units behind a drywall partition, and the grid connection must grow. See the power page.
+- *Check* · **Power and cooling for the GPUs.** Both servers at full load draw about 29 kW and turn it into heat. They get two 63 A three-phase circuits, the room gets nine 14 kW ducted units behind a drywall partition, and the grid connection must grow. See the power page.
 - *Check* · **Home Assistant stays out of Kubernetes.** Its add-ons, backups and updates are built for Home Assistant OS. Use a network Zigbee coordinator so the VM can move between nodes.
 - *Check* · **Frigate stays on the NVR.** The cameras live on VLAN 60 with no route to the lab. Frigate on the NVR keeps it that way.
 - *Correct* · **No separate object store.** Ceph RGW provides the S3 buckets for Harbor, Loki, Velero and database backups.

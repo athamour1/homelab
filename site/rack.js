@@ -226,7 +226,7 @@ let rackView = 'diagram';
 const rackUH = () => (rackView === 'photo' ? RACK_PHOTO_UH : UH);
 let rackCur = 'r1';
 let rackSel = null;
-let rackRow = false; // all three racks side by side
+let rackRow = false; // all six racks side by side
 // Left to right as you face the rack fronts from the cold side, the same order as on the Room page.
 const RACK_ORDER = ['r6', 'r5', 'r4', 'r1', 'r2', 'r3']; // the rack bay's three, then the main room's, as on the Room page
 const RACK_MAIN = ['r1', 'r2', 'r3']; // the racks in the main room
@@ -249,8 +249,8 @@ function rackFactsHTML(rack, used) {
 
 function rowFactsHTML() {
   const wide = RACK_ORDER.reduce((t, id) => t + RACK_CAB[id]()[0], 0);
-  return `<h2>All three racks</h2>
-    <p class="note">Seen from the cold side, the way they stand in the room: rack 1 on the left. Cabinets and ${rackView === 'photo' ? 'photos' : 'devices'} are drawn to scale. Click a device for its full sheet.</p>
+  return `<h2>All six racks</h2>
+    <p class="note">Seen from the cold side, the way they stand in the room: the rack bay’s racks 6, 5 and 4 on the left, then racks 1, 2 and 3. Cabinets and ${rackView === 'photo' ? 'photos' : 'devices'} are drawn to scale. Click a device for its full sheet.</p>
     <dl>${RACK_ORDER.map(id => { const r = RACKS[id]; const [w, dep] = RACK_CAB[id](); return `<dt>${esc(r.label)}</dt><dd>${rackUsed(r)} of ${RACK_U} U used · cabinet ${w} × ${dep} mm</dd>`; }).join('')}
     <dt>The row</dt><dd>${(wide / 1000).toFixed(1).replace('.0', '')} m wide and about 2 m tall, fronts in one line.</dd></dl>`;
 }
@@ -305,7 +305,7 @@ function renderRackPage() {
     <div class="subtabs" role="tablist" aria-label="Racks">
       ${Object.entries(RACKS).map(([id, r]) => { const on = !rackRow && id === rackCur; return `<button type="button" role="tab" data-rack="${id}" aria-selected="${on}" class="${on ? 'on' : ''}">${esc(r.label)}</button>`; }).join('')}
       <span class="viewswitch" role="group" aria-label="Rack view">${[['diagram', 'Diagram'], ['photo', 'Photos']].map(([v, t]) => `<button type="button" data-view="${v}" aria-pressed="${v === rackView}" class="${v === rackView ? 'on' : ''}">${t}</button>`).join('')}</span>
-      <button type="button" class="rowswitch${rackRow ? ' on' : ''}" data-row aria-pressed="${rackRow}" title="Show all three racks next to each other, as they stand in the room">Side by side</button>
+      <button type="button" class="rowswitch${rackRow ? ' on' : ''}" data-row aria-pressed="${rackRow}" title="Show all six racks next to each other, as they stand in the room">Side by side</button>
     </div>`;
   if (rackRow) {
     host.innerHTML = toolbar + `

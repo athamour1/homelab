@@ -198,7 +198,7 @@ function pitchSlides() {
         ${pkLine([[90, 112], [530, 112]], COL.remote)}
         ${pkLine([[90, 112], [90, 160]], COL.remote, true)}${pkLine([[310, 112], [310, 160]], COL.remote, true)}${pkLine([[530, 112], [530, 160]], COL.remote, true)}
         ${pkBox(205, 10, 210, 60, COL.remote, 'NetBird', 'on a third Hetzner server')}
-        ${pkBox(10, 160, 160, 70, COL.core, 'Home', 'the three racks')}
+        ${pkBox(10, 160, 160, 70, COL.core, 'Home', 'the six racks')}
         ${pkBox(230, 160, 160, 70, COL.compute, 'Parents', 'PBS and a mesh node')}
         ${pkBox(450, 160, 160, 70, COL.edge, 'Friend', 'PBS and a mesh node')}
         ${pkLine([[170, 195], [230, 195]], COL.backup, true)}${pkLine([[390, 195], [450, 195]], COL.backup, true)}
@@ -238,7 +238,7 @@ function pitchSlides() {
     {
       id: 'power', kick: 'Power', title: 'Grid, sun, battery, diesel',
       body: `<svg class="pk-svg pk-in pk-c" viewBox="0 0 1136 290" role="img" aria-label="Grid, solar, generator and battery feed a hybrid inverter, then two UPS, two PDUs and the servers' two power supplies">
-        ${[['Grid', ai('three-phase, 85 kVA', 'three-phase, 25 kVA'), COL.ac], ['Solar', '13.5 kWp, 30 panels', COL.pv], ['Battery', '10 kWh LiFePO4', COL.bat], ['Generator', '15 kVA diesel, last resort', COL.gen]]
+        ${[['Grid', ai('three-phase, 85 kVA', 'three-phase, 55 kVA'), COL.ac], ['Solar', '13.5 kWp, 30 panels', COL.pv], ['Battery', '10 kWh LiFePO4', COL.bat], ['Generator', '15 kVA diesel, last resort', COL.gen]]
           .map(([t, s, c], k) => pkLine([[210, 34 + k * 74], [270, 34 + k * 74]], c, true) + pkBox(0, 4 + k * 74, 210, 60, c, t, s)).join('')}
         ${pkBox(270, 4, 200, 282, COL.pv, 'Hybrid inverter', '12 kW, three-phase')}
         ${pkLine([[470, 75], [540, 75]], COL.ac, true)}${pkLine([[470, 215], [540, 215]], COL.ac, true)}
@@ -248,7 +248,7 @@ function pitchSlides() {
         ${pkLine([[910, 75], [970, 75]], COL.rack, true)}${pkLine([[910, 215], [970, 215]], COL.rack, true)}
         ${pkBox(970, 40, 166, 210, COL.rack, 'Rack 1', 'PSU 1 and PSU 2')}
       </svg>
-      <p class="pk-strip pk-in">Rack 2 runs on the inverter through its own PDUs; rack 3 has two UPS of its own on two 16 A circuits. ${ai('The GPU servers run on two 63 A circuits outside the inverter. Peak site draw is about 56 kW, so ask ΔΕΔΔΗΕ for an 85 kVA connection first.', 'Peak site draw is about 16 kW, well inside a 25 kVA three-phase connection.')}</p>`,
+      <p class="pk-strip pk-in">Rack 2 runs on the inverter through its own PDUs; rack 3 has two UPS of its own on two 16 A circuits. ${ai('The GPU servers run on two 63 A circuits outside the inverter. Peak site draw is about 81 kW, so ask ΔΕΔΔΗΕ for an 85 kVA connection first.', 'Peak site draw is about 41 kW, so ask ΔΕΔΔΗΕ for a 55 kVA three-phase connection.')}</p>`,
       notes: 'A power cut is a non-event: the 215 kWh battery takes over the whole site in under 20 ms and the field refills it by day. If it ever runs out, the inverter, its battery and the generator keep rack 1 running and cooled.',
     },
     {

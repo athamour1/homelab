@@ -1,12 +1,12 @@
 # Homelab datacenter plan
 
-A full plan and build guide for a home datacenter: three racks, a 5-node Proxmox cluster on a separate 5-host Ceph cluster, Talos Kubernetes, a petabyte of bulk storage, two HGX B300 GPU servers, a retro telco lab, Hetzner ingress, two remote backup sites and a roof full of side quests.
+A full plan and build guide for a home datacenter: six racks, a 5-node Proxmox cluster on a separate 5-host Ceph cluster, Talos Kubernetes, a petabyte of bulk storage, two HGX B300 GPU servers, a retro telco lab, a blade chassis and a legacy and carrier lab, Hetzner ingress, two remote backup sites and a roof full of side quests.
 
 | | AI setup on | AI setup off |
 | --- | --- | --- |
-| One-time cost (prices checked December 2026) | € 1,573,953 | € 438,113 |
+| One-time cost (prices checked December 2026) | € 1,882,849 | € 745,509 |
 | Recurring per month (estimate) | € 5,181 | € 2,014 |
-| The building in the field and its rooms, one-time (separate list) | € 752,204 | € 734,429 |
+| The building in the field and its rooms, one-time (separate list) | € 755,029 | € 738,879 |
 | RAM, racks 1 and 2 | 11.2 TB | 5.2 TB |
 | GPU memory | 4.66 TB | 48 GB |
 | Ceph usable (3× replica) | ~51 TB | ~51 TB |
@@ -18,7 +18,7 @@ A full plan and build guide for a home datacenter: three racks, a 5-node Proxmox
 
 ![The three racks drawn to scale with real front photos: rack 1 production, rack 2 GPU, storage and test, rack 3 retro lab](docs/img/racks-photos.jpg)
 
-Rack 1 (production), rack 2 (GPU, storage, test) and rack 3 (retro lab), drawn to scale with real front photos. This is the **Photos** view of the Rack page in the [interactive plan](site/README.md); [Racks](docs/plan/rack.md) lists every device by position. Photo sources are in [`site/img/racks/CREDITS.md`](site/img/racks/CREDITS.md). The 3D view's models (the office, the building's furniture, speakers and consoles) and the music from its speakers are credited in [`site/models/CREDITS.txt`](site/models/CREDITS.txt); the PC case, the mouse, the music room's desk and its screens are licensed for non-commercial use only.
+Rack 1 (production), rack 2 (GPU, storage, test) and rack 3 (retro lab), drawn to scale with real front photos. Racks 4 to 6 in the rack bay (blade chassis, telecom 2, legacy and SDN core) are on the same page. This is the **Photos** view of the Rack page in the [interactive plan](site/README.md); [Racks](docs/plan/rack.md) lists every device by position. Photo sources are in [`site/img/racks/CREDITS.md`](site/img/racks/CREDITS.md). The 3D view's models (the office, the building's furniture, speakers and consoles) and the music from its speakers are credited in [`site/models/CREDITS.txt`](site/models/CREDITS.txt); the PC case, the mouse, the music room's desk and its screens are licensed for non-commercial use only.
 
 ## What is in this repo
 
@@ -58,6 +58,7 @@ Rack 1 (production), rack 2 (GPU, storage, test) and rack 3 (retro lab), drawn t
 | 16 | UPS on day one, then solar, battery and generator | [Power](docs/guide/11-power.md) |
 | 18 | Two HGX B300 servers | [Local AI](docs/guide/12-local-ai.md) |
 | 19–20 | Retro telco lab, Arm and RISC-V | [Retro lab](docs/guide/13-retro-lab.md) |
+| – | Racks 4 to 6: blade chassis, telecom 2, legacy and SDN core | [Racks 4 to 6](docs/guide/16-racks-4-to-6.md) |
 | – | Weather, seismograph, ham shack, observatory, drone | [Side quests](docs/guide/14-side-quests.md) |
 | – | Upgrades, failures, checklists | [Operations](docs/guide/15-operations.md) |
 
@@ -98,7 +99,7 @@ This rewrites `docs/plan/` and `docs/img/`. The guide in `docs/guide/` is writte
 - **Switch redundancy:** switch A carries all storage; pairing A and B with VLT removes that single point of failure.
 - **Cooling:** where the ducted units, grilles, racks and doors go in the glass-walled room ([Room page](docs/plan/server-room.md)), settled before the room is built.
 - **GPU purchase:** about three quarters of the whole cost. Get quotes; you can start with one server.
-- **Grid connection:** ΔΕΔΔΗΕ No 5 (85 kVA) before the GPU servers.
+- **Grid connection:** about 81 kW at full load with the AI setup, so ΔΕΔΔΗΕ No 5 (85 kVA) before the GPU servers, with little headroom. About 41 kW without it: No 4 (55 kVA).
 - **Floor:** a structural engineer for rack 2.
 
 Prices are estimates and have not been checked against live listings. Replace them with quotes before you buy.
